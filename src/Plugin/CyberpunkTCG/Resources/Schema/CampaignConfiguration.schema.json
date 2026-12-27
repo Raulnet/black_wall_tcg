@@ -98,7 +98,8 @@
           "measures",
           "opening_hand",
           "variants",
-          "values"
+          "values",
+          "combos"
         ]
       }
     },

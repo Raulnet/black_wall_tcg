@@ -14,10 +14,10 @@ Une [campagne](campaign.md) garde celles qui creusent le plus de [value](#value)
 
 > **[Comment la value se chiffre](#chiffrer) est tranché** ([ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
 
-**Le moteur n'écrit pas encore cette partie** : c'est la fiche [E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md),
-qui part d'[ici](#a-ecrire).
+Une campagne la compte quand [sa configuration la demande](#demander) ([E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md#livree)) ; [comment](#a-ecrire). Elle se lit
+[par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
-- **Le schéma** : [`CampaignCombos.schema.json`](../../Resources/Schema/CampaignCombos.schema.json).
+- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), sa définition `Combos`.
 - **L'exemple** : [`combos-example.json`](combos-example.json), deux parties qui se rejouent.
 
 <a id="suite"></a>
@@ -312,8 +312,8 @@ départager demande de les comparer à ce que creuse n'importe quelle fenêtre d
 **Les cartes liées qui ne font aucune combo** : dans la fenêtre, aucune, puisque le même tour compte. Restent les paires jouées seulement à plus de trois tours l'une de l'autre, une par
 partie : 2 613 chez *yyr_river*, 2 529 chez *ola_rrg* et 3 182 chez *hanako_control_bbg*, contre 21 595, 19 146 et 56 896 dans la fenêtre. Parmi celles-ci, 10 à 12 % ne le sont qu'au même tour.
 
-Ces nombres viennent d'une copie jetable du moteur qui note chaque coup et chaque relevé, cartes jouées et Legends appelées par un effet comprises ; ils situent la limite et ne sont pas une
-référence. **L'échelle retenue les porte tous**, hormis le nombre de suites et leurs répétitions.
+Ces nombres viennent d'une copie jetable du moteur, d'avant le comptage ; ils situent la limite et ne sont pas une référence. Le moteur retrouve ceux de *yyr_river* étudié : 78, 748 et 5 318 combos, les mêmes
+100ᵉ, et les 347 et 335 candidates [au-dessus](#decouverte). **L'échelle retenue les porte tous**, hormis le nombre de suites et leurs répétitions.
 
 <a id="ligne"></a>
 ## Ce qu'une ligne porte
@@ -445,9 +445,8 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse passe en `1.2`**, une version mineure : une clef facultative de plus, tout le reste au même sens
-([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). Si la fiche
-[3.2](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.2-les-comptes-de-la-recherche.md) est livrée avant, c'est la mineure suivante.
+**La synthèse est alors au format `1.3`** ([les versions](synthesis.md#versions)), une version mineure : une clef facultative de plus, tout le reste au même sens
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 <a id="exemple"></a>
 ## Un exemple entier
@@ -563,39 +562,46 @@ Le début ajouté chez les combos du deck étudié est `Zetatech → Zetatech �
 parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin pendant un tour.
 
 <a id="a-ecrire"></a>
-## Ce que le comptage devra écrire
+<a id="gardes"></a>
+## Comment elle se compte, et ce qui la tient
 
-- **Les relevés de chaque partie, avant l'addition.** L'observateur des [values](synthesis.md#values) prend déjà, pour les deux sièges, `eddies`, `cardsReceived`, `attackPower` et `gigs` à la fin de chaque propre
-  tour. Il en faut ces nombres **partie par partie**, et un de plus qu'il ne prend pas : [le tour que la fin de la partie coupe](#moments), relevé à la fin. `combos` ne demande pas que la configuration
-  demande `values`, dont les comptes ne changent pas.
-- **Ce que la règle donne à chaque tour, et les points**, viennent de [`values.json`](../../Resources/Values/values.json), que le service ne lit pas : PHP les envoie avec la campagne, comme les liens. Ils ne
-  s'écrivent pas une seconde fois en Rust.
-- **Les liens viennent de PHP** : le service n'a pas l'index. Comme [la signature](campaign.md#signature), ils se calculent là où il existe
-  (`Deck/Interaction/CyberpunkInteractionIndex`) et s'envoient dans la requête de `campaign`, en paires de cartes, pour les cartes de toutes les listes de la campagne. Une
-  demande de `combos` sans eux est refusée. **`CyberpunkDeckInteractions` ne convient pas** : ses liens [dépendent du deck](#graphe). Ils entrent alors dans ce qui
-  peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
-- **L'ordre des coups**, celui des [faits](#ordre) de la partie, cartes jouées par un effet comprises.
-- **Le schéma** : les définitions de `CampaignCombos.schema.json` se versent dans `CampaignSynthesis.schema.json`, `combos` facultative sous `Position`, et
-  le fichier disparaît. [« Tout se lit du deck étudié »](synthesis.md#regles) y gagne une seconde exception.
-- **Les gardes** : `SynthesisRows` ne sait pas nommer une ligne par un tableau de cartes ; `SynthesisSums` tient que chaque début est écrit, avec au moins
-  les parties de chacune de ses dérives, que `wins` ne dépasse pas `games`, que par siège, famille et longueur, au plus
-  `limit` suites ne sont le début d'aucune autre, que `gap.total` est entre 0 et `3 × games`, que chaque façon a d'un à quatre tours, sans tour vide au
-  premier ni au dernier, que `most` ne dépasse ni `distinct` ni `games`, que chaque façon contient les cartes de sa combo, chacune à un tour qui n'est pas avant celui de la précédente, et que rien n'est écarté tant
-  que les places ne sont pas remplies ; la comparaison met `combos` dans `notCompared` si l'une seule l'a comptée, ou si leurs `points` diffèrent.
-- **La limite est un paramètre de la coupe** : 100 dans une campagne, 15 dans le test de [l'exemple](#exemple).
+- **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre des coups](#ordre), ses quatre relevés et ses quatre mesures,
+  [le tour coupé par la fin](#moments) compris ; `campaign/combos/` en fait les suites. La partie [`values`](synthesis.md#values) n'y gagne rien : le tour coupé n'y est pas.
+- **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : les liens entre les cartes de toutes les listes de la campagne, lus de
+  `Deck/Interaction/CyberpunkInteractionIndex` sur les deux cartes seules, jamais de `CyberpunkDeckInteractions`, dont les liens [dépendent du deck](#graphe) ; et l'échelle, les points et ce que la règle donne à
+  chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). L'index et ce fichier entrent donc dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
+- **La limite est un paramètre de la requête** : 100 dans une campagne, 15 dans [l'exemple](#exemple).
+
+**La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
+
+- `combos` est écrite sans être demandée, ou demandée et pas écrite ;
+- une ligne n'est pas dans l'ordre de `cards`, a plus de victoires que de parties, ou plus de parties que la position ;
+- un début manque, ou a moins de parties qu'une de ses dérives ;
+- plus de `limit` suites d'une longueur ne sont le début d'aucune autre, ou des suites sont écartées alors qu'il reste des places ;
+- `gap.total` dépasse `3 × games`, ou `examples` n'est pas fait des trois premiers rangs, croissants ;
+- les façons sont plus nombreuses que les parties, un tour vide en ouvre ou en ferme une, ou une façon ne contient pas les cartes de sa combo dans des tours qui se suivent.
+
+Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` compare ligne à ligne ce que le moteur rend à [`combos-example.json`](combos-example.json), écrit avant lui, et la requête à celle que PHP envoie.
 
 <a id="memoire"></a>
-**La mémoire : classer par value demande de tout compter avant de couper.** Une suite peu jouée peut monter, donc rien ne s'écarte en route.
+### La mémoire : tout compter avant de couper
 
-| À tenir, par siège, pour 2 000 parties | Combien | Quand les parties doublent |
-|---|---:|---:|
-| les suites, avec leurs sommes | 11 100 à 49 500 | +14 à +32 % |
-| les façons des combos, si on les compte toutes | 38 000 à 719 000 | pas mesuré ; peu se répètent |
+**Classer par value demande de tout compter avant de couper** : une suite peu jouée peut monter, donc rien ne s'écarte en route. Les façons, elles, seraient jusqu'à 719 000 par siège en 2 000 parties. Le moteur
+passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 
-- **Les suites tiennent en mémoire** ; elles n'ont pas de plafond, et la 3.3 dit jusqu'à combien de parties.
-- **Les façons non** : seules celles des combos gardées s'écrivent. Garder de chaque partie ses coups, ses relevés et ses mesures par tour, quelques dizaines d'entiers, puis relire les parties une seconde fois après la
-  coupe, évite de les compter toutes. Ce n'est pas mesuré.
-- **Une combo demande un résultat par partie, pas par fenêtre** : sa value n'est ajoutée qu'une fois la partie finie, quand toutes ses fenêtres se comparent.
+1. **un premier passage** ne garde de chaque suite que sa value totale et ses parties, soit 24 octets ;
+2. **la coupe**, une seule fois, sur le compte entier ;
+3. **un second passage** compte tout des seules suites gardées, dont les façons des combos.
+
+Seuls les tours joués s'accumulent avec les parties, et rien ne les borne : **environ 3 Ko par partie**. Mesuré à 8 fils, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+
+| Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
+|---:|---:|---:|---:|
+| 2 000 | 1,8 s | 2,1 s | 29 Mo |
+| 20 000 | 20,2 s | 23,0 s | 98 Mo |
+| 200 000 | 196 s | 269 s | 638 Mo |
+
+**Un million de parties demanderaient environ 3 Go**, par extrapolation ; le total compte, pas sa répartition en signatures. Dans PHP, c'est [la taille de la synthèse](speed.md#taille-combos) qui borne, et elle suit les signatures.
 
 <a id="a-venir"></a>
 ## Ce qui reste à cadrer : lire une combo à travers les decks

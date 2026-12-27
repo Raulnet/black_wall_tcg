@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "game": "cyberpunk_tcg",
   "writtenBy": "php bin/console cyberpunk:values:cards",
-  "computedFrom": {"cards":"1.6","marks":"1.0","values":"1.0"},
+  "computedFrom": {"cards":"1.6","marks":"1.0","values":"1.1"},
   "counts": {"cards":156,"filed":147,"unfiled":3,"withoutText":6,"unmatched":26,"unread":2},
   "idleMarks": [],
   "unfiled": ["detonate","kiroshi-optics","zhuo-maine-s-answer"],

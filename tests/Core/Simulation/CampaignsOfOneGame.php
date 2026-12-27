@@ -43,6 +43,11 @@ final readonly class CampaignsOfOneGame implements SimulationCampaignInterface
         return ['côte à côte' => [$one, $other]];
     }
 
+    public function shown(array $synthesis): array
+    {
+        return ['montré' => $synthesis];
+    }
+
     public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign
     {
         return null === $this->play

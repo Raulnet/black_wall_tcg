@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -22,6 +22,9 @@ final readonly class CyberpunkCampaignSynthesis
 
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
+
+    /** The format that carries `combos`: the engine writes it when the configuration asks them, and only then. */
+    private const string WITH_COMBOS = '1.3';
 
     /** The key each part is written under, by the value the configuration asks it with. */
     private const array PARTS = [
@@ -97,7 +100,11 @@ final readonly class CyberpunkCampaignSynthesis
         if ($valued && self::WITHOUT_VALUES === $synthesis['format']) {
             yield '$.format' => 'le format 1.0 n\'a pas `values`, que la configuration demande';
         }
-        if (SynthesisSearch::isAsked($configuration) !== (self::WITH_SEARCH === $synthesis['format'])) {
+        $combined = SynthesisCombos::isAsked($configuration);
+        if ($combined !== (self::WITH_COMBOS === $synthesis['format'])) {
+            yield '$.format' => 'le format 1.3 est celui d\'une campagne qui demande `combos`, et d\'elle seule';
+        } elseif (!$combined
+            && SynthesisSearch::isAsked($configuration) !== (self::WITH_SEARCH === $synthesis['format'])) {
             yield '$.format' => 'le format 1.2 est celui d\'une campagne où un siège cherche, et d\'elle seule';
         }
         foreach ($synthesis['opponents'] as $opponent) {
@@ -105,6 +112,10 @@ final readonly class CyberpunkCampaignSynthesis
             foreach (['first', 'second'] as $position) {
                 $at = \sprintf('%s.%s.search', $path, $position);
                 yield from SynthesisSearch::unanswered($opponent[$position], $configuration, $at);
+                if ($combined !== isset($opponent[$position]['combos'])) {
+                    $at = \sprintf('%s.%s.combos', $path, $position);
+                    yield $at => $combined ? 'demandé, pas compté' : 'compté sans être demandé';
+                }
             }
             if ($valued !== isset($opponent['values'])) {
                 yield $path.'.values' => $valued ? 'demandé, pas compté' : 'compté sans être demandé';

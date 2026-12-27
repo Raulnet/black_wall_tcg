@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 import {
     byGames, byTurn, composed, describe, estimate, gamesPerDeal, handLabel, handRow, isImposed, leftOut, losses, MEASURES, namedShape,
-    namedVariant, pair, rowNames, seatedLabel, shapeLabel, variantLabel,
+    namedVariant, pair, rowNames, seatedLabel, shapeLabel, suiteLabel, suitesBy, suitesOfBoth, variantLabel, wayLabel,
 } from '../../../public/js/simulation-cyberpunk/read.js';
 
 const { configuration, synthesis } = JSON.parse(
@@ -126,12 +126,44 @@ test('the searched choices of a real synthesis are all there, turn by turn', () 
         requests.reduce((sum, { decisions }) => sum + decisions, 0));
 });
 
+const combos = JSON.parse(
+    readFileSync(new URL('../../../src/Plugin/CyberpunkTCG/document/engine/combos-example.json', import.meta.url), 'utf8'),
+);
+
+test('the combos of the contract are ranked by what they dig, and none is dropped', () => {
+    const { suites } = combos.deck.graph;
+    const two = suitesBy(suites, 'value', 2);
+
+    assert.deepEqual(two.map(({ value }) => value.total), [43, 38, 30, 23, 15, 13, 10, 5, 0, -9, -10, -19, -19, -23]);
+    assert.equal(suiteLabel(two[0].cards, names), '6th-street-recruits → zetatech-faceplate');
+    for (const order of ['value', 'mean', 'games', 'gap']) {
+        assert.equal(suitesBy(suites, order).length, suites.length);
+    }
+    assert.equal(suitesBy(suites, 'mean', 2)[1].value.total, 43, '43 over two games comes after 23 over one');
+    const [widest] = suitesBy(suites, 'gap', 2);
+    assert.equal(widest.gap.total / widest.games, 3, 'the widest gap a combo may have');
+});
+
+test('a way says the turn where nothing was played', () => {
+    assert.equal(wayLabel([['sketchy-ripper', 'sketchy-ripper'], [], ['yyr']], names), '2× Sketchy Ripper | nothing | yyr');
+});
+
+test('a suite only one campaign writes is counted apart, never as a zero', () => {
+    const { suites } = combos.deck.graph;
+    const { pairs, alone } = suitesOfBoth(suites.slice(0, 10), suites.slice(4, 20));
+
+    assert.equal(pairs.length, 6);
+    assert.ok(pairs.every(([one, other]) => one.cards.join() === other.cards.join()));
+    assert.deepEqual(alone, [4, 10]);
+});
+
 test('what is not compared is said with its reason, a part this screen does not know included', () => {
-    const [measures, hands, values, unknown] = leftOut(['measures', 'openingHand.hands', 'values', 'combos']);
+    const [measures, hands, values, combos, unknown] = leftOut(['measures', 'openingHand.hands', 'values', 'combos', 'plans']);
 
     assert.match(measures, /^the four measures: only one/);
     assert.match(hands, /^the exact hands: .*read them in each/);
     assert.match(values, /^the values of both seats: only one/);
-    assert.match(unknown, /^combos: /);
+    assert.match(combos, /^the combos: .*not in the same points/);
+    assert.match(unknown, /^plans: only one/);
     assert.match(leftOut(['search.opponent'])[0], /^the searches of the opponent: only one/);
 });

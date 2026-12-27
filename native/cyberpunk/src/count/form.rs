@@ -122,12 +122,12 @@ impl Measures {
 }
 
 impl Measure {
-    fn add(&mut self, other: Measure) {
+    pub(crate) fn add(&mut self, other: Measure) {
         self.total += other.total;
         self.in_wins += other.in_wins;
     }
 
-    pub(super) fn of(total: i64, won: bool) -> Measure {
+    pub(crate) fn of(total: i64, won: bool) -> Measure {
         Measure {
             total,
             in_wins: if won { total } else { 0 },

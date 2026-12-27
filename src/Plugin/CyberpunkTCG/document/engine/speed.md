@@ -233,6 +233,10 @@ mulligans, avec les variantes : 0,25 Mo par signature à 125 graines, 0,63 à 50
 signature. Une ligne pèse environ 225 octets et il y en a une par tour, genre et carte choisis au moins une fois : quatre fois plus de parties en ajoutent un cinquième
 ([la mesure](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.2-les-comptes-de-la-recherche.md#mesures)). Rien n'y est donc mis à part.
 
+<a id="taille-combos"></a>
+**[`combos`](combos.md) ajoute environ 1 Mo par signature et par position**, 0,9 à 1,1 Mo de 1 000 à 200 000 parties : la limite la borne, pas les parties. Une campagne contre huit listes de sept signatures,
+aux deux positions, pèse 17,9 Mo dont 13,5 de combos ; décodée, elle prend 184 Mo à PHP, qui en a 512. L'API la sert donc [sans leurs lignes](campaign.md#api-combos), et chaque position à la demande.
+
 **Au-delà d'une à deux minutes sur seize fils, compter une fois et demie le temps calculé.** Ces temps sont ceux de parties
 `baseline` : une politique qui réfléchit plus longtemps en prendra davantage, et rien n'y compte l'écriture des résultats.
 

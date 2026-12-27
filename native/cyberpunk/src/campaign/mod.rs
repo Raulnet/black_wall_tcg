@@ -24,13 +24,14 @@
 //! **Le nombre de fils ne change rien à la synthèse.** Un fil prend un DÉPART entier (une graine contre une liste, toutes ses
 //! variantes), qui se compte seul ; les comptes sont des entiers rangés par nom, dont l'addition ne dépend pas de l'ordre.
 
+pub mod combos;
 mod configuration;
 mod synthesis;
 #[cfg(test)]
 mod tests;
 
 pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
-pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis, WITHOUT_SEARCH};
+pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis, WITH_SEARCH, WITHOUT_SEARCH};
 
 use std::fmt;
 use std::num::NonZeroUsize;
@@ -67,6 +68,8 @@ pub struct Campaign {
     variants: Vec<Variant>,
     games: usize,
     seats: CpuSeats,
+    /// Écrite si et seulement si la configuration demande `combos`.
+    combos: Option<combos::Asked>,
 }
 
 /// Une partie de la campagne, dite par son rang.
@@ -109,14 +112,23 @@ pub fn game_seed(campaign: i64, number: usize) -> i64 {
 
 impl Campaign {
     /// La campagne que ces listes jouent. `Err` dit pourquoi elles ne sont pas celles que la configuration demande, ou pourquoi
-    /// `search` n'est pas ce que ses comportements demandent : `mcts` en a besoin, aucun autre ne la lit.
+    /// `search` ou `combos` n'est pas ce qu'elle demande : `mcts` a besoin de la première, aucun autre comportement ne la lit ; la
+    /// partie `combos` de la synthèse a besoin de la seconde.
     pub fn new(
         configuration: Configuration,
         seed: i64,
         deck: Listed,
         mut opponents: Vec<Listed>,
         search: Option<SearchSettings>,
+        combos: Option<combos::Asked>,
     ) -> Result<Campaign, String> {
+        match (configuration.asks(Part::Combos), &combos) {
+            (true, None) => {
+                return Err("la synthèse demande « combos », la requête n'en porte pas les liens".to_owned());
+            }
+            (false, Some(_)) => return Err("« combos » ne se lit que d'une synthèse qui la demande".to_owned()),
+            _ => {}
+        }
         opponents.sort_by(|one, other| one.name.cmp(&other.name));
         answers(&configuration, &deck, &opponents)?;
         let Behaviours {
@@ -141,6 +153,7 @@ impl Campaign {
             variants,
             games,
             seats,
+            combos,
         })
     }
 
@@ -161,7 +174,7 @@ impl Campaign {
             self.play_start(start, tally)
         })?;
 
-        Ok(Synthesis::of(self, tallies))
+        Ok(Synthesis::of(self, tallies, threads))
     }
 
     /// La partie de ce rang ([ce qu'il compte](self#le-rang)), `None` au-delà de la dernière.
@@ -196,7 +209,8 @@ impl Campaign {
     fn play_start<'a>(&'a self, start: usize, tally: &mut Tally<'a>) -> Result<(), Broken> {
         let first = start * self.variants.len();
         let games = (first..first + self.variants.len()).filter_map(|rank| self.game(rank));
-        let opponent = &self.opponents[start % self.opponents.len()];
+        let list = start % self.opponents.len();
+        let opponent = &self.opponents[list];
         let mut origin = None;
         let mut played = Vec::with_capacity(self.variants.len());
         for game in games {
@@ -206,25 +220,35 @@ impl Campaign {
                 .map_err(|why| Broken { rank: game.rank, why })?;
             played.push(counted);
         }
-        tally.take_in(&opponent.signature, &self.configuration, played);
+        tally.take_in(&opponent.signature, list, self, played);
 
         Ok(())
     }
 
-    /// Une partie et ses comptes. Ses values ne se relèvent que demandées : elles coûtent un second observateur.
+    /// Une partie et ses comptes. Ses values et ses tours ne se relèvent que demandés : ils coûtent un second observateur.
     fn count(&self, origin: &GameState, game: &CampaignGame<'_>) -> Result<Played, Interrupted> {
         let (variant, deck) = (game.variant, Player::Deck.seat());
         let (imposed, seats, name) = (variant.imposed(), self.seats, game.to_string());
-        let (count, values) = if self.configuration.asks(Part::Values) {
+        let asked = self.configuration.asks(Part::Values);
+        let (count, values, turns) = if self.combos.is_some() {
+            let (count, values, turns) = whole_game::play_turned(origin, imposed, seats, deck, &name)?;
+            (count, asked.then_some(values), Some(turns))
+        } else if asked {
             let (_facts, _end, count, values) =
                 whole_game::play_valued(origin, imposed, seats, deck, &name, MAX_TURNS)?;
-            (count, Some(values))
+            (count, Some(values), None)
         } else {
             let (_facts, _end, count) = whole_game::play_counted(origin, imposed, seats, deck, &name, MAX_TURNS)?;
-            (count, None)
+            (count, None, None)
         };
 
-        Ok(Played { variant, count, values })
+        Ok(Played {
+            rank: game.rank,
+            variant,
+            count,
+            values,
+            turns,
+        })
     }
 
     fn origin(&self, game: &CampaignGame<'_>) -> GameState {

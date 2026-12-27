@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `1.2`
+# La synthèse d'une campagne de simulations — format `1.3`
 
 <a id="synthese"></a>
 
@@ -10,14 +10,15 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `1.2`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.2` quand un siège cherche, `1.1`
-sinon, à l'octet ce qu'elle était avant. Chacune est la précédente plus une clef facultative, et reste compatible : ce qu'une synthèse plus
+**La version courante est `1.3`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.3` quand la configuration demande `combos`, sinon
+`1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. Chacune est la précédente plus une clef facultative, et reste compatible : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
-| `1.2` | [`search`](#recherche), les comptes de la recherche | quand un siège cherche |
+| `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges ; `search` y est aussi si un siège cherche | quand la configuration les demande |
+| `1.2` | [`search`](#recherche), les comptes de la recherche | sinon, quand un siège cherche |
 | `1.1` | [`values`](#values), que la [configuration](campaign.md#synthese) les demande ou non | sinon |
 | `1.0` | — | plus jamais ; la garde relit celles qu'une base porte encore |
 
@@ -49,12 +50,12 @@ ancienne portait s'y lit aux mêmes clefs, au même sens
 ## Quatre règles de lecture
 
 - **Tout se lit du deck étudié** : ses victoires, ses choix, ses mesures, sa main. L'adversaire est le contexte. **Sauf
-  [`values`](#values) et [`search`](#recherche)**, qui comptent les deux sièges et les nomment.
+  [`values`](#values), [`search`](#recherche) et [`combos`](combos.md)**, qui comptent les deux sièges et les nomment.
 - **Des comptes, jamais un pourcentage** : chaque compte est écrit à côté de ce qui le divise, et aucun échantillon n'est
   écarté parce qu'il est petit.
 - **`wins` compte les victoires, et une égalité n'en est pas une** : les défaites sont `games − wins − draws`.
-- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, et
-  `search` quand aucun siège ne cherche, n'ont alors pas de clef. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
+- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, `combos`, et
+  `search` quand aucun siège ne cherche, n'ont alors pas de clef. Une suite de `combos` absente n'est pas zéro : [la limite](combos.md#limite) a pu l'écarter. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
 
 <a id="forme"></a>
 ## Par signature, puis par position
@@ -75,7 +76,7 @@ Une position porte :
 | `wins` | celles que le deck étudié a gagnées | `games` de la position |
 | `draws` | celles qui ont fini à égalité (règles 1.13.1, 1.17.1) | `games` de la position |
 
-Et, quand un siège cherche, [`search`](#recherche).
+Et, quand un siège cherche, [`search`](#recherche) ; quand la configuration la demande, [`combos`](combos.md), qui a son document.
 
 **Une position additionne toutes les variantes de la campagne** : son taux de victoire mêle les mains gardées et les mains
 changées que la configuration impose. Le taux d'une variante seule est dans [`variants`](#variantes).
@@ -352,6 +353,8 @@ valant zéro ; [`SynthesisRows::counts()`](../../Simulation/SynthesisRows.php) l
 | `requests` | `request` |
 | `choices` | `turn`, puis `kind`, puis `card` |
 | `optionalEffects` | `card` |
+| `suites` | `cards`, dans l'ordre où elles ont été jouées |
+| `others` | `length` |
 
 <a id="cote-a-cote"></a>
 **Côte à côte** ([`SynthesisComparison`](../../Simulation/SynthesisComparison.php), `GET …/simulation-campaigns/comparison?one=1&other=2`) : `counts`, chaque chemin de l'une ou
@@ -362,6 +365,9 @@ de l'autre et ses deux comptes, `"games": [3000, 200]`.
 - **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants`, `values`, `search.deck`, `search.opponent` —, qu'un zéro ferait
   mentir ; et toujours `openingHand.hands`, les mains exactes, neuf dixièmes d'une synthèse et presque toutes dans une seule. Elles se lisent dans chaque
   campagne.
+<a id="cote-a-cote-combos"></a>
+- **Les combos ne sont jamais dans `counts`** : elles pèsent un mégaoctet par position, et une suite que l'une n'a pas écrite n'est pas à zéro. `notCompared` nomme `combos` si l'une seule les a comptées, ou
+  si leurs `points` diffèrent ; sinon, elles se lisent [une position à la fois](campaign.md#api-combos) dans chaque campagne, et l'écran met côte à côte celles que les deux écrivent.
 - Les configurations peuvent différer en tout : la réponse les porte, à qui lit de juger. Une campagne sans synthèse, ou d'un autre jeu, est refusée.
 
 **Les lignes sont dans l'ordre de leurs noms**, partie par partie : `null` d'abord, un entier par sa valeur, une chaîne par ses
@@ -383,7 +389,8 @@ parties ont fini.
 - Dans `search`, chaque siège qui cherche a ses comptes et l'autre `null`. `choices` a un choix par décision de `requests`, chaque décision le même budget ;
   `optionalEffects` est la somme des choix `apply_effect` et `decline_effect` de la carte ; un siège n'a pas plus de choix cherchés que de choix dans `actions`,
   pour le deck étudié. Les tirages gagnés et nuls ne dépassent pas les tirages, ni une estimation 100 %.
-- Le format est `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
+- Dans `combos`, [les siennes](combos.md#gardes).
+- Le format est `1.3` si la configuration demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.
@@ -391,6 +398,4 @@ Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande 
 <a id="hors-du-schema"></a>
 ## Ce que la synthèse ne porte pas
 
-Ni la configuration, ni la graine, ni les réglages de la machine : ils sont à côté d'elle, sur la ligne `simulation_campaigns`. Ni
-les combos, que E15 ajoutera par une version du format.
-Ce que les combos compteront est écrit : [leur contrat](combos.md).
+Ni la configuration, ni la graine, ni les réglages de la machine : ils sont à côté d'elle, sur la ligne `simulation_campaigns`.

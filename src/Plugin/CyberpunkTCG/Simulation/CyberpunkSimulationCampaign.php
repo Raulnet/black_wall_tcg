@@ -18,6 +18,7 @@ use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCpuBehaviour;
+use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
 
 /**
  * The simulation campaigns of Cyberpunk TCG (cyberpunk E14/1.1, 3.3): their configuration checked — its form,
@@ -45,6 +46,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         private CyberpunkCampaignSynthesis $guard,
         private CyberpunkNativeGameEngine $engine,
         private NativeEngineClient $client,
+        private CombosAsked $combos,
     ) {
     }
 
@@ -82,6 +84,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         return SynthesisComparison::of($one, $other);
     }
 
+    /** Without the rows of its combos, served by position ({@see CampaignCombos}). */
+    public function shown(array $synthesis): array
+    {
+        return CampaignCombos::without($synthesis);
+    }
+
     public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign
     {
         $refused = $this->violations($configuration);
@@ -89,12 +97,18 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
             throw new SimulationCampaignRefused($refused);
         }
         $search = self::search($configuration, $settings);
+        $deck = $this->lists->deck($configuration);
+        $opponents = $this->lists->opponents($configuration);
+        $combos = \in_array('combos', $configuration['synthesis'], true)
+            ? $this->combos->of([$deck['list'], ...array_column($opponents, 'list')])
+            : null;
         $synthesis = self::served($this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,
             'seed' => $seed,
-            'deck' => $this->lists->deck($configuration),
-            'opponents' => $this->lists->opponents($configuration),
+            'deck' => $deck,
+            'opponents' => $opponents,
             ...(null === $search ? [] : ['search' => $search]),
+            ...(null === $combos ? [] : ['combos' => $combos]),
         ], $timeout));
         $faults = $this->guard->violations($synthesis, $configuration);
         if ([] !== $faults) {

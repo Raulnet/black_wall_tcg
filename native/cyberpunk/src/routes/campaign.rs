@@ -10,15 +10,19 @@ use engine_core::{Outcome, RawJson};
 use serde_json::{Map, Value};
 
 use super::{DeckList, Read, bad_request, integer, keys, read_deck, search, string};
-use crate::campaign::{Broken, Campaign, Configuration, Listed};
+use crate::campaign::{Broken, Campaign, Configuration, Listed, combos};
 use crate::referee::Guard;
 use crate::whole_game::Interrupted;
 
 /// Le corps, jugé dans cet ordre : les clefs, la configuration, la graine, les listes (le deck étudié, puis les adversaires
 /// comme ils sont donnés), leur accord avec la
-/// configuration, enfin `search`, ce que `mcts` lit ([`super::search`]). Une liste que 7.3 refuse → `422 deck_refused`.
+/// configuration, enfin `search`, ce que `mcts` lit ([`super::search`]), et `combos`, ce dont la part `combos` se compte. Une liste que 7.3 refuse → `422 deck_refused`.
 pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
-    keys(body, &["configuration", "seed", "deck", "opponents"], &["search"])?;
+    keys(
+        body,
+        &["configuration", "seed", "deck", "opponents"],
+        &["search", "combos"],
+    )?;
     let configuration = Configuration::read(&body["configuration"])
         .map_err(|why| bad_request(format!("« configuration » : {why}")))?;
     let seed = integer(body, "seed")?;
@@ -31,7 +35,13 @@ pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
         .map(|list| listed(list, "opponents[]"))
         .collect::<Read<Vec<_>>>()?;
 
-    Campaign::new(configuration, seed, deck, opponents, search(body)?).map_err(bad_request)
+    let combos = body
+        .get("combos")
+        .map(combos::Asked::read)
+        .transpose()
+        .map_err(|why| bad_request(format!("« combos » : {why}")))?;
+
+    Campaign::new(configuration, seed, deck, opponents, search(body)?, combos).map_err(bad_request)
 }
 
 /// `200`, la synthèse, et le temps passé à la jouer à côté. Une partie qu'une garde arrête → son erreur nommée, le rang de la

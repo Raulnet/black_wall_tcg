@@ -73,6 +73,16 @@ interface SimulationCampaignInterface
     public function compare(array $one, array $other): array;
 
     /**
+     * Ce qu'une campagne finie montre d'un coup de sa synthèse : le jeu en retire ce qui est trop gros pour l'être, qu'il
+     * sert par une route à lui. La synthèse stockée reste entière.
+     *
+     * @param array<string, mixed> $synthesis
+     *
+     * @return array<string, mixed>
+     */
+    public function shown(array $synthesis): array;
+
+    /**
      * Joue la campagne entière et rend sa synthèse, que le plugin a vérifiée. N'écrit rien : la même configuration et
      * la même graine rendent la même synthèse, à l'octet, sous les mêmes réglages.
      *

@@ -1,6 +1,6 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
-//! seule, ses values additionnées, et les trois synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json` et
-//! `campaign-search-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
+//! seule, ses values additionnées, et les synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json`,
+//! `campaign-search-vector.json` et `campaign-combos-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -319,7 +319,12 @@ fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
             json!(["actions", "actions"]),
             "« synthesis » porte deux fois",
         ),
-        ("/configuration/synthesis", json!(["combos"]), "combos"),
+        (
+            "/configuration/synthesis",
+            json!(["combos"]),
+            "la synthèse demande « combos »",
+        ),
+        ("/configuration/synthesis", json!(["plans"]), "plans"),
         ("/configuration/behaviours/deck", json!("mcts"), "mcts"),
         (
             "/configuration/opponents",
@@ -523,7 +528,7 @@ fn la_part_de_la_recherche_suit_les_sieges_qui_cherchent() {
     };
     for (behaviours, null) in [(["mcts", "baseline"], "opponent"), (["random", "mcts"], "deck")] {
         let synthesis = written(behaviours);
-        assert_eq!(synthesis["format"], FORMAT);
+        assert_eq!(synthesis["format"], WITH_SEARCH);
         for position in ["first", "second"] {
             let search = synthesis["opponents"][0][position]["search"].as_object().unwrap();
             assert_eq!(search.len(), 2);
@@ -537,6 +542,99 @@ fn la_part_de_la_recherche_suit_les_sieges_qui_cherchent() {
     let synthesis = campaign.play(threads(1)).unwrap().write();
     assert!(synthesis.starts_with(&format!(r#"{{"format":"{WITHOUT_SEARCH}""#)));
     assert!(!synthesis.contains("search"));
+}
+
+/// La campagne de l'exemple de `combos.md`, telle que PHP la demande : ses liens et l'échelle sont ceux de l'index et de
+/// `values.json`, qu'un test du plugin recalcule (`CombosExampleTest`).
+fn example() -> Map<String, Value> {
+    let data: Value = serde_json::from_str(include_str!("../../tests/campaign-combos-request.json")).unwrap();
+    let Value::Object(body) = &data["request"] else {
+        unreachable!()
+    };
+
+    body.clone()
+}
+
+/// Les deux familles, les deux sièges, les deux positions, deux listes d'une même signature.
+fn combining(parts: &Value) -> Map<String, Value> {
+    let mut body = Value::Object(request(2, &four(), parts, 4));
+    body["configuration"]["opponents"] = json!({"signature": "xyz"});
+    for list in body["opponents"].as_array_mut().unwrap() {
+        list["signature"] = json!("xyz");
+    }
+    if parts.as_array().unwrap().contains(&json!("combos")) {
+        body["combos"] = example()["combos"].clone();
+    }
+    let Value::Object(body) = body else { unreachable!() };
+
+    body
+}
+
+#[test]
+fn les_combos_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
+    let campaign = read(&combining(&json!(["combos"]))).unwrap();
+    let played = |count| campaign.play(threads(count)).unwrap().write();
+    let alone = played(1);
+
+    assert_eq!(alone, played(1));
+    assert_eq!(alone, played(5));
+}
+
+/// Les compter ne change aucun autre compte, les values comprises : seuls le format et la clef `combos` s'ajoutent.
+#[test]
+fn demander_les_combos_n_ajoute_que_leur_clef() {
+    let played = |parts: &[&str]| -> Value {
+        let campaign = read(&combining(&json!(parts))).unwrap();
+        serde_json::from_str(&campaign.play(threads(2)).unwrap().write()).unwrap()
+    };
+    let others = ["actions", "measures", "opening_hand", "variants", "values"];
+    let bare = played(&others);
+    let mut with = played(&[&others[..], &["combos"]].concat());
+
+    assert_eq!(
+        (&bare["format"], &with["format"]),
+        (&json!(WITHOUT_SEARCH), &json!(FORMAT))
+    );
+    with["format"] = bare["format"].clone();
+    for opponent in with["opponents"].as_array_mut().unwrap() {
+        for position in ["first", "second"] {
+            let combos = opponent[position].as_object_mut().unwrap().remove("combos").unwrap();
+            for seat in ["deck", "opponent"] {
+                assert!(!combos[seat]["graph"]["suites"].as_array().unwrap().is_empty());
+            }
+        }
+    }
+    assert_eq!(with, bare);
+}
+
+/// Des liens qu'aucune synthèse ne lirait sont refusés, comme une synthèse qui les demande sans eux.
+#[test]
+fn les_liens_et_la_synthese_vont_ensemble() {
+    let mut body = combining(&json!(["combos"]));
+    body.remove("combos");
+    assert!(refused(&body).contains("n'en porte pas les liens"));
+
+    let mut body = combining(&json!(["actions"]));
+    body.insert("combos".to_owned(), example()["combos"].clone());
+    assert!(refused(&body).contains("ne se lit que d'une synthèse qui la demande"));
+}
+
+/// **L'exemple entier de la fiche E15/1.2.** Son attendu, `combos-example.json`, a été écrit avant ce compte ; il est sous `src/`, que
+/// ce crate ne voit pas : la garde PHP le compare ligne à ligne à la synthèse tenue ici (`CombosExampleTest`).
+#[test]
+fn les_combos_suivies_sont_celles_que_le_moteur_compte() {
+    let what = "Les deux parties de l'exemple de combos.md et leurs combos, à la limite de 15 (cyberpunk E15/3.3) ; \
+                CAMPAIGN_WRITE=1 la réécrit.";
+
+    held("campaign-combos-vector.json", what, &example());
+
+    let synthesis: Value = serde_json::from_str(&read(&example()).unwrap().play(threads(1)).unwrap().write()).unwrap();
+    let measures = &synthesis["opponents"][0]["first"]["measures"];
+    let total = |key: &str| measures[key]["total"].as_i64().unwrap();
+    assert_eq!(
+        ["powerPlayed", "eddiesSpent", "rivalPowerDefeated", "gigsStolen"].map(total),
+        [49, 59, 17, 7]
+    );
 }
 
 fn tracked(file: &str, what: &str, parts: &Value) {

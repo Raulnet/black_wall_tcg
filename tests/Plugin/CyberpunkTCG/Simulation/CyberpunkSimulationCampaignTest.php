@@ -80,7 +80,7 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
             ['variants' => [['deckHand' => 'keep', 'opponentHand' => 'keep', 'first' => 0]]],
             '$.variants[0].first',
         ];
-        yield 'an unknown count' => [['synthesis' => ['combos']], '$.synthesis[0]'];
+        yield 'an unknown count' => [['synthesis' => ['plans']], '$.synthesis[0]'];
         yield 'no thread' => [['threads' => 0], '$.threads'];
         yield 'the seed of the campaign, which stands beside it' => [['seed' => 7], '$.seed'];
         yield 'another format' => [['format' => '2.0'], '$.format'];

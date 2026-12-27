@@ -5,12 +5,13 @@
 
 import { el, folded, note, pagedTable, picker, table, title } from '../simulation/dom.js';
 import { average, number, share } from '../simulation/read.js';
+import { comparedCombos } from './combos.js';
 import {
     leftOut, MEASURES, namedShape, namedVariant, pair, POSITIONS, rowNames, seatedLabel, shapeLabel,
 } from './read.js';
 import { comparedValues } from './values.js';
 
-export function showComparison(host, { one, other, comparison }) {
+export function showComparison(host, { one, other, comparison }, names) {
     const { counts, notCompared } = comparison;
     const sides = (label) => [one, other].map(({ id }) => ({ text: `#${id} — ${label}`, num: true }));
     /** Les deux cellules d'un compte sur ce qui le divise, une par campagne. */
@@ -24,7 +25,14 @@ export function showComparison(host, { one, other, comparison }) {
     const detail = el('div', { 'data-detail': true });
     let signature = signatures[0];
     let position = 'first';
-    const draw = () => detail.replaceChildren(...ofOpponent(context, signature, position));
+    const combined = !notCompared.includes('combos')
+        && [one, other].every(({ configuration }) => configuration.synthesis.includes('combos'));
+    const draw = () => detail.replaceChildren(
+        ...ofOpponent(context, signature, position),
+        ...(combined && !pair(counts, `opponents[${signature}].${position}.games`).includes(0)
+            ? [comparedCombos([one, other], signature, position, sides, names)]
+            : []),
+    );
 
     host.replaceChildren(
         notCompared.length === 0 ? '' : el('div', { class: 'alert alert-info', 'data-not-compared': true },

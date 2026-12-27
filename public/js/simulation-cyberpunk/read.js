@@ -28,6 +28,7 @@ const PARTS = {
     'search.deck': 'the searches of the studied deck',
     'search.opponent': 'the searches of the opponent',
     'openingHand.hands': 'the exact hands',
+    combos: 'the combos',
 };
 
 /** Les huit variantes imposées : chaque main gardée ou changée, chaque joueur premier. */
@@ -169,6 +170,48 @@ export function byTurn(choices) {
     return [...turns];
 }
 
+/* ---- Les combos (`document/engine/combos.md`). ---- */
+
+/** Une suite, dans l'ordre où ses cartes ont été jouées ; c'est aussi ce qui la nomme d'une campagne à l'autre. */
+export function suiteLabel(cards, names) {
+    return cards.map((card) => names.cards[card] ?? card).join(' → ');
+}
+
+/** Une façon, tour par tour ; un tour sauté se dit. */
+export function wayLabel(turns, names) {
+    return turns.map((cards) => (cards.length === 0 ? 'nothing' : handLabel(cards, names))).join(' | ');
+}
+
+const mean = (key) => (row) => row[key].total / row.games;
+
+/** Ce par quoi une table de suites se range, toujours le plus grand d'abord. */
+export const SUITE_ORDERS = {
+    value: { label: 'Total value', by: (row) => row.value.total },
+    mean: { label: 'Mean value', by: mean('value') },
+    games: { label: 'Games', by: (row) => row.games },
+    gap: { label: 'Mean gap', by: mean('gap') },
+};
+
+/** Les suites d'une longueur (`0` : toutes), rangées ; à égalité, l'ordre de la synthèse. */
+export function suitesBy(suites, order, length = 0) {
+    const { by } = SUITE_ORDERS[order];
+
+    return suites.filter(({ cards }) => length === 0 || cards.length === length)
+        .sort((one, other) => by(other) - by(one));
+}
+
+/**
+ * Les suites que les deux campagnes écrivent, par paires, et combien une seule écrit : celles-là ne sont pas à zéro
+ * dans l'autre, leur compte y est inconnu (`combos.md#additionner`).
+ */
+export function suitesOfBoth(ones, others) {
+    const key = ({ cards }) => cards.join('/');
+    const against = new Map(others.map((row) => [key(row), row]));
+    const pairs = ones.filter((row) => against.has(key(row))).map((row) => [row, against.get(key(row))]);
+
+    return { pairs, alone: [ones.length - pairs.length, others.length - pairs.length] };
+}
+
 /* ---- La comparaison : des paires de comptes, chacune sous le chemin qui la nomme. ---- */
 
 /** Les deux comptes d'un chemin ; une ligne absente des deux compte zéro (`synthesis.md#comparer`). */
@@ -203,7 +246,11 @@ export function namedVariant(name) {
 
 /** Ce que la comparaison laisse de côté, et pourquoi. */
 export function leftOut(notCompared) {
-    return notCompared.map((part) => (part === 'openingHand.hands'
-        ? `${PARTS[part]}: almost all of them are in one campaign only, read them in each`
-        : `${PARTS[part] ?? part}: only one of the two campaigns counted them`));
+    const why = {
+        'openingHand.hands': 'almost all of them are in one campaign only, read them in each',
+        combos: 'only one of the two campaigns counted them, or their values are not in the same points',
+    };
+
+    return notCompared.map((part) => (
+        `${PARTS[part] ?? part}: ${why[part] ?? 'only one of the two campaigns counted them'}`));
 }

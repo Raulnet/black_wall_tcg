@@ -76,6 +76,7 @@ pub enum Part {
     OpeningHand,
     Variants,
     Values,
+    Combos,
 }
 
 impl Behaviours {

@@ -20,7 +20,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E12 | le moteur Rust de Cyberpunk TCG est validé contre le moteur PHP, le plateau et les sessions jouent sur lui, puis le moteur PHP est supprimé et le Rust fait foi. | 28/28 | [README](cyberpunk/E12-retrait-du-moteur-php/README.md) |
 | E13 | le moteur Rust de Cyberpunk TCG joue ses simulations aussi vite que son profil le permet, chaque gain mesuré et gardé par les 81 parties à l'octet, et ce que la migration a appris est écrit pour le jeu suivant. | 13/13 | [README](cyberpunk/E13-vitesse-du-moteur-rust/README.md) |
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 19/19 | [README](cyberpunk/E14-simulations/README.md) |
-| E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 10/12 | [README](cyberpunk/E15-siege-mcts/README.md) |
+| E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 11/12 | [README](cyberpunk/E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](cyberpunk/E16-values/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -408,7 +408,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.2](cyberpunk/E15-siege-mcts/2.2-la-recherche.md) — La recherche : un MCTS sans plan, déterministe par sa graine · V2
 - [x] [3.1](cyberpunk/E15-siege-mcts/3.1-le-comportement-mcts.md) — Le comportement `mcts` · V3
 - [x] [3.2](cyberpunk/E15-siege-mcts/3.2-les-comptes-de-la-recherche.md) — Les comptes de la recherche dans la synthèse · V3
-- [ ] [3.3](cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md) — Les combos comptées par la campagne · V3
+- [x] [3.3](cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md) — Les combos comptées par la campagne · V3
 - [x] [4.1](cyberpunk/E15-siege-mcts/4.1-le-budget-mesure.md) — Le budget de la recherche, mesuré · V4
 - [x] [4.2](cyberpunk/E15-siege-mcts/4.2-un-humain-contre-le-mcts.md) — Un humain contre le MCTS au plateau · V4
 - [x] [4.3](cyberpunk/E15-siege-mcts/4.3-une-legend-face-cachee-n-a-pas-de-classification.md) — Une Legend face cachée n'a pas de classification · V4

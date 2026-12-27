@@ -26,6 +26,8 @@ final readonly class DeclaredValue
         public bool $aggregated,
         public string $kind,
         private array $reference,
+        /** What one unit is worth in the value of a combo (ADR 0919), `null` when it does not enter it. */
+        public ?int $points,
     ) {
     }
 
@@ -34,7 +36,15 @@ final readonly class DeclaredValue
     {
         $kind = $row['reference']['kind'];
 
-        return new self($row['id'], $row['unit'], $row['reading'], $row['aggregated'], $kind, $row['reference']);
+        return new self(
+            $row['id'],
+            $row['unit'],
+            $row['reading'],
+            $row['aggregated'],
+            $kind,
+            $row['reference'],
+            $row['points'] ?? null,
+        );
     }
 
     /**
@@ -57,6 +67,19 @@ final readonly class DeclaredValue
         }
 
         return null;
+    }
+
+    /**
+     * The lines of its rule baseline without the rules they cite, none when the rule gives nothing alone.
+     *
+     * @return list<array<string, int|string>>
+     */
+    public function lines(): array
+    {
+        return array_map(
+            static fn (array $line): array => array_diff_key($line, ['rules' => true]),
+            array_values($this->reference['lines'] ?? []),
+        );
     }
 
     /** The reading of the same game this value is a share of; `null` for every other kind of reference. */

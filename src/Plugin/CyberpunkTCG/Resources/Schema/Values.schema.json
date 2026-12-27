@@ -3,12 +3,12 @@
   "$id": "cyberpunk/values.schema.json",
   "title": "Cyberpunk TCG — la part déclarée des values",
   "description": "Ce que Cyberpunk déclare pour ses values (cyberpunk E16/1.2, docs/VALUES.md#contrat) : ses ressources, les défauts de règle, les taux que la règle fournit et les values nommées avec leur référence. Écrit à la main, il porte les mêmes nombres et les mêmes phrases que document/values/README.md, ce qu'un test tient. Aucune carte n'y figure (E16/2.2) et aucun nombre de partie non plus.",
-  "$comment": "Version 1.0 (cyberpunk E16/1.2). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
+  "$comment": "Version 1.1 : `points`, facultative (cyberpunk E15/3.3) ; 1.0 : cyberpunk E16/1.2. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911).",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "title", "decisions", "resources", "defaults", "rates", "values", "rules"],
   "properties": {
-    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.0"},
+    "version": {"description": "La version de CE schéma que le fichier porte.", "const": "1.1"},
     "title": {"description": "Ce que le fichier déclare, en une phrase.", "type": "string", "minLength": 1},
     "decisions": {
       "description": "Les ADR qui fondent la déclaration.",
@@ -80,6 +80,7 @@
         "reading": {"$ref": "#/$defs/Reading"},
         "unit": {"$ref": "#/$defs/Sentence"},
         "aggregated": {"description": "Entre-t-elle dans la courbe agrégée (ADR 0910) ?", "type": "boolean"},
+        "points": {"description": "Ce que vaut une unité de ce relevé dans la value d'une combo (ADR 0919) ; absent, il n'y entre pas.", "type": "integer", "minimum": 0},
         "reference": {
           "description": "Ce qui vaut 100 %.",
           "anyOf": [

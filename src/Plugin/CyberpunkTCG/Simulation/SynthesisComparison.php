@@ -12,6 +12,11 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
  * A row only one of them has counts zero in the other. A PART only one of them counted does not: it is left out and
  * named in `notCompared`. The exact hands are always left out: they are nine tenths of a synthesis, almost all in one
  * campaign only.
+ *
+ * <a id="combos"></a>
+ * **The combos are never among the counts**: their rows are megabytes, and one that is not written is not a zero. They are
+ * read one position at a time ({@see CampaignCombos}), from each campaign; here, `notCompared` names them when only one of
+ * the two counted them, or when their values are not in the same points.
  */
 final class SynthesisComparison
 {
@@ -46,8 +51,24 @@ final class SynthesisComparison
             'notCompared' => [
                 ...array_values(array_diff(array_unique(array_merge(...$parts)), $shared)),
                 ...(\in_array('openingHand', $shared, true) ? ['openingHand.hands'] : []),
+                ...(self::points($one) === self::points($other) ? [] : [SynthesisCombos::PART]),
             ],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $synthesis
+     *
+     * @return array<string, int>|null the scale of its combos, `null` when it did not count them
+     */
+    private static function points(array $synthesis): ?array
+    {
+        $points = $synthesis['opponents'][0]['first']['combos']['points'] ?? null;
+        if (null !== $points) {
+            ksort($points);
+        }
+
+        return $points;
     }
 
     /**
@@ -84,7 +105,7 @@ final class SynthesisComparison
                 foreach (array_diff(self::BY_POSITION, $parts) as $part) {
                     unset($opponent[$position][$part]);
                 }
-                unset($opponent[$position]['openingHand']['hands']);
+                unset($opponent[$position]['openingHand']['hands'], $opponent[$position]['combos']);
                 foreach (SynthesisSearch::SEATS as $seat) {
                     if (!\in_array(self::BY_SEAT.$seat, $parts, true)) {
                         unset($opponent[$position]['search'][$seat]);

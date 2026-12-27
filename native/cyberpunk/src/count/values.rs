@@ -36,7 +36,7 @@ use crate::pay::Payment;
 use crate::policy::PolicyAnswer;
 use crate::referee::{Guard, ImposedStep, Revealed, StepTaken};
 use crate::request::Offer;
-use crate::state::{GameState, RequestKind};
+use crate::state::{GameState, RequestKind, SeatState};
 use crate::turn::{TurnStep, attack_rules, play_rules, power};
 
 /// `opponents[].values[]`, sans sa variante.
@@ -175,6 +175,22 @@ impl Values {
         })
     }
 
+    /// Le relevé du joueur dont la partie a coupé le tour ([`super::Plays`]), pris à la fin de la partie. **Il n'entre pas dans
+    /// `values`**, dont un tour coupé [ne laisse rien](self#le-moment).
+    pub(super) fn cut(&self, end: &GameState, seat: usize) -> Result<ValueTurn, Guard> {
+        let (held, state) = (&self.seats[seat], &end.seats[seat]);
+
+        Ok(ValueTurn {
+            games: 1,
+            eddies: Reading::of(held.paid + payable(self.book, state)?),
+            cards_received: Reading::of(held.received),
+            hand_size: Reading::of(state.zones.hand.len() as i64),
+            attack_power: Reading::of(self.attackers.iter().map(|attacker| attacker.power).sum()),
+            gigs: Reading::of(state.zones.gig.len() as i64),
+            gigs_in_play: Reading::of(gigs_in_play(end)),
+        })
+    }
+
     /// Les cartes arrivées dans chaque main depuis la dernière lecture. Avant le premier tour, la main EST ce qui a été reçu :
     /// le mulligan la remplace, il n'ajoute rien (7.9.3).
     fn hands(&mut self, state: &GameState) {
@@ -216,12 +232,10 @@ impl Values {
     /// Un tour vient de finir ([quand](self#le-moment)) : les deux sièges relevés, et le tour suivant part de zéro.
     fn turn_ended(&mut self, state: &GameState) -> Result<(), Guard> {
         let ended = state.turn - 1;
-        let in_play = state.seats.iter().map(|seat| seat.zones.gig.len() as i64).sum();
+        let in_play = gigs_in_play(state);
         let attack_power = self.attackers.drain(..).map(|attacker| attacker.power).sum();
         for (held, seat) in self.seats.iter_mut().zip(&state.seats) {
-            let payable = Payment::new(self.book)
-                .payable(seat, None)
-                .map_err(|error| Guard::invalid("unreadable_payer", error))?;
+            let payable = payable(self.book, seat)?;
             let own = state.active_seat != Some(seat.seat);
             let row = ValueTurn {
                 games: 1,
@@ -242,6 +256,17 @@ impl Values {
 
         Ok(())
     }
+}
+
+/// Les €$ que ce siège peut encore payer.
+fn payable(book: &CardBook, seat: &SeatState) -> Result<i64, Guard> {
+    Payment::new(book)
+        .payable(seat, None)
+        .map_err(|error| Guard::invalid("unreadable_payer", error))
+}
+
+fn gigs_in_play(state: &GameState) -> i64 {
+    state.seats.iter().map(|seat| seat.zones.gig.len() as i64).sum()
 }
 
 impl Watch for Values {

@@ -27,11 +27,19 @@
 //! **Les values ont leur propre observateur** ([`Values`], cyberpunk E16/2.1) : elles se relèvent des deux sièges, à chaque
 //! fin de tour. Un couple d'observateurs en est un ; [`crate::whole_game::play_valued`] fait donc regarder une même partie par
 //! les deux, et [`crate::whole_game::play_counted`] ne paie pas les values.
+//!
+//! <a id="les-combos"></a>
+//! **Les combos ont le leur** ([`Plays`], cyberpunk E15/3.3) : il n'en compte aucune, il garde de la partie ce qui les donne —
+//! les coups de chaque propre tour, ses mesures ([`measured`]) et son relevé. La campagne les compte.
 
 mod form;
 mod hand;
 #[cfg(test)]
 mod hand_tests;
+mod measured;
+mod plays;
+#[cfg(test)]
+mod plays_tests;
 mod search;
 #[cfg(test)]
 mod search_tests;
@@ -44,20 +52,22 @@ mod values_tests;
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
+use measured::Measured;
+#[cfg(test)]
+pub(crate) use plays::OwnTurn;
+pub(crate) use plays::{Plays, SeatPlays, catalogue};
 pub use search::{Compared, Estimate, OptionalEffect, RequestSearch, SearchCount, SeatSearch};
 pub(crate) use values::Values;
 pub use values::{Reading, SeatValues, ValueCount, ValueTurn};
 
 use crate::cards::CardBook;
-use crate::cards::ast::CardType;
 use crate::effect::{ability, targets};
 use crate::fact::Fact;
 use crate::policy::PolicyAnswer;
-use crate::referee::{Guard, ImposedStep, InstructionBody, Revealed, StepTaken};
+use crate::referee::{Guard, ImposedStep, InstructionBody, StepTaken};
 use crate::request::{ActionKind, LegalAction, Offer, designation};
 use crate::setup::SetupStep;
-use crate::state::{CardInstance, GameState, ZoneKind};
-use crate::turn::play_rules;
+use crate::state::{CardInstance, GameState};
 
 /// Ce qui regarde une partie se jouer. Chaque méthode vaut « rien » par défaut.
 pub(crate) trait Watch {
@@ -119,15 +129,11 @@ pub struct GameCount {
 /// Le compteur d'une partie en cours, pour le deck du siège `deck`.
 pub(crate) struct Counter {
     deck: i64,
-    book: &'static CardBook,
     /// La main distribuée, puis celle du mulligan ([où elles se lisent](self#la-main-de-depart)).
     dealt: Option<Vec<String>>,
     received: Option<Vec<String>>,
     turns: Vec<TurnCount>,
-    power_played: i64,
-    eddies_spent: i64,
-    rival_power_defeated: i64,
-    gigs_stolen: i64,
+    measured: Measured,
     /// Ce que chaque siège a [cherché](search#les-deux-sieges).
     search: SearchCount,
 }
@@ -136,14 +142,10 @@ impl Counter {
     pub(crate) fn of(deck: i64) -> Result<Counter, Guard> {
         Ok(Counter {
             deck,
-            book: play_rules::book()?,
             dealt: None,
             received: None,
             turns: Vec::new(),
-            power_played: 0,
-            eddies_spent: 0,
-            rival_power_defeated: 0,
-            gigs_stolen: 0,
+            measured: Measured::of(deck)?,
             search: SearchCount::default(),
         })
     }
@@ -171,10 +173,10 @@ impl Counter {
                 wins: i64::from(won),
                 draws: i64::from(result.winner.is_none()),
                 measures: Measures {
-                    power_played: sum(self.power_played),
-                    eddies_spent: sum(self.eddies_spent),
-                    rival_power_defeated: sum(self.rival_power_defeated),
-                    gigs_stolen: sum(self.gigs_stolen),
+                    power_played: sum(self.measured.power_played),
+                    eddies_spent: sum(self.measured.eddies_spent),
+                    rival_power_defeated: sum(self.measured.rival_power_defeated),
+                    gigs_stolen: sum(self.measured.gigs_stolen),
                 },
                 actions: self.turns,
                 opening_hand,
@@ -200,59 +202,6 @@ impl Counter {
 
         &mut self.turns[turn as usize]
     }
-
-    /// La Power imprimée d'une carte (3.17.4) ; une carte qui n'en imprime pas n'ajoute rien.
-    fn power(&self, card: &CardInstance) -> Result<i64, Guard> {
-        Ok(ability::card(self.book, &card.card)?.printed.power.unwrap_or(0))
-    }
-
-    /// Ces cartes viennent d'être jouées par le deck étudié : leur Power. Un Program, qui n'en a pas, n'est dans aucune
-    /// zone tant qu'il se résout (4.14.2).
-    fn entered(&mut self, state: &GameState, cards: &[String]) -> Result<(), Guard> {
-        for card in cards.iter().filter_map(|id| targets::find_card(state, id)) {
-            self.power_played += self.power(card)?;
-        }
-
-        Ok(())
-    }
-
-    /// Une pièce vaincue du field, avec les Gears partis avec elle (11.6.3) : comptée si c'est une Unit adverse, ou une
-    /// Legend, qui en est une au field (4.2.1).
-    fn defeated(&mut self, after: &GameState, id: &str, gears: &[String]) -> Result<(), Guard> {
-        let piece = located(after, id)?;
-        if piece.owner == self.deck || play_rules::characteristics(&piece.card)?.card_type == CardType::Gear {
-            return Ok(());
-        }
-        self.rival_power_defeated += self.power(piece)?;
-        for gear in gears {
-            self.rival_power_defeated += self.power(located(after, gear)?)?;
-        }
-
-        Ok(())
-    }
-
-    /// Une instruction du deck étudié ou de l'adversaire, résolue.
-    fn resolved(&mut self, step: &StepTaken, verb: &str, body: &InstructionBody) -> Result<(), Guard> {
-        let own = step.seat == Some(self.deck);
-        if own {
-            self.eddies_spent += paid_by_effect(body);
-        }
-        match body {
-            InstructionBody::Defeated { defeated, .. } => {
-                // Une Legend vaincue au Legends area n'est pas une Unit (4.2.1).
-                for piece in defeated.iter().filter(|piece| piece.from == ZoneKind::Field) {
-                    self.defeated(&step.state, &piece.card, &piece.gears)?;
-                }
-            }
-            InstructionBody::Played { cards, .. } if own => self.entered(&step.state, cards)?,
-            InstructionBody::Gigs { gigs: Some(gigs), .. } if own && verb == "steal" => {
-                self.gigs_stolen += gigs.len() as i64;
-            }
-            _ => {}
-        }
-
-        Ok(())
-    }
 }
 
 impl Watch for Counter {
@@ -264,18 +213,8 @@ impl Watch for Counter {
             }
             _ => {}
         }
-        match &step.revealed {
-            Revealed::Fight { defeated, .. } | Revealed::FightResumed { defeated, .. } => {
-                for piece in defeated {
-                    self.defeated(&step.state, &piece.card, &piece.gears)?;
-                }
-            }
-            Revealed::Steal { stolen, .. } if step.seat == Some(self.deck) => self.gigs_stolen += stolen.len() as i64,
-            Revealed::InstructionResolved { verb, body, .. } => self.resolved(step, verb, body)?,
-            _ => {}
-        }
 
-        Ok(())
+        self.measured.stepped(step)
     }
 
     fn choosing(&mut self, state: &GameState, offer: &Offer, answer: &PolicyAnswer) -> Result<(), Guard> {
@@ -323,16 +262,7 @@ impl Watch for Counter {
     }
 
     fn answered(&mut self, fact: &Fact, paid: &[String], after: &GameState) -> Result<(), Guard> {
-        if fact.seat() != self.deck {
-            return Ok(());
-        }
-        self.eddies_spent += paid_by_answer(self.book, fact, paid, after)?;
-        match fact.option() {
-            ActionKind::PlayUnit | ActionKind::PlayGear | ActionKind::PlayLegend | ActionKind::GoSolo => {
-                self.entered(after, &fact.designates()[..1])
-            }
-            _ => Ok(()),
-        }
+        self.measured.answered(fact, paid, after)
     }
 }
 

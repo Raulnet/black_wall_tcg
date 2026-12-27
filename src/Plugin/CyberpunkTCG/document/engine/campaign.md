@@ -153,6 +153,22 @@ Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que p
 | `campaigns` manque, est mal écrit, n'en nomme qu'une ou en répète une | `422 INVALID_CAMPAIGNS` |
 | pas de compte | `401 UNAUTHENTICATED` |
 
+<a id="api-combos"></a>
+### Lire ses combos
+
+`GET /api/cyberpunk/simulation-campaigns/{id}/combos?opponent=bbg&position=first` rend `{opponent, position, combos}`, les deux paramètres obligatoires : la part
+[`combos`](combos.md) de cette position, telle que stockée. **`GET …/simulation-campaigns/{id}` ne porte pas leurs lignes**, seulement `limit` et `points` sous chaque position
+(`SimulationCampaignInterface::shown()`) ; la synthèse stockée, elle, est entière.
+
+| Ce qui se passe | Réponse |
+|---|---|
+| **elle n'existe pas**, ou elle est d'un autre jeu | `404 UNKNOWN_CAMPAIGN` |
+| **elle n'est pas finie**, ou elle a échoué | `409 NO_SYNTHESIS` |
+| **elle n'a pas compté ses combos** | `200`, avec `combos: null` |
+| la signature n'a pas été jouée | `422 UNKNOWN_OPPONENT` ; le message dit celles qui l'ont été |
+| la position n'est ni `first` ni `second` | `422 INVALID_POSITION` |
+| pas de compte | `401 UNAUTHENTICATED` |
+
 <a id="clefs"></a>
 ## Les huit clefs, toutes requises
 
@@ -271,13 +287,15 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `opening_hand` | la main de départ, gardée ou changée | [`openingHand`](synthesis.md#main) |
 | `variants` | l'écart entre les variantes d'une même graine | [`variants`](synthesis.md#variantes) |
 | `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values) |
+| `combos` | les suites de cartes que chacun des deux sièges joue en quatre tours, par la value qu'elles creusent | [`combos`](combos.md) |
 
 **`values` est un nom de plus dans la liste, pas un format de plus** : la configuration reste en `1.0`, et celles qui existent ne changent pas.
 Le format de la synthèse, lui, est [le même](synthesis.md#versions) qu'elle soit demandée ou non. Relever les values prend un second observateur, qui ne
 regarde que les parties d'une campagne qui les demande ([E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)). Le formulaire de
 l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
-**`combos`**, les suites de cartes jouées sur deux à quatre tours, n'est pas encore acceptée ; [son contrat](combos.md) est écrit.
+**`combos` pareillement**, avec deux différences : la synthèse qui la porte est au [format `1.3`](synthesis.md#versions), et le formulaire ne la coche pas d'avance, parce qu'elle pèse
+[environ 1 Mo par signature et par position](speed.md#taille-combos). Elle se demande sous tout comportement.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

@@ -83,6 +83,16 @@ final readonly class SimulationCampaignService
     }
 
     /**
+     * @param array<string, mixed> $synthesis la synthèse d'une campagne de ce jeu
+     *
+     * @return array<string, mixed>|null ce qui s'en montre d'un coup
+     */
+    public function shown(Game $game, array $synthesis): ?array
+    {
+        return $this->resolve($game)?->shown($synthesis);
+    }
+
+    /**
      * Joue la campagne et n'écrit rien : la stocker est à {@see SimulationCampaignLauncher}.
      *
      * @param array<string, mixed> $configuration

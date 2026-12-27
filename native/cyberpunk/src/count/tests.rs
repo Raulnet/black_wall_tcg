@@ -12,10 +12,12 @@ use super::*;
 use crate::deck;
 use crate::effect::EffectStep;
 use crate::policy::CpuBehaviour;
-use crate::referee::{ImposedStep, InstructionDefeated, InstructionGig};
+use crate::referee::{ImposedStep, InstructionDefeated, InstructionGig, Revealed};
 use crate::request::PendingRequest;
 use crate::setup::{self, Imposed, OpeningHand};
-use crate::state::{EffectInstance, EffectSource, GameEnd, GameResult, ReplacedMark, ReplacedVerb, RequestKind};
+use crate::state::{
+    EffectInstance, EffectSource, GameEnd, GameResult, ReplacedMark, ReplacedVerb, RequestKind, ZoneKind,
+};
 use crate::whole_game::{self, MAX_TURNS};
 
 pub(super) const BASELINE: [CpuBehaviour; 2] = [CpuBehaviour::Baseline; 2];
@@ -321,13 +323,13 @@ impl Seen {
         };
         self.counter.stepped(&step).unwrap();
 
-        let Counter {
+        let Measured {
             power_played,
             eddies_spent,
             rival_power_defeated,
             gigs_stolen,
             ..
-        } = self.counter;
+        } = self.counter.measured;
         [power_played, eddies_spent, rival_power_defeated, gigs_stolen]
     }
 
@@ -463,12 +465,12 @@ fn la_carte_tournee_par_spend_ne_paie_pas() {
     let activate = answer(RequestKind::MainPhase, ActionKind::Activate, &[&dum_dum, "l1"]);
     let paid = ["s0-m01".to_owned(), dum_dum.clone()];
     seen.counter.answered(&activate, &paid, &seen.state).unwrap();
-    assert_eq!(seen.counter.eddies_spent, 1);
+    assert_eq!(seen.counter.measured.eddies_spent, 1);
 
     let call = answer(RequestKind::MainPhase, ActionKind::CallLegend, &[&dum_dum]);
     seen.counter.answered(&call, &paid[1..], &seen.state).unwrap();
     assert_eq!(
-        seen.counter.eddies_spent, 2,
+        seen.counter.measured.eddies_spent, 2,
         "une Legend paie son propre appel (ADR 0695)"
     );
 
@@ -477,10 +479,16 @@ fn la_carte_tournee_par_spend_ne_paie_pas() {
     let solo = answer(RequestKind::MainPhase, ActionKind::GoSolo, &[&streetkid]);
     let paid = ["s0-m01".to_owned(), "s0-m02".to_owned(), streetkid.clone()];
     seen.counter.answered(&solo, &paid, &seen.state).unwrap();
-    assert_eq!((seen.counter.eddies_spent, seen.counter.power_played), (5, 6));
+    assert_eq!(
+        (seen.counter.measured.eddies_spent, seen.counter.measured.power_played),
+        (5, 6)
+    );
     let react = answer(RequestKind::React, ActionKind::ReactCallLegend, &[&dum_dum]);
     seen.counter.answered(&react, &paid[..2], &seen.state).unwrap();
-    assert_eq!((seen.counter.eddies_spent, seen.counter.power_played), (7, 6));
+    assert_eq!(
+        (seen.counter.measured.eddies_spent, seen.counter.measured.power_played),
+        (7, 6)
+    );
 }
 
 #[test]

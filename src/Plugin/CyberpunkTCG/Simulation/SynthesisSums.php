@@ -65,6 +65,9 @@ final class SynthesisSums
         if (isset($position['search'])) {
             yield from SynthesisSearch::violations($position, $path.'.search');
         }
+        if (isset($position['combos'])) {
+            yield from SynthesisCombos::violations($position, $path.'.combos');
+        }
     }
 
     /**

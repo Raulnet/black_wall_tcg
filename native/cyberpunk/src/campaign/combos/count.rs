@@ -1,0 +1,364 @@
+//! Le compte d'un siège sur toutes les parties d'une position, en [deux passages](super#deux-temps), et la forme qu'il écrit.
+//!
+//! <a id="la-memoire"></a>
+//! **Ce que le compte tient en mémoire** : au premier passage, 24 octets par suite différente, toutes à la fois, puisque n'importe
+//! laquelle peut monter. Au second, les seules suites gardées ; les parties dont chaque façon se lira y sont notées sur 8 octets, et
+//! les combos se prennent par lots pour qu'il n'y en ait jamais plus de [`BATCH`].
+
+use std::cmp::Reverse;
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+use serde::{Serialize, Serializer};
+
+use super::record::{Recorded, Seen};
+use super::suites::{Family, Finder, Found, Hashing, LENGTHS, Suite};
+use super::{Asked, Points};
+use crate::campaign::synthesis::Position;
+use crate::count::{Measure, catalogue};
+
+/// Combien de parties de combos gardées un lot note à la fois : 32 Mo.
+const BATCH: usize = 4 << 20;
+
+/// Les rangs en exemple, et les façons écrites.
+const EXAMPLES: usize = 3;
+const WAYS: usize = 3;
+
+/// La partie `combos` d'une position.
+#[derive(Debug, Serialize)]
+pub(in crate::campaign) struct Combos {
+    limit: usize,
+    points: Points,
+    deck: SeatCombos,
+    opponent: SeatCombos,
+}
+
+/// `deck` ou `opponent`.
+#[derive(Debug, Serialize)]
+pub(in crate::campaign) struct SeatCombos {
+    graph: Counted,
+    outside: Counted,
+}
+
+/// Une famille d'un siège.
+#[derive(Debug, Serialize)]
+struct Counted {
+    suites: Vec<Row>,
+    others: [Others; 3],
+}
+
+/// `suites[]`.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Row {
+    #[serde(serialize_with = "slugs")]
+    cards: Suite,
+    games: i64,
+    wins: i64,
+    value: Measure,
+    start_turn: Measure,
+    gap: Measure,
+    power_played: Measure,
+    eddies_spent: Measure,
+    rival_power_defeated: Measure,
+    gigs_stolen: Measure,
+    #[serde(serialize_with = "number")]
+    opponent_lists: BTreeSet<u16>,
+    examples: Vec<usize>,
+    /// D'une combo seulement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ways: Option<Ways>,
+}
+
+#[derive(Debug, Serialize)]
+struct Ways {
+    distinct: usize,
+    most: Vec<Way>,
+}
+
+#[derive(Debug, Serialize)]
+struct Way {
+    turns: Vec<Vec<&'static str>>,
+    games: i64,
+    wins: i64,
+}
+
+/// `others[]` : ce que la coupe écarte d'une longueur.
+#[derive(Debug, Clone, Copy, Serialize)]
+struct Others {
+    length: usize,
+    distinct: i64,
+    plays: i64,
+    value: i64,
+}
+
+/// Ce que le premier passage tient d'une suite.
+#[derive(Debug, Clone, Copy, Default)]
+struct Total {
+    value: i64,
+    games: u32,
+}
+
+/// Où une combo gardée a été jouée : la partie, et sa fenêtre.
+#[derive(Debug, Clone, Copy)]
+struct Place {
+    game: u32,
+    from: u8,
+    to: u8,
+}
+
+/// Les parties d'un siège à une position.
+struct Table<'a> {
+    asked: &'a Asked,
+    recorded: &'a Recorded,
+    seat: usize,
+    position: Position,
+    batch: usize,
+}
+
+impl Combos {
+    pub(in crate::campaign) fn of(asked: &Asked, deck: SeatCombos, opponent: SeatCombos) -> Combos {
+        Combos {
+            limit: asked.limit,
+            points: asked.points(),
+            deck,
+            opponent,
+        }
+    }
+}
+
+impl SeatCombos {
+    /// Les suites de `seat` dans ces parties ; `position` est celle du deck étudié.
+    pub(in crate::campaign) fn count(
+        asked: &Asked,
+        recorded: &Recorded,
+        seat: usize,
+        position: Position,
+    ) -> SeatCombos {
+        SeatCombos::batched(asked, recorded, seat, position, BATCH)
+    }
+
+    /// Le même compte, `batch` parties notées à la fois.
+    pub(super) fn batched(
+        asked: &Asked,
+        recorded: &Recorded,
+        seat: usize,
+        position: Position,
+        batch: usize,
+    ) -> SeatCombos {
+        let table = Table {
+            asked,
+            recorded,
+            seat,
+            position,
+            batch,
+        };
+
+        SeatCombos {
+            graph: table.counted(Family::Graph),
+            outside: table.counted(Family::Outside),
+        }
+    }
+}
+
+impl Table<'_> {
+    fn counted(&self, family: Family) -> Counted {
+        let (kept, others) = self.cut(family);
+        let mut suites = Vec::with_capacity(kept.len());
+        let mut batch = Vec::new();
+        let mut noted = 0;
+        for (suite, games) in kept {
+            if noted + games > self.batch && !batch.is_empty() {
+                suites.extend(self.rows(family, &std::mem::take(&mut batch)));
+                noted = 0;
+            }
+            batch.push(suite);
+            noted += games;
+        }
+        suites.extend(self.rows(family, &batch));
+
+        Counted { suites, others }
+    }
+
+    fn games(&self) -> impl Iterator<Item = (usize, Seen<'_>)> {
+        (0..self.recorded.len()).map(|number| (number, self.recorded.seen(number, self.seat, self.position)))
+    }
+
+    /// Le premier passage, et la coupe : les suites écrites dans leur ordre, chacune avec ses parties, et ce qui ne l'est pas.
+    fn cut(&self, family: Family) -> (Vec<(Suite, usize)>, [Others; 3]) {
+        let mut totals: HashMap<Suite, Total, Hashing> = HashMap::default();
+        let mut finder = Finder::default();
+        for (_, game) in self.games() {
+            finder.find(&game, &self.asked.links, family, None);
+            for one in &finder.found {
+                let total = totals.entry(one.suite).or_default();
+                total.value += one.value;
+                total.games += 1;
+            }
+        }
+        let mut written = HashSet::new();
+        for length in LENGTHS {
+            let mut ranked: Vec<(Reverse<i64>, Suite)> = totals
+                .iter()
+                .filter(|(suite, _)| suite.length() == length)
+                .map(|(&suite, total)| (Reverse(total.value), suite))
+                .collect();
+            if ranked.len() > self.asked.limit {
+                // Les `limit` premières, sans trier les autres : l'ordre des deux clefs est total.
+                ranked.select_nth_unstable(self.asked.limit);
+                ranked.truncate(self.asked.limit);
+            }
+            for (_, suite) in ranked {
+                written.insert(suite);
+                written.extend(std::iter::successors(suite.beginning(), |one| one.beginning()));
+            }
+        }
+        let mut others = LENGTHS.map(|length| Others {
+            length,
+            distinct: 0,
+            plays: 0,
+            value: 0,
+        });
+        for (suite, total) in totals.iter().filter(|(suite, _)| !written.contains(suite)) {
+            let row = &mut others[suite.length() - LENGTHS[0]];
+            row.distinct += 1;
+            row.plays += i64::from(total.games);
+            row.value += total.value;
+        }
+        let mut kept: Vec<(Suite, usize)> = written
+            .into_iter()
+            .map(|suite| (suite, totals[&suite].games as usize))
+            .collect();
+        kept.sort_unstable();
+
+        (kept, others)
+    }
+
+    /// Le second passage : tout ce qu'une ligne porte, pour ces suites seules, dans leur ordre.
+    fn rows(&self, family: Family, suites: &[Suite]) -> Vec<Row> {
+        let at: HashMap<Suite, usize, Hashing> = suites.iter().enumerate().map(|(at, &suite)| (suite, at)).collect();
+        // Une dérive se cherche par son début, qui peut être d'un autre lot.
+        let among: HashSet<Suite, Hashing> = suites
+            .iter()
+            .flat_map(|&suite| std::iter::successors(Some(suite), |one| one.beginning()))
+            .collect();
+        let mut rows: Vec<Row> = suites.iter().map(|&suite| Row::of(suite)).collect();
+        let mut places: Vec<Vec<Place>> = vec![Vec::new(); suites.len()];
+        let mut finder = Finder::default();
+        for (number, game) in self.games() {
+            finder.find(&game, &self.asked.links, family, Some(&among));
+            for one in &finder.found {
+                let Some(&row) = at.get(&one.suite) else { continue };
+                rows[row].take_in(&game, one);
+                if family == Family::Graph {
+                    places[row].push(Place {
+                        game: number as u32,
+                        from: one.from as u8,
+                        to: one.to as u8,
+                    });
+                }
+            }
+        }
+        if family == Family::Graph {
+            for (row, places) in rows.iter_mut().zip(places) {
+                row.ways = Some(self.ways(&places));
+            }
+        }
+
+        rows
+    }
+
+    /// Les façons d'une combo. Une façon est comptée sous ses tours écrits à la suite, un zéro après chacun : l'ordre de ces
+    /// nombres est celui de `turns`.
+    fn ways(&self, places: &[Place]) -> Ways {
+        let mut ways: HashMap<Vec<u16>, (i64, i64)> = HashMap::new();
+        for place in places {
+            let game = self.recorded.seen(place.game as usize, self.seat, self.position);
+            let mut turns = Vec::new();
+            for turn in usize::from(place.from)..=usize::from(place.to) {
+                let start = turns.len();
+                turns.extend(game.cards(turn).iter().map(|card| card + 1));
+                turns[start..].sort_unstable();
+                turns.push(0);
+            }
+            let way = ways.entry(turns).or_default();
+            way.0 += 1;
+            way.1 += i64::from(game.won);
+        }
+        let distinct = ways.len();
+        let mut most: Vec<(Vec<u16>, (i64, i64))> = ways.into_iter().collect();
+        most.sort_unstable_by(|(one, (games, _)), (other, (others, _))| {
+            others.cmp(games).then_with(|| one.cmp(other))
+        });
+        most.truncate(WAYS);
+
+        Ways {
+            distinct,
+            most: most.into_iter().map(|(turns, count)| Way::of(&turns, count)).collect(),
+        }
+    }
+}
+
+impl Row {
+    fn of(cards: Suite) -> Row {
+        Row {
+            cards,
+            games: 0,
+            wins: 0,
+            value: Measure::default(),
+            start_turn: Measure::default(),
+            gap: Measure::default(),
+            power_played: Measure::default(),
+            eddies_spent: Measure::default(),
+            rival_power_defeated: Measure::default(),
+            gigs_stolen: Measure::default(),
+            opponent_lists: BTreeSet::new(),
+            examples: Vec::new(),
+            ways: None,
+        }
+    }
+
+    fn take_in(&mut self, game: &Seen<'_>, one: &Found) {
+        let measures = game.measures(one.from, one.to);
+        self.games += 1;
+        self.wins += i64::from(game.won);
+        for (sum, amount) in [
+            (&mut self.value, one.value),
+            (&mut self.start_turn, one.from as i64),
+            (&mut self.gap, (one.to - one.from) as i64),
+            (&mut self.power_played, measures[0]),
+            (&mut self.eddies_spent, measures[1]),
+            (&mut self.rival_power_defeated, measures[2]),
+            (&mut self.gigs_stolen, measures[3]),
+        ] {
+            sum.add(Measure::of(amount, game.won));
+        }
+        self.opponent_lists.insert(game.list);
+        // Les parties arrivent dans l'ordre où les fils les ont rendues : les plus petits rangs, pas les premiers vus.
+        let place = self.examples.partition_point(|&rank| rank < game.rank);
+        self.examples.insert(place, game.rank);
+        self.examples.truncate(EXAMPLES);
+    }
+}
+
+impl Way {
+    fn of(turns: &[u16], (games, wins): (i64, i64)) -> Way {
+        let turns = turns.split_inclusive(|&card| card == 0).map(|turn| {
+            let cards = turn[..turn.len() - 1].iter();
+            cards.map(|&card| catalogue()[usize::from(card) - 1]).collect()
+        });
+
+        Way {
+            turns: turns.collect(),
+            games,
+            wins,
+        }
+    }
+}
+
+fn slugs<S: Serializer>(suite: &Suite, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_seq(suite.cards().map(|card| catalogue()[usize::from(card)]))
+}
+
+fn number<S: Serializer>(lists: &BTreeSet<u16>, serializer: S) -> Result<S::Ok, S::Error> {
+    lists.len().serialize(serializer)
+}

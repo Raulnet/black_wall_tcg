@@ -29,6 +29,9 @@ final class CyberpunkCorpusPopulations
     /** @var array<string, string> lower-cased display name => source card id */
     private array $names = [];
 
+    /** @var array<string, string> source card id => slug, the key of a card in the engine */
+    private array $slugs = [];
+
     public function __construct(private readonly string $projectDir)
     {
     }
@@ -41,6 +44,34 @@ final class CyberpunkCorpusPopulations
         }
 
         return $this->cards;
+    }
+
+    /**
+     * The cards a deck list plays — its Legends and its main deck —, by slug. A name the corpus does not know is left out:
+     * the reader that refuses a list says so better.
+     *
+     * @return array<string, CyberpunkPopulationCard>
+     */
+    public function played(string $list): array
+    {
+        $cards = $this->cards();
+        $played = [];
+        foreach ((new CyberpunkDeckListParser())->parse($list)->lines as $line) {
+            $cardId = $this->names[mb_strtolower($line->displayName())] ?? null;
+            if (null !== $cardId && CyberpunkDeckSection::Sideboard !== $line->section) {
+                $played[$this->slugs[$cardId]] = $cards[$cardId];
+            }
+        }
+
+        return $played;
+    }
+
+    /** @return array<string, CyberpunkPopulationCard> every card of the corpus, one copy, by slug */
+    public function bySlug(): array
+    {
+        $cards = $this->cards();
+
+        return array_combine(array_map(fn (string $id): string => $this->slugs[$id], array_keys($cards)), $cards);
     }
 
     /** @return array<string, string> slug => the list file, every tracked deck list in name order */
@@ -104,6 +135,7 @@ final class CyberpunkCorpusPopulations
         foreach ($entries as $entry) {
             $cardId = (string) $entry['id'];
             $this->names[mb_strtolower((string) $entry['display_name'])] = $cardId;
+            $this->slugs[$cardId] = (string) $entry['slug'];
             $cards[$cardId] = new CyberpunkPopulationCard(
                 $cardId,
                 (string) $entry['display_name'],

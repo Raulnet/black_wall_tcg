@@ -5,6 +5,7 @@
 
 import { el, folded, note, pagedTable, picker, table, title } from '../simulation/dom.js';
 import { average, number, share, signed } from '../simulation/read.js';
+import { campaignCombos } from './combos.js';
 import {
     byGames, byTurn, estimate, gamesPerDeal, handLabel, handRow, kindLabel, losses, MEASURES, POSITIONS, SEARCHERS, seatedLabel,
     shapeLabel,
@@ -24,6 +25,9 @@ export function showSynthesis(host, campaign, names) {
         detail.replaceChildren(
             ...ofVariants(opponent, configuration),
             ...ofPosition(opponent, position, configuration, names),
+            ...(opponent[position].combos === undefined || opponent[position].games === 0
+                ? []
+                : [campaignCombos(campaign.id, opponent, position, names)]),
         );
     };
     host.replaceChildren(

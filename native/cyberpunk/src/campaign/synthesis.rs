@@ -1,27 +1,37 @@
-//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, format `1.2`, ou
-//! `1.1` sans siège qui cherche.
+//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, au plus petit format
+//! qui porte ce qu'elle a compté (`synthesis.md#versions`).
 //! Chaque ligne est rangée sous son nom dans un `BTreeMap`, dont l'ordre est celui que `synthesis.md#comparer` demande.
 
 use std::collections::BTreeMap;
+use std::convert::Infallible;
+use std::num::NonZeroUsize;
 
-use serde::{Serialize, Serializer};
+use serde::{Deserialize, Serialize, Serializer};
+
+use engine_core::threads;
 
 use super::Campaign;
+use super::combos::count::{Combos, SeatCombos};
+use super::combos::record::{Ended, Recorded};
 use super::configuration::{Behaviours, Configuration, Part, Variant};
 use crate::count::{
-    GameCount, Measures, OpeningHandCount, PositionCount, SearchCount, SeatSearch, TurnCount, ValueCount, add_rows,
+    GameCount, Measures, OpeningHandCount, PositionCount, SearchCount, SeatPlays, SeatSearch, TurnCount, ValueCount,
+    add_rows,
 };
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant (`synthesis.md#versions`), écrit quand un siège cherche : sa part `search` est tout ce qu'il ajoute.
-pub const FORMAT: &str = "1.2";
+/// Le format courant, écrit quand la configuration demande `combos` : cette part est tout ce qu'il ajoute.
+pub const FORMAT: &str = "1.3";
 
-/// Le format d'une campagne où aucun siège ne cherche : la même synthèse, à l'octet, qu'avant le `1.2`.
+/// Le format d'une campagne où un siège cherche, et qui ne demande pas ses combos : la part `search` en plus.
+pub const WITH_SEARCH: &str = "1.2";
+
+/// Le format d'une campagne qui n'a ni l'un ni l'autre : la même synthèse, à l'octet, qu'avant le `1.2`.
 pub const WITHOUT_SEARCH: &str = "1.1";
 
 /// Si le deck étudié a joué premier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Position {
     First,
@@ -55,12 +65,15 @@ pub struct Gap {
     pub neither_won: i64,
 }
 
-/// Une partie jouée : ses comptes, et ses values si la configuration les demande.
+/// Une partie jouée : ses comptes, et ses values ou ses tours si la configuration les demande.
 #[derive(Debug)]
 pub(super) struct Played {
+    pub(super) rank: usize,
     pub(super) variant: Variant,
     pub(super) count: GameCount,
     pub(super) values: Option<ValueCount>,
+    /// Ce dont se comptent les combos.
+    pub(super) turns: Option<[SeatPlays; 2]>,
 }
 
 /// Ce qu'un fil a compté, par signature adverse.
@@ -75,6 +88,8 @@ struct Against {
     results: BTreeMap<Side, Score>,
     gaps: BTreeMap<(Side, Side), Gap>,
     values: BTreeMap<Side, ValueCount>,
+    /// Les parties dont se comptent les combos, par position du deck étudié ; vides sans elles.
+    recorded: [Recorded; 2],
 }
 
 impl Default for Against {
@@ -85,6 +100,7 @@ impl Default for Against {
             results: BTreeMap::new(),
             gaps: BTreeMap::new(),
             values: BTreeMap::new(),
+            recorded: Default::default(),
         }
     }
 }
@@ -92,13 +108,24 @@ impl Default for Against {
 impl<'a> Tally<'a> {
     /// Un départ joué dans toutes ses variantes, dans leur ordre. Ce que la configuration ne demande pas est jeté ici, avant
     /// d'occuper de la mémoire.
-    pub(super) fn take_in(&mut self, signature: &'a str, configuration: &Configuration, played: Vec<Played>) {
+    pub(super) fn take_in(&mut self, signature: &'a str, list: usize, campaign: &Campaign, played: Vec<Played>) {
+        let configuration = &campaign.configuration;
         let against = self.0.entry(signature).or_default();
         if configuration.asks(Part::Variants) {
             against.compare(&played);
         }
         for one in played {
             let side = one.side();
+            if let (Some(asked), Some(turns)) = (&campaign.combos, &one.turns) {
+                let game = Ended {
+                    rank: one.rank,
+                    list,
+                    winner: one.winner(),
+                    position: side.position,
+                    turns,
+                };
+                against.recorded[side.position as usize].take_in(asked, &game);
+            }
             if let Some(values) = one.values {
                 against.values.entry(side).or_default().add(values);
             }
@@ -114,6 +141,49 @@ impl<'a> Tally<'a> {
         }
     }
 
+    /// Les combos de chaque signature, comptées une fois toutes les parties jouées : un siège d'une position par tâche.
+    fn combos(&self, campaign: &Campaign, threads: NonZeroUsize) -> BTreeMap<&'a str, [Combos; 2]> {
+        let Some(asked) = &campaign.combos else {
+            return BTreeMap::new();
+        };
+        let tasks: Vec<(&'a str, &Recorded, Position, usize)> = self
+            .0
+            .iter()
+            .flat_map(|(&signature, against)| {
+                let [first, second] = &against.recorded;
+                [(first, Position::First), (second, Position::Second)]
+                    .into_iter()
+                    .flat_map(move |(recorded, position)| [0, 1].map(|seat| (signature, recorded, position, seat)))
+            })
+            .collect();
+        let counted = threads::fold(threads, tasks.len(), BTreeMap::new, |counted, task| {
+            let (signature, recorded, position, seat) = tasks[task];
+            let combos = SeatCombos::count(asked, recorded, seat, position);
+            counted.insert((signature, position, seat), combos);
+            Ok::<(), Infallible>(())
+        });
+        let Ok(counted) = counted;
+        let mut counted: BTreeMap<_, SeatCombos> = counted.into_iter().flatten().collect();
+        let mut of = |signature, position| {
+            let mut seat = |seat| {
+                counted
+                    .remove(&(signature, position, seat))
+                    .expect("chaque siège a sa tâche")
+            };
+            Combos::of(asked, seat(0), seat(1))
+        };
+
+        self.0
+            .keys()
+            .map(|&signature| {
+                (
+                    signature,
+                    [Position::First, Position::Second].map(|position| of(signature, position)),
+                )
+            })
+            .collect()
+    }
+
     fn add(&mut self, other: Tally<'a>) {
         add_rows(&mut self.0, other.0, |against, other| {
             against.first.add(other.first);
@@ -121,6 +191,9 @@ impl<'a> Tally<'a> {
             add_rows(&mut against.results, other.results, Score::add);
             add_rows(&mut against.gaps, other.gaps, Gap::add);
             add_rows(&mut against.values, other.values, ValueCount::add);
+            for (recorded, others) in against.recorded.iter_mut().zip(other.recorded) {
+                recorded.add(others);
+            }
         });
     }
 }
@@ -135,6 +208,15 @@ impl Played {
                 Position::Second
             },
         }
+    }
+}
+
+impl Played {
+    /// Le siège qui a gagné : le deck étudié est au siège 0.
+    fn winner(&self) -> Option<u8> {
+        let PositionCount { wins, draws, .. } = self.count.position;
+
+        (draws == 0).then_some(if wins == 1 { 0 } else { 1 })
     }
 }
 
@@ -192,16 +274,23 @@ impl Gap {
 pub struct Synthesis<'a> {
     campaign: &'a Campaign,
     tally: Tally<'a>,
+    /// Par signature, `first` puis `second` ; vide quand la configuration ne les demande pas.
+    combos: BTreeMap<&'a str, [Combos; 2]>,
 }
 
 impl<'a> Synthesis<'a> {
-    pub(super) fn of(campaign: &'a Campaign, tallies: Vec<Tally<'a>>) -> Synthesis<'a> {
+    pub(super) fn of(campaign: &'a Campaign, tallies: Vec<Tally<'a>>, threads: NonZeroUsize) -> Synthesis<'a> {
         let mut tally = Tally::default();
         for one in tallies {
             tally.add(one);
         }
+        let combos = tally.combos(campaign, threads);
 
-        Synthesis { campaign, tally }
+        Synthesis {
+            campaign,
+            tally,
+            combos,
+        }
     }
 
     /// Le JSON de la synthèse, à la forme de `json_encode()`.
@@ -216,8 +305,16 @@ impl<'a> Synthesis<'a> {
                 .filter(|list| list.signature == signature)
                 .map(|list| list.name.as_str())
                 .collect(),
-            first: Positioned::of(&against.first, configuration),
-            second: Positioned::of(&against.second, configuration),
+            first: Positioned::of(
+                &against.first,
+                configuration,
+                self.combos.get(signature).map(|both| &both[0]),
+            ),
+            second: Positioned::of(
+                &against.second,
+                configuration,
+                self.combos.get(signature).map(|both| &both[1]),
+            ),
             variants: configuration.asks(Part::Variants).then_some(Variants {
                 results: &against.results,
                 gaps: &against.gaps,
@@ -232,8 +329,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.behaviours.searches() {
+            format: if configuration.asks(Part::Combos) {
                 FORMAT
+            } else if configuration.behaviours.searches() {
+                WITH_SEARCH
             } else {
                 WITHOUT_SEARCH
             },
@@ -284,6 +383,9 @@ struct Positioned<'a> {
     /// Née au format `1.2` : sans siège qui cherche, sa clef n'est pas écrite.
     #[serde(skip_serializing_if = "Option::is_none")]
     search: Option<Searched<'a>>,
+    /// Née au format `1.3` : non demandée, sa clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    combos: Option<&'a Combos>,
 }
 
 /// `search`, `null` à la place d'un siège qui ne cherche pas.
@@ -303,7 +405,7 @@ impl<'a> Searched<'a> {
 }
 
 impl<'a> Positioned<'a> {
-    fn of(count: &'a PositionCount, configuration: &Configuration) -> Positioned<'a> {
+    fn of(count: &'a PositionCount, configuration: &Configuration, combos: Option<&'a Combos>) -> Positioned<'a> {
         Positioned {
             games: count.games,
             wins: count.wins,
@@ -318,6 +420,7 @@ impl<'a> Positioned<'a> {
                 .behaviours
                 .searches()
                 .then(|| Searched::of(&count.search, configuration.behaviours)),
+            combos,
         }
     }
 }

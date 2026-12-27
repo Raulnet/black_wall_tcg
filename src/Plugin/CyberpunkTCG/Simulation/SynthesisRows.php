@@ -35,6 +35,8 @@ final class SynthesisRows
         'requests' => ['request'],
         'choices' => ['turn', 'kind', 'card'],
         'optionalEffects' => ['card'],
+        'suites' => ['cards'],
+        'others' => ['length'],
     ];
 
     /** @var list<string> the parts of a variant in a name, whatever the order its keys were written in */

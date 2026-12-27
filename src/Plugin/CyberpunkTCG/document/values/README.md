@@ -171,6 +171,10 @@ proposition.
 | [`value_gig_share`](#value-gig-share) | Comment les Gigs sont-ils répartis ? | le total des Gigs en jeu | non, détail |
 | [`value_gig_victory`](#value-gig-victory) | À quelle distance suis-je de la victoire ? | 7 Gigs | non, détail |
 
+**Leurs points dans une combo.** La [value d'une combo](../engine/combos.md#chiffrer) se compte dans les relevés des quatre premières : 5 points par €$, par carte et par Gig, 1 par Power
+([ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)). `values.json` les porte sous `points` ; une value sans `points` n'y entre pas. Ils ne changent
+aucune courbe.
+
 **Où lire dans le tour.** **À la fin du tour, jamais au début** ([Q2](#q2)) : on pose son Gig au début, et on voit à la
 fin ce qu'on a volé ou perdu. Le moteur relèvera les values des **deux** joueurs à la fin de **chaque** tour de la partie.
 La courbe d'un joueur se trace sur les points pris à la fin de son propre tour ; ceux pris à la fin du tour adverse

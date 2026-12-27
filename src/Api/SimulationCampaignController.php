@@ -14,6 +14,7 @@ use App\Core\Simulation\Service\SimulationCampaignService;
 use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationScenarioRefused;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +41,7 @@ final class SimulationCampaignController extends AbstractController
         private readonly SimulationCampaignLauncher $launcher,
         private readonly SimulationCampaignQueue $queue,
         private readonly SeedFactory $seeds,
+        private readonly EntityManagerInterface $manager,
     ) {
     }
 
@@ -107,15 +109,20 @@ final class SimulationCampaignController extends AbstractController
         return $this->responses->success(self::read($campaign), Response::HTTP_CREATED);
     }
 
-    /** La campagne entière, sa synthèse comprise quand elle est finie. */
+    /** La campagne, et ce que son jeu montre d'un coup de sa synthèse quand elle est finie. */
     #[Route('/{id}', name: 'api_simulation_campaign_show', requirements: ['id' => '\d{1,9}'], methods: ['GET'])]
     public function show(string $gameSlug, int $id): JsonResponse
     {
         $campaign = $this->campaign($gameSlug, $id);
 
-        return $campaign instanceof JsonResponse ? $campaign : $this->responses->success(
-            self::read($campaign) + ['synthesis' => $campaign->getSynthesis()],
-        );
+        if ($campaign instanceof JsonResponse) {
+            return $campaign;
+        }
+        $synthesis = $campaign->getSynthesis();
+
+        return $this->responses->success(self::read($campaign) + [
+            'synthesis' => null === $synthesis ? null : $this->service->shown($campaign->getGame(), $synthesis),
+        ]);
     }
 
     /** `202` : elle est `running`, et un autre processus la jouera. */
@@ -140,7 +147,12 @@ final class SimulationCampaignController extends AbstractController
         return $this->responses->success(self::read($campaign), Response::HTTP_ACCEPTED);
     }
 
-    /** `?one=3&other=5` : les deux campagnes, et leurs synthèses côte à côte dans les clefs du plugin. */
+    /**
+     * `?one=3&other=5` : les deux campagnes, et leurs synthèses côte à côte dans les clefs du plugin.
+     *
+     * Chacune est réduite à ce que son jeu en montre avant que l'autre soit lue : entière, une synthèse peut prendre
+     * 180 Mo une fois décodée.
+     */
     #[Route('/comparison', name: 'api_simulation_campaign_compare', methods: ['GET'])]
     public function compare(string $gameSlug, Request $request): JsonResponse
     {
@@ -161,8 +173,10 @@ final class SimulationCampaignController extends AbstractController
                 );
             }
             $read[$side] = self::read($campaign);
-            $syntheses[] = $synthesis;
             $game = $campaign->getGame();
+            $syntheses[] = $this->service->shown($game, $synthesis) ?? [];
+            $this->manager->detach($campaign);
+            unset($campaign, $synthesis);
         }
 
         return $this->responses->success([...$read, 'comparison' => $this->service->compare($game, ...$syntheses)]);
