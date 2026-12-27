@@ -19,6 +19,7 @@ use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::invariants;
 use engine_cyberpunk::policy::CpuBehaviour;
 use engine_cyberpunk::referee::Referee;
+use engine_cyberpunk::request::Offer;
 use engine_cyberpunk::search::{self, Count, SearchInput, SearchSettings};
 use engine_cyberpunk::state::{GameEnd, GameState, Readiness, RequestKind};
 use engine_cyberpunk::view::Reading;
@@ -144,6 +145,58 @@ fn la_seule_action_qui_gagne_tout_de_suite_est_choisie_a_200_tirages() {
         let count = decision.tried[decision.chosen].count;
         assert_eq!((count.draws, count.losses), (0, 0));
     }
+}
+
+/// Deux exemplaires d'une carte de la main qu'une demande offre de jouer, et l'état d'après le premier joué s'il offre encore le
+/// second dans le même tour.
+fn both_copies(state: &GameState) -> Option<([String; 2], GameState)> {
+    let referee = Referee::new(Chance::Seeded);
+    let offer = referee.offer(state).unwrap()?;
+    let seat = offer.request().seat;
+    let hand = &state.seats[seat as usize].zones.hand;
+    let copies = hand.iter().enumerate().flat_map(|(at, one)| {
+        let others = hand[at + 1..].iter().filter(move |other| other.card == one.card);
+        others.map(move |other| {
+            ["play_unit:", "play_program:"].map(|kind| [one, other].map(|card| format!("{kind}{}", card.id)))
+        })
+    });
+    let offers = |offer: &Offer, id: &String| offer.actions().iter().any(|action| action.id() == id);
+
+    copies.flatten().find_map(|mut pair| {
+        if !pair.iter().all(|id| offers(&offer, id)) {
+            return None;
+        }
+        pair.sort();
+        let mut after = referee.answer(state, seat, &pair[0]).unwrap().state;
+        while let Some(step) = referee.advance(&after).unwrap() {
+            after = step.state;
+        }
+        let again = referee.offer(&after).unwrap()?;
+
+        (after.turn == state.turn && again.request().seat == seat && offers(&again, &pair[1])).then_some((pair, after))
+    })
+}
+
+/// La réunion vaut pour UNE décision : le premier exemplaire joué, le second s'offre et s'essaie à la suivante.
+#[test]
+fn deux_exemplaires_en_main_sont_une_seule_action_et_se_jouent_tous_les_deux() {
+    let games = games(CardBook::shared().unwrap());
+    let states = games
+        .iter()
+        .flat_map(|game| game.states.iter().map(move |state| (game, state)));
+    let (game, state, ([first, second], after)) = states
+        .into_iter()
+        .find_map(|(game, state)| both_copies(state).map(|both| (game, state, both)))
+        .expect("deux exemplaires jouables dans un même tour");
+    let playouts = |state: &GameState, id: &str| {
+        let (decision, _) = asked(game, state).held(budget(60), 9).unwrap();
+        let tried = decision.tried.iter().find(|one| one.action.id() == id).unwrap();
+        tried.count.playouts()
+    };
+
+    assert!(playouts(state, &first) > 0);
+    assert_eq!(playouts(state, &second), 0);
+    assert!(playouts(&after, &second) > 0);
 }
 
 #[test]

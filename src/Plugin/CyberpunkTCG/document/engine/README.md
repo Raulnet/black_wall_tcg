@@ -972,10 +972,26 @@ choisit donc pour SON résultat.
 3. sinon la meilleure par [UCB1](../../../../../native/cyberpunk/src/search/tree.rs), où `n` compte les passages au nœud où cette action était légale.
 
 <a id="la-clef-d-une-action"></a>
-**Une action a la même clef dans tous les mondes** ([`search/key.rs`](../../../../../native/cyberpunk/src/search/key.rs)). Au départ, son nom dans l'entrée. Plus bas, le siège, le
+**Une action a la même clef dans tous les mondes** ([`search/key.rs`](../../../../../native/cyberpunk/src/search/key.rs)), la demande de départ comprise : le siège, le
 genre d'action, et chaque carte telle que le siège demandé la voit : sa place si elle lui est cachée, sinon son joueur, sa zone et son nom, avec son rang parmi les
-exemplaires qu'il voit au field, au Legends area ou aux Eddies. Une clef confond donc deux exemplaires dans une même main, et, d'un monde à l'autre, deux cartes de même
-nom et de même rang dont l'état, les Gears ou la Power diffèrent.
+exemplaires qu'il voit au field, au Legends area ou aux Eddies. D'un monde à l'autre, elle confond deux cartes de même nom et de même rang dont l'état, les Gears ou la Power
+diffèrent.
+
+<a id="les-exemplaires-reunis"></a>
+**Deux exemplaires interchangeables font une seule action**, la première offerte étant jouée
+([ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md)).
+Ils le sont quand rien ne les distingue :
+
+| Condition | Pourquoi |
+|---|---|
+| la même carte, dans la même main, le même trash ou le même deck, tous deux vus du siège | là, une carte n'a ni orientation, ni Lag, ni Gear, et son coût ne dépend que d'elle |
+| aucun effet de l'état ne nomme l'un d'eux : source, carte liée ou modifiée, « première fois » | une marque sur une carte ne vaut pas pour l'autre |
+| le même genre d'action, et les mêmes autres pièces | jouer un Gear sur l'une ou l'autre de deux Units reste deux actions |
+
+Au field, au Legends area et aux Eddies, un exemplaire garde son rang : rien n'y est réuni. Un ensemble de cibles n'a pas d'ordre.
+
+**La réunion vaut pour une décision.** Un exemplaire joué, l'autre reste en main et s'offre à la suivante : une suite qui joue deux fois la même carte se trouve comme une autre, dans
+l'arbre comme à la table.
 
 **L'action jouée est la plus essayée**, la première de l'offre à égalité. Une demande à une seule action se rend sans tirage.
 

@@ -322,6 +322,9 @@ demande à une seule action comprise.
 `score` est le nombre de tirages qui ont essayé l'action : l'action rendue a le plus haut, et leur somme est le budget. `wins`, `draws` et `losses` sont ce qu'ils ont
 donné au siège. `decisive` vaut `null` : la recherche ne pondère aucune lecture. **Ces identifiants disent la main du siège**, comme son offre.
 
+**Des [exemplaires réunis](README.md#les-exemplaires-reunis) gardent chacun leur entrée** : la première de l'offre, celle qui se joue, porte tous leurs tirages ; les autres portent
+zéro partout. Un zéro dit donc « réunie avec une autre », ou, sous un budget plus petit que l'offre, « jamais essayée ».
+
 <a id="decide-ordre"></a>
 **Un seul refus est rendu, le premier dans cet ordre** : les clefs ; l'état ; la graine OU la déclaration, puis ce qu'elle porte ; le
 siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour [`legal-actions`](#legal-actions), même quand la

@@ -180,9 +180,11 @@ impl Tree {
         }
     }
 
-    /// Ce qu'a donné chaque action de départ, dans l'ordre de son offre.
-    pub fn root(&self) -> impl Iterator<Item = Count> {
-        self.nodes[ROOT].edges.iter().map(|edge| edge.count)
+    /// Ce qu'a donné l'action de départ de cette clef.
+    pub fn root(&self, key: &str) -> Count {
+        let Node { edges, places } = &self.nodes[ROOT];
+
+        places.get(key).map_or_else(Count::default, |edge| edges[*edge].count)
     }
 }
 

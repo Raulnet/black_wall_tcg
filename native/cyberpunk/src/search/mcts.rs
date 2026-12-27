@@ -19,6 +19,7 @@
 //! personne : il compte pour une nulle, et [`Decision::unfinished`] dit combien. Toute autre interruption est un défaut du
 //! moteur : elle remonte, jamais avalée.
 
+use std::collections::HashMap;
 use std::num::NonZeroU32;
 
 use sha2::{Digest, Sha256};
@@ -60,7 +61,8 @@ impl SearchSettings {
 /// Ce que la recherche rend.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decision {
-    /// Chaque action offerte, dans l'ordre de l'offre. La somme de leurs tirages est le budget ; zéro sans choix à faire.
+    /// Chaque action offerte, dans l'ordre de l'offre. La somme de leurs tirages est le budget ; zéro sans choix à faire. Celles
+    /// que [la clef](super::key#les-exemplaires) réunit n'en font qu'une, dont la première porte tous les tirages, les autres zéro.
     pub tried: Vec<Tried>,
     /// La place dans `tried` de celle à jouer.
     pub chosen: usize,
@@ -117,6 +119,7 @@ pub fn decide(input: &SearchInput, settings: SearchSettings, seed: i64) -> Resul
         book: turn::cards().ok_or_else(|| served(Guard::unreadable_cards()))?,
         referee: Referee::new(Chance::Seeded),
         tree: Tree::new(settings.exploration),
+        root: Vec::new(),
         unfinished: 0,
     };
     let mut worlds = Worlds::of(input, seed);
@@ -126,7 +129,7 @@ pub fn decide(input: &SearchInput, settings: SearchSettings, seed: i64) -> Resul
         search.playout(world, &mut Randomizer::new(Xoshiro256StarStar::from_seed(key)))?;
     }
 
-    Ok(Decision::of(tried(actions, search.tree.root()), search.unfinished))
+    Ok(Decision::of(tried(actions, search.root()), search.unfinished))
 }
 
 fn tried(actions: &[LegalAction], counts: impl Iterator<Item = Count>) -> Vec<Tried> {
@@ -143,6 +146,8 @@ struct Search<'a> {
     book: &'a CardBook,
     referee: Referee,
     tree: Tree,
+    /// La clef de chaque action de l'entrée, dans son ordre : la même dans tous les mondes, lue du premier.
+    root: Vec<String>,
     unfinished: u32,
 }
 
@@ -194,16 +199,27 @@ impl Search<'_> {
         Ok(answer.state)
     }
 
-    /// Les actions de l'offre et la clef de chacune. Ailleurs qu'au départ, [`key`]. Au départ, le nom et l'ordre que l'entrée
-    /// donne à ses actions : l'offre d'un monde les range par les identités de CE monde.
+    /// Ce que les tirages ont donné à chaque action de départ, celles de même clef comptées à la première.
+    fn root(&self) -> impl Iterator<Item = Count> {
+        let first = |at: &usize| !self.root[..*at].contains(&self.root[*at]);
+
+        (0..self.root.len()).map(move |at| match first(&at) {
+            true => self.tree.root(&self.root[at]),
+            false => Count::default(),
+        })
+    }
+
+    /// Les actions de l'offre et la [clef](key) de chacune. Au départ, dans l'ordre que l'entrée donne à ses actions : l'offre
+    /// d'un monde les range par les identités de CE monde.
     fn keyed<'o>(
-        &self,
+        &mut self,
         node: usize,
         state: &GameState,
         offer: &'o Offer,
     ) -> Result<(Vec<String>, Vec<&'o LegalAction>), Interrupted> {
         if node != ROOT {
             let keys = key::keys(state, offer, self.book).map_err(served)?;
+
             return Ok((keys, offer.actions().iter().collect()));
         }
         let hidden = HiddenCards::of(state, self.input.viewer(), self.book).map_err(served)?;
@@ -216,10 +232,13 @@ impl Search<'_> {
             ));
         }
 
-        Ok(named
-            .into_iter()
-            .map(|(action, judged)| (action.id().to_owned(), judged))
-            .unzip())
+        if self.root.is_empty() {
+            let keys = key::keys(state, offer, self.book).map_err(served)?;
+            let keys: HashMap<&str, String> = offer.actions().iter().map(LegalAction::id).zip(keys).collect();
+            self.root = named.iter().map(|(_, judged)| keys[judged.id()].clone()).collect();
+        }
+
+        Ok((self.root.clone(), named.into_iter().map(|(_, judged)| judged).collect()))
     }
 }
 

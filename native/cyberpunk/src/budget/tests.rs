@@ -114,7 +114,7 @@ fn une_partie_regardee_est_la_meme() {
     assert!(
         game.searches
             .iter()
-            .all(|one| one.micros.len() > 5 && one.changed <= one.split)
+            .all(|one| one.micros.len() > 5 && (one.split, one.changed) == (0, 0))
     );
 
     let pairing = Pairing::of(1, measure.decks.len());
@@ -157,12 +157,15 @@ fn les_exemplaires_d_une_carte_en_main_se_reunissent() {
         |cards: &[usize]| Offer::new(request.clone(), cards.iter().map(|card| act(*card)).collect(), None).unwrap();
     let ids: Vec<String> = (0..3).map(|card| act(card).id().to_owned()).collect();
     let count = |each: [u32; 3]| -> HashMap<&str, u32> { ids.iter().map(String::as_str).zip(each).collect() };
-    let judged = |cards: &[usize], each| copies(&state, &offer(cards), &ids[2], &count(each));
+    let played = |chosen: usize, cards: &[usize], each| copies(&state, &offer(cards), &ids[chosen], &count(each));
+    let judged = |cards: &[usize], each| played(2, cards, each);
 
     let said = |split, changed| Copies { split, changed };
     assert_eq!(judged(&[0, 1, 2], [30, 30, 40]), said(true, true));
     assert_eq!(judged(&[0, 1, 2], [20, 20, 40]), said(true, false));
     assert_eq!(judged(&[0, 2], [40, 0, 60]), said(false, false));
+    // Ce que la recherche écrit d'exemplaires réunis.
+    assert_eq!(played(0, &[0, 1, 2], [60, 0, 40]), said(false, false));
 }
 
 /// Coupée puis reprise, une mesure ne rejoue rien ; ses parties se rejouent ; un journal d'une autre constante est refusé.

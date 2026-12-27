@@ -147,8 +147,10 @@ pub(super) struct Copies {
     pub changed: bool,
 }
 
-/// Les actions qui ne diffèrent que par l'exemplaire d'une même carte de la main du siège demandé, réunies : y en a-t-il, et
-/// l'action la plus essayée serait-elle une autre ? À égalité de tirages, celle qui a été jouée la garde.
+/// Les actions qui ne diffèrent que par l'exemplaire d'une même carte de la main du siège demandé, réunies : plusieurs d'entre
+/// elles ont-elles des tirages, et l'action la plus essayée serait-elle une autre ? À égalité de tirages, celle qui a été jouée la
+/// garde. Lu de l'offre et des notes, sans rien demander à [la clef de la recherche](crate::search) qui les réunit : seuls des
+/// exemplaires qu'elle distingue peuvent encore se partager les tirages.
 pub(super) fn copies(state: &GameState, offer: &Offer, chosen: &str, playouts: &HashMap<&str, u32>) -> Copies {
     let hand = &state.seats[offer.request().seat as usize].zones.hand;
     let slugs: HashMap<&str, &str> = hand.iter().map(|card| (card.id.as_str(), card.card.slug())).collect();
@@ -171,14 +173,15 @@ pub(super) fn copies(state: &GameState, offer: &Offer, chosen: &str, playouts: &
         if action.id() == chosen {
             played.clone_from(&group);
         }
-        let (actions, sum) = groups.entry(group).or_default();
-        *actions += 1;
-        *sum += playouts.get(action.id()).copied().unwrap_or_default();
+        let playouts = playouts.get(action.id()).copied().unwrap_or_default();
+        let (tried, sum) = groups.entry(group).or_default();
+        *tried += u32::from(playouts > 0);
+        *sum += playouts;
     }
     let kept = groups.get(&played).map_or(0, |(_, sum)| *sum);
 
     Copies {
-        split: groups.values().any(|(actions, _)| *actions > 1),
+        split: groups.values().any(|(tried, _)| *tried > 1),
         changed: groups.values().any(|(_, sum)| *sum > kept),
     }
 }

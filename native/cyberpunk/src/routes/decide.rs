@@ -116,7 +116,7 @@ fn decision(answer: &PolicyAnswer) -> Decision<'_> {
 }
 
 /// `detail.scores` d'une ligne de décision : par action offerte, combien de tirages l'ont essayée — l'action rendue a la plus
-/// haute note — et leurs issues pour le siège. Aucune lecture n'y est décisive : une recherche n'en pondère aucune.
+/// haute note — et leurs issues pour le siège ; des exemplaires réunis, la première les porte toutes. Aucune lecture n'y est décisive : une recherche n'en pondère aucune.
 fn scores(scores: &[Score]) -> Ordered {
     let entry = |score: &Score| {
         let count = score.count;
