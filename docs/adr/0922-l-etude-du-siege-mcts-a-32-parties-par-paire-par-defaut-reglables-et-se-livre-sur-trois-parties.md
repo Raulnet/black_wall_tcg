@@ -23,6 +23,10 @@ Le volume de l'étude est un réglage de `native_config.json`, de 32 parties par
 
 À la question « Quel volume ? », Raulnet : « 32 parties par paire par default, Configurable dans le config.json, et pour la livraion on ne lance q'une simulation de chaque pour valider le comportement sois 3 partie ».
 
+## Amendement du 2026-12-27 — le temps estimé
+
+La fiche 5.1 a recalculé le temps du volume par défaut depuis le rapport du budget : environ 19 h 20 de calcul, et 6 h 40 à 8 h réelles sur 8 fils, non 3 h 40. À huit parties à la fois chacune dure 2,6 fois plus longtemps, la machine n'allant donc que trois fois plus vite qu'un fil ; l'estimation du contexte en supposait cinq.
+
 ## Origine
 
 Rédigé le 2026-12-27 depuis la conversation, sans texte antérieur à recopier.

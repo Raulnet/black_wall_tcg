@@ -4,7 +4,7 @@
 
 Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
 
-**Cadrée le 2026-12-26** par Fable, sur les trois décisions de Raulnet ([ADR 0912](../../../adr/0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md)).
+**Ses douze tasks sont livrées le 2026-12-27** ; [l'étude des trois scénarios](../../../../src/Plugin/CyberpunkTCG/document/study/search/README.md) n'est pas jouée, elle se livre sur trois parties d'essai ([ADR 0922](../../../adr/0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md)). **Cadrée le 2026-12-26** par Fable, sur les trois décisions de Raulnet ([ADR 0912](../../../adr/0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md)).
 
 ## Objectif
 
