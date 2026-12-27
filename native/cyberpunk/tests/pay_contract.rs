@@ -5,7 +5,7 @@
 //!   PHP les lisent. Chaque cas rejoue un appel (`spend`, `payable`, `payers`, `shortfall`) sur un siège du vecteur ;
 //!   le résultat, ou le message levé, doit être celui du PHP mot pour mot.
 //!
-//! Les 81 parties et les fixtures sont la preuve de `make cyberpunk-rust-pay-check` ; ce vecteur tient les formes
+//! Les parties de référence et les fixtures sont la preuve de `make cyberpunk-rust-pay-check` ; ce vecteur tient les formes
 //! qu'aucune partie n'exerce : une Legend face visible AVEC Sell Tag, la carte vendue du tour, un coût nul ou négatif,
 //! une carte que le lecteur ne sait pas décrire.
 

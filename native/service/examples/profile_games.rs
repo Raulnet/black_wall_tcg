@@ -1,4 +1,4 @@
-//! Le profil d'une partie jouée en Rust (cyberpunk E13/0.1) : où va le temps du moteur seul sur les 81 parties de
+//! Le profil d'une partie jouée en Rust (cyberpunk E13/0.1) : où va le temps du moteur seul sur les parties de
 //! référence. Un outil de mesure : ni le service ni `cargo test` ne le compilent (`required-features = ["profile"]`).
 //!
 //! ```text

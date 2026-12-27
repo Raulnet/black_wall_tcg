@@ -240,10 +240,10 @@ commune](../../../../../native/core/CONTRACT.md).
 
 | Le garde | Ce qu'il prouve |
 |---|---|
-| `make cyberpunk-game-measure-check` | les 729 mises en place et les 81 parties de référence, `measure.md` à l'octet ([le garde](#le-garde-rust)) |
+| `make cyberpunk-game-measure-check` | les 900 mises en place et les 100 parties de référence, `measure.md` à l'octet ([le garde](#le-garde-rust)) |
 | `make cyberpunk-rust-test` | les tests du crate : [les vecteurs figés](../../../../../native/cyberpunk/tests/README.md) — un pas, une offre, une vue, un journal, comparés à l'octet —, et ses contrats |
 | <a id="les-cas-de-scenario"></a>`make cyberpunk-rust-scenarios-check` | 483 [cas de scénario](scenario.md), chacun un état, des gestes et ce que le moteur doit rendre |
-| `make cyberpunk-rust-{state,fact,offer,pay,invariant}-check` | chaque état, fait, offre, paiement des 81 parties et des fixtures relu, rejoué et vérifié, sur le corpus que le moteur exporte |
+| `make cyberpunk-rust-{state,fact,offer,pay,invariant}-check` | chaque état, fait, offre, paiement des 100 parties et des fixtures relu, rejoué et vérifié, sur le corpus que le moteur exporte |
 | `make cyberpunk-rust-search-check` | sur le même corpus, [ce que la recherche lit](#ce-que-la-recherche-lit) ne dépend de rien que son siège ne voit pas |
 | `make cyberpunk-rust-world-check` | sur le même corpus, [les mondes que la recherche tire](#les-mondes-tires) ne diffèrent de la partie que par ce qui est caché à son siège, et se jouent jusqu'au bout |
 | `make cyberpunk-rust-decision-check` | sur un choix de chaque genre par partie du même corpus, [la décision de la recherche](#la-decision) est la même à la même graine, et quoi qu'il y ait de caché ; il en publie le temps |
@@ -837,15 +837,15 @@ l'octet de sa graine, jets compris, et de ses faits ; une partie sans fin sous l
 paire et sa graine ([le rejeu, la borne](../../Native/Measure/NativeGameMeasure.php#le-rejeu)). Sa section suit celle de la
 mise en place dans [`measure.md`](measure.md#partie-entiere), sous le même garde.
 
-**`--seed=N` ne mesure que la partie de cette graine** (0 à 80), sans la section de la mise en place. **La graine d'une paire
-est le rang de ses listes triées par nom de fichier** : ajouter ou renommer une liste change les graines des 81 parties
+**`--seed=N` ne mesure que la partie de cette graine** (0 à 99), sans la section de la mise en place. **La graine d'une paire
+est le rang de ses listes triées par nom de fichier** : ajouter ou renommer une liste change les graines des 100 parties
 ([`reference.rs`](../../../../../native/cyberpunk/src/reference.rs)). La mise en place part
 d'`origin`, la partie se joue par `play`, chacune rejouée par `advance` et `answer` ; un service arrêté fait échouer la
 commande. Une action, une cause ou un genre que le rapport ne sait pas ranger lève ([le vocabulaire](../../Native/Measure/MeasureVocabulary.php)).
 
 <a id="le-garde-rust"></a>
-**`make cyberpunk-game-measure-check` est le garde du moteur** (`--check`) : les 729 mises
-en place et les 81 parties jouées par le service, le rapport réécrit et comparé en entier, à l'octet, à `measure.md`, **la seule
+**`make cyberpunk-game-measure-check` est le garde du moteur** (`--check`) : les 900 mises
+en place et les 100 parties jouées par le service, le rapport réécrit et comparé en entier, à l'octet, à `measure.md`, **la seule
 référence suivie** ([ADR 0902](../../../../../docs/adr/0902-le-gel-du-moteur-php-cyberpunk-valide-la-transition-et-ne-laisse-aucune-reference-figee.md)). Une
 partie qui diffère est nommée avec ses colonnes, une autre différence par ses lignes
 ([la comparaison](../../Native/Measure/NativeGameCheck.php#la-comparaison)).
@@ -853,7 +853,7 @@ partie qui diffère est nommée avec ses colonnes, une autre différence par ses
 - **`make test` ne la remplace pas** : elle se joue à la main, environ une minute, quand `native/` ou `Native/` bouge.
 
 <a id="la-vitesse"></a>
-**La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 81 paires et
+**La vitesse du moteur se mesure à part**, `cyberpunk:game:measure --speed=N` : N passages sur les mêmes 100 paires et
 graines, demandées à `play`, en trois durées ([ce qui est compté](../../Native/Measure/NativeGameSpeed.php#ce-qui-est-compte)) : le moteur seul et le
 service seul, que le service annonce tous deux ([les durées](../../../../../native/core/CONTRACT.md#durees)), puis la partie vue de PHP, aller-retour compris.
 L'empreinte de chaque partie doit être celle de `measure.md`, sinon aucun nombre. **`--no-fingerprint`** les demande sans
@@ -917,7 +917,7 @@ deck, vendue puis retournée — est non vue comme les autres. Un joueur, lui, s
 **Une clef se nomme autrement que dans la vue** : `soldThisTurn` et `calledThisTurn`, que la vue sert par identité, se nomment ici par leur place
 si leur carte est cachée. L'identité d'une carte suit sa liste (`s1-m12`) : avec la liste, elle dit la carte.
 
-**La preuve** est `make cyberpunk-rust-search-check` : chaque état des 81 parties et des fixtures, lu par chaque siège, donne la même entrée à
+**La preuve** est `make cyberpunk-rust-search-check` : chaque état des 100 parties et des fixtures, lu par chaque siège, donne la même entrée à
 l'octet quand les cartes qui lui sont cachées échangent leurs places et que la graine change
 ([le jumeau](../../../../../native/cyberpunk/src/bin/corpus/twin.rs)) ; et ses non-vues sont exactement les cartes que l'état cache, moins les
 sources des effets en cours.

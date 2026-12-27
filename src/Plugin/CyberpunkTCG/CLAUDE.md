@@ -67,7 +67,7 @@ de la mise en place à la victoire.
   `Deck/CyberpunkDeckLegality` (`DeckLegalityInterface`), une ligne par règle de 7.3, le format `standard` par défaut lu
   dans `card_cyberpunk.legalities` et dans la liste saisie à la main du Core ; ses règles de construction sont dans
   [son document](document/deck/README.md#la-checklist-de-legalite).
-- **Les decks de la communauté sont sous `Resources/Decks/community/`**, que rien de ce qui lit les neuf listes ne voit :
+- **Les decks de la communauté sont sous `Resources/Decks/community/`**, que rien de ce qui lit les dix listes ne voit :
   `cyberpunk:decks:fetch` écrit les plus aimés d'abord et les retrouve par UUID, sans jamais garder un auteur,
   et refuse un deck identique à une liste présente — [son document](document/deck/README.md#les-decks-de-la-communaute).
 - **Le nom et le titre d'une liste portent le code de ses domaines** (`yyr`, `bbb`), calculé depuis ses Legends par
@@ -105,7 +105,7 @@ de la mise en place à la victoire.
 - **Ses cartes sont un export suivi** (`native/cyberpunk/data/cards.json`), écrit par le compilateur et gardé par
   `make cyberpunk-cards-native-check` ; ce qu'il exécute de chaque ligne est déclaré par ses gestionnaires et suivi dans
   `native/cyberpunk/data/coverage.json` (`make cyberpunk-rust-coverage-check`).
-- **`document/engine/measure.md` est la seule référence suivie** : 729 mises en place et 81 parties, réécrites et comparées à
+- **`document/engine/measure.md` est la seule référence suivie** : 900 mises en place et 100 parties, réécrites et comparées à
   l'octet par `make cyberpunk-game-measure-check` (ADR 0902). La graine d'une paire est le rang de ses listes triées par nom
   de fichier — [ce qui tient le moteur](document/engine/README.md#ce-qui-le-tient).
 - **Le corpus des états de ces parties s'exporte et se contrôle** : `make cyberpunk-state-export`, puis
@@ -126,7 +126,7 @@ de la mise en place à la victoire.
   joue et se stocke par `cyberpunk:campaign:launch` ou par [ses routes](document/engine/campaign.md#api), et rend sa synthèse en comptes par signature adverse et par position, avec les
   relevés des values des deux sièges si elle les demande (`Simulation/CyberpunkCampaignSynthesis`) — [la
   configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md). La signature d'un deck est son code de
-  domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les neuf](document/engine/campaign.md#signature). Sa progression ne se compte que
+  domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les dix](document/engine/campaign.md#signature). Sa progression ne se compte que
   demandée : `-v` à la commande, `SIMULATION_PROGRESS_SECONDS` pour l'écran — [la progression](document/engine/campaign.md#progression).
 - **Une campagne compte aussi les combos de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes liées jouées en quatre tours, classées
   par la value qu'elles creusent, les 100 premières de chaque longueur, et à part celles que rien ne lie. PHP envoie les liens et l'échelle, le moteur compte
@@ -144,11 +144,11 @@ de la mise en place à la victoire.
   marge — [la lecture et la formule de la marge](document/values/README.md#lecture). Aucune étiquette de deck n'en sort.
   [Deux routes](document/engine/campaign.md#api-values) la servent, un niveau à la fois (`Simulation/Values/CampaignValues`) ; le pool de decks d'une campagne est
   celui de [son scénario](document/values/README.md#scenario), que `CampaignScenario` seul choisit. La page d'une campagne les dessine en SVG, sans rien calculer — [l'écran](document/values/README.md#ecran).
-- **Une première étude des neuf listes jouées par `baseline`** : victoires par adversaire et par position, valeur de commencer, mains de
+- **Une première étude de neuf listes jouées par `baseline`** (toutes sauf `bbg_meta_2026`, venue après) : victoires par adversaire et par position, valeur de commencer, mains de
   départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
-- **L'étude de leurs values** : la courbe agrégée et les courbes nommées de chaque liste, à chaque niveau, et une règle proposée pour dire
+- **L'étude des values de ces neuf listes** : la courbe agrégée et les courbes nommées de chaque liste, à chaque niveau, et une règle proposée pour dire
   quand une forme sort du bruit, que rien n'applique (`Simulation/Values/Study/`, `cyberpunk:values:study`) — [l'étude](document/study/values/README.md).
-- **L'étude de la recherche** joue les neuf listes sous trois scénarios, `mcts` contre `mcts`, `baseline` contre `mcts`, `mcts` contre `baseline`, au volume de
+- **L'étude de la recherche** joue les dix listes sous trois scénarios, `mcts` contre `mcts`, `baseline` contre `mcts`, `mcts` contre `baseline`, au volume de
   `native_config.json` (`Simulation/SearchStudy/`, `cyberpunk:search:study`). Elle est prête et **pas encore jouée** : ses tables ne portent que trois parties d'essai — [l'étude](document/study/search/README.md).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une

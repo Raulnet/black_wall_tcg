@@ -1,4 +1,4 @@
-//! Les parties de référence de Cyberpunk TCG, que le banc du core joue (cyberpunk E13/1.1) : les 81 paires de
+//! Les parties de référence de Cyberpunk TCG, que le banc du core joue (cyberpunk E13/1.1) : les paires de
 //! `Native\Measure\MeasuredPairs`, `baseline` contre `baseline`.
 //!
 //! **La graine d'une paire est le rang de ses listes triées par nom de fichier** : le couple ordonné `(i, j)` des `n` listes

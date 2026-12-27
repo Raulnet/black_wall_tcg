@@ -21,7 +21,9 @@ compare, et aucun de ses nombres n'est un seuil. Les règles de lecture :
 ## Le débit d'aujourd'hui
 
 Médiane de chaque lancement, puis entre parenthèses le plus lent et le plus rapide de tous les passages. Un lancement compte
-dix passages ; un passage joue les 81 parties de [`measure.md`](measure.md#partie-entiere), seize fois au banc à seize fils.
+dix passages ; un passage joue les 81 parties de référence d'alors,
+seize fois au banc à seize fils. [`measure.md`](measure.md#partie-entiere) en compte 100 depuis la dixième liste, `bbg_meta_2026` : un passage d'aujourd'hui n'est plus
+le même travail, et seul un temps par partie s'en approche.
 
 | Ce qui est mesuré | ms/partie, quatre lancements | Parties/s, quatre lancements | Contre le PHP |
 |---|---|---|---:|
@@ -183,7 +185,8 @@ while sleep 5; do
 done
 ```
 
-Dans un autre, `PASSES` valant environ 300 s × le débit tenu attendu ÷ (81 × le nombre de fils) :
+Dans un autre, `PASSES` valant environ 300 s × le débit tenu attendu ÷ (le nombre de parties de référence × le nombre de fils), 81 parties
+pour les passages ci-dessous, 100 aujourd'hui :
 
 ```bash
 make engine-bench GAME=cyberpunk_tcg PASSES=1240 THREADS=4

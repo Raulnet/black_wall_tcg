@@ -233,13 +233,13 @@ cyberpunk-rust-lint: ## Fail on unformatted Rust code or any clippy warning, in 
 	$(RUST_RUN) cargo fmt --all --check
 	$(RUST_RUN) cargo clippy --workspace --all-targets --locked -- -D warnings
 
-## cyberpunk-rust-profile: Où va le temps du moteur Rust seul sur les 81 parties de référence (cyberpunk E13/0.1)
+## cyberpunk-rust-profile: Où va le temps du moteur Rust seul sur les parties de référence (cyberpunk E13/0.1)
 # L'exemple `profile_games` du crate `service`, compilé en release avec ses symboles, les plugins montés en lecture ; il
 # n'écrit rien. Sa première ligne dit l'allocateur mesuré : celui du service, sauf MODE=alloc, qui pose le sien pour
 # compter (sa feature, d'où une compilation à lui ; ADR 0893).
 # MODE=sample (la part de chaque famille), time (chaque appel de l'arbitre) ou alloc (allocations, copies de l'état).
 # Il dit OÙ va le temps ; combien prend une partie est ce que rend `engine-bench`.
-cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MODE=sample|time|alloc, PASSES=20)
+cyberpunk-rust-profile: ## Profile the Rust engine on the reference games (MODE=sample|time|alloc, PASSES=20)
 	HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose run --rm -T -e CARGO_PROFILE_RELEASE_DEBUG=1 \
 		-v $(CURDIR)/src/Plugin:/plugins:ro cargo \
 		cargo run --release --quiet --locked -p engine-service \
@@ -253,7 +253,7 @@ cyberpunk-rust-profile: ## Profile the Rust engine on the 81 reference games (MO
 cyberpunk-campaign-launch: ## Play a simulation campaign and store its synthesis (ARGS="campagne.json --seed=11 --dry-run -v", ARGS=--replay=3)
 	docker compose exec php php bin/console cyberpunk:campaign:launch $(ARGS)
 
-## cyberpunk-study-play / -replay / -tables: La première étude des neuf listes (cyberpunk E14/5.2)
+## cyberpunk-study-play / -replay / -tables: La première étude, de neuf listes nommées par ses configurations (cyberpunk E14/5.2)
 # Python de l'hôte (`tools/cyberpunk/campaign_study.py`), la pile démarrée et le jeu en base. `play` joue les 41 campagnes de
 # l'étude que la base n'a pas encore, une passe d'une dizaine de secondes puis 60 s de repos (la machine chauffe) : 47 minutes, reprise où
 # elle s'est arrêtée ; ARGS="--seed=11" n'en joue que neuf, une par liste, en onze minutes. `replay` en rejoue une par liste et la compare à l'octet. `tables` réécrit
@@ -267,7 +267,7 @@ cyberpunk-study-replay: ## Replay one campaign of the study per list, compared t
 cyberpunk-study-tables: ## Rewrite document/study/tables.md from the stored campaigns (ARGS=--check)
 	@python3 tools/cyberpunk/campaign_study.py tables $(ARGS)
 
-## cyberpunk-values-study-play / -replay / -tables: L'étude des values des neuf listes (cyberpunk E16/5.2)
+## cyberpunk-values-study-play / -replay / -tables: L'étude des values des mêmes neuf listes (cyberpunk E16/5.2)
 # Les neuf campagnes de `document/study/values/campaigns/`, graine 11, 194 400 parties : le même outil que l'étude ci-dessus, dix
 # minutes dont une minute de repos entre deux passes, rangées sous le scénario `nine-lists-values` (E16/5.3). `tables` lit leurs courbes en PHP et réécrit `document/study/values/*.md` ;
 # ARGS=--check compare sans écrire. `replay` les rejoue toutes sans ARGS="--limit=1".
@@ -281,9 +281,9 @@ cyberpunk-values-study-tables: ## Rewrite document/study/values/*.md from the st
 	docker compose exec -T php php bin/console cyberpunk:values:study $(ARGS)
 
 ## cyberpunk-search-study-play / -replay / -tables: L'étude de la recherche, trois scénarios (cyberpunk E15/5.1, ADR 0922)
-# `mcts` contre `mcts`, `baseline` contre `mcts` et `mcts` contre `baseline`, sur les neuf listes : 27 campagnes au volume de
+# `mcts` contre `mcts`, `baseline` contre `mcts` et `mcts` contre `baseline`, sur les dix listes : 30 campagnes au volume de
 # `native_config.json` (`searchStudy.gamesPerPair`, 32 parties par paire ; `docker compose restart engine` après l'avoir changé).
-# `play` joue celles que la base n'a pas, une minute de repos entre deux : SIX À HUIT HEURES en tout, reprises à la campagne
+# `play` joue celles que la base n'a pas, une minute de repos entre deux : HUIT À DIX HEURES en tout, reprises à la campagne
 # interrompue ; ARGS=--dry-run les nomme sans rien jouer. `replay` en rejoue UNE à l'octet, aussi longue qu'à l'aller. `tables`
 # réécrit `document/study/search/*.md` ; ARGS=--check compare. Une synthèse de 11 Mo en demande 313 à PHP : 1 Go ici, 512 d'ordinaire.
 # ARGS=-v montre laquelle se joue, sur combien, et sa progression, donc sur le terminal : sans `-T`.
@@ -335,7 +335,7 @@ cyberpunk-budget-replay: ## Replay games of the budget measure, non-zero when on
 cyberpunk-budget-tables: ## Print the tables of the budget measure from the games played
 	@$(BUDGET_RUN) tables $(BUDGET_FILES)
 
-## cyberpunk-state-export: Chaque état des 81 parties mesurées et des parties de fixture, en JSON (E11/1.2)
+## cyberpunk-state-export: Chaque état des 100 parties mesurées et des parties de fixture, en JSON (E11/1.2)
 # Écrit `var/cyberpunk/state-corpus/` (ignoré par git) par `state-export` (crate `engine-cyberpunk`) : un état par ligne, les
 # faits, les offres, les paiements et `invariants.txt` à côté ; sort non nul si une partie n'est pas celle du rapport suivi.
 # Compilé à l'uid de l'hôte, lancé en root. Écrit et relu par le même moteur : les cinq contrôles

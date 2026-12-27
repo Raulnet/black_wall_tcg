@@ -705,7 +705,7 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 <a id="exemples-du-php"></a>
 ### Ce que les routes rendent sur une partie
 
-La partie `gig_control_ggy` contre `hanako_control_bbg`, graine 1 (la paire `(0, 1)` de `measure.md`, empreinte
+La partie `gig_control_ggy` contre `hanako_control_bbg`, graine 1 (empreinte
 `78914e7a1735`, gagnée au tour 11 par le siège 1, `seven_gigs`), jouée par `Referee` et `baseline` ; chaque `result`
 ci-dessous est à l'octet, l'état abrégé en `"state":{…}`.
 

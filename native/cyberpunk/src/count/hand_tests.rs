@@ -115,7 +115,10 @@ fn les_mains_des_autres_sieges_sont_celles_lues_a_la_main() {
     let games = games();
     let (origin, fingerprint) = &games[1];
     let recorded = whole_game::play(origin.clone(), Imposed::NOTHING, BASELINE, false, "", MAX_TURNS).unwrap();
-    assert!(recorded.fingerprint.starts_with(fingerprint), "la partie de measure.md");
+    assert!(
+        recorded.fingerprint.starts_with(fingerprint),
+        "la partie comptée à la main"
+    );
     let read = |game: usize, of, deck| hands(&counted(&games[game].0, of, deck).opening_hand.unwrap());
 
     let dealt = "placide-voodoo-sentinel + placide-voodoo-sentinel + reboot-optics + tetratronic-rippler + towerfall \

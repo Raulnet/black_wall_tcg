@@ -1,4 +1,4 @@
-//! La recherche décide (cyberpunk E15/2.2) : sur des demandes de deux des 81 parties, [ce qu'une décision
+//! La recherche décide (cyberpunk E15/2.2) : sur des demandes de deux parties de `baseline`, [ce qu'une décision
 //! doit](decided#ce-qui-est-tenu), rejeu et jumeaux compris ; puis une position où une seule action gagne tout de suite, et
 //! ce qui ne se cherche pas. Un choix de chaque genre par partie du corpus est tenu par `make cyberpunk-rust-decision-check`.
 

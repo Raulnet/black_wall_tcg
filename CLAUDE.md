@@ -211,12 +211,12 @@ make deck-analyse GAME=cyberpunk_tcg                              # their analys
 # `cpu` or `cpu:BEHAVIOUR` (default `cpu`, the plugin's behaviour)
 php bin/console cyberpunk:game:init --deck1="gig control GGY" --deck2="Hanako Control BBG" --seed=7   # --seat1=human, --dry-run, --output=…
 make cyberpunk-game-init ARGS="--deck1='gig control GGY' --deck2='Hanako Control BBG' --seed=7"
-# Its Setup measured on the nine lists, every ordered pair, replayed to the byte: no database, no network; its tracked
-# output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 81 whole games; the `engine` service plays both
+# Its Setup measured on the ten lists, every ordered pair, replayed to the byte: no database, no network; its tracked
+# output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the `engine` service plays both
 php bin/console cyberpunk:game:measure --format=table              # --write rewrites the report, --check is its guard, --seed=7: that whole game alone
 make cyberpunk-game-measure ARGS="--format=table"
 php bin/console cyberpunk:game:measure --speed=5                  # the speed: the engine alone, the service, seen from PHP; --no-fingerprint: as a simulation asks (ADR 0894); --parallel=8: eight games asked at once, a throughput, on a service started with as many threads
-make cyberpunk-game-measure-check                                 # THE engine's guard: 729 setups and 81 whole games against that report, the only tracked reference, to the byte (ADR 0902)
+make cyberpunk-game-measure-check                                 # THE engine's guard: 900 setups and 100 whole games against that report, the only tracked reference, to the byte (ADR 0902)
 make cyberpunk-engine-coverage    # its engine register, per card line and per Set (resources/engine-coverage/), written by the Rust engine (E12/3.5); ARGS="--set=…", -check
 # Its Rust engine (E11), compiled by its own image (native/Dockerfile), never on the host: the `engine` service of
 # compose.yaml answers on http://engine:8080 inside the network (GET /health), cargo runs in the `cargo` container
@@ -249,17 +249,17 @@ make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
 # from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)
 make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace
-# The first study of the nine lists (E14/5.2, src/Plugin/CyberpunkTCG/document/study/README.md): its 41 campaigns, short passes with a
+# The first study, of the nine lists there were before `bbg_meta_2026` (E14/5.2, src/Plugin/CyberpunkTCG/document/study/README.md): its 41 campaigns, short passes with a
 # minute of rest between two, 47 minutes, resumed where they stopped; then one replayed per list; then its tables rewritten
 make cyberpunk-study-play ARGS="--seed=11"                        # nine campaigns only, 11 minutes; without ARGS, all; cyberpunk-study-replay, cyberpunk-study-tables (ARGS=--check)
-# The study of their values (E16/5.2, src/Plugin/CyberpunkTCG/document/study/values/README.md): nine campaigns of its own, 194 400 games, ten
+# The study of the values of those nine (E16/5.2, src/Plugin/CyberpunkTCG/document/study/values/README.md): nine campaigns of its own, 194 400 games, ten
 # minutes; its tables are written by PHP, `cyberpunk:values:study`
 make cyberpunk-values-study-play                                  # then cyberpunk-values-study-tables (ARGS=--check); cyberpunk-values-study-replay ARGS="--limit=1"
-# The study of the search (E15/5.1, src/Plugin/CyberpunkTCG/document/study/search/README.md): the nine lists in three scenarios, mcts and
-# baseline on either side, 27 campaigns, `searchStudy.gamesPerPair` of native_config.json games per pair (32), NOT PLAYED YET: seven to eight hours
+# The study of the search (E15/5.1, src/Plugin/CyberpunkTCG/document/study/search/README.md): the ten lists in three scenarios, mcts and
+# baseline on either side, 30 campaigns, `searchStudy.gamesPerPair` of native_config.json games per pair (32), NOT PLAYED YET: eight to ten hours
 make cyberpunk-search-study-play ARGS=--dry-run                   # what is left to play; without ARGS, plays it and resumes where it stopped; --limit=3, --deck=, --opponent=
 make cyberpunk-search-study-tables                                # its tables from the stored campaigns (ARGS=--check); cyberpunk-search-study-replay replays ONE, as long as it took
-# Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
+# Every state of the 100 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the six checks below run it first
 make cyberpunk-rust-state-check                                   # each state read back and rewritten to the byte; non-zero on the first difference
@@ -300,7 +300,7 @@ make cyberpunk-ast-coverage                                       # cyberpunk-as
 # CardAst into `resources/card-conversions/cyberpunk_tcg.json` and `src/Plugin/CyberpunkTCG/document/values/cards.md`, no database
 php bin/console cyberpunk:values:cards --card=bootleg-black-sapphire-show         # one card printed, nothing written; --check
 make cyberpunk-values-cards                                       # rewrites both; make cyberpunk-values-cards-check is its guard
-# Its interaction keys counted on the tracked corpus and the nine lists, no database, no network; what the index does not read
+# Its interaction keys counted on the tracked corpus and the ten lists, no database, no network; what the index does not read
 php bin/console cyberpunk:interactions:report --format=markdown     # --graphs (each list's graph), --deck=gig_control_ggy
 php bin/console onepiece:rules:import                             # French reference locale, its own parser
 make rules-import GAME=riftbound

@@ -1,6 +1,6 @@
-//! Les mondes que la recherche tire (cyberpunk E15/2.1) : sur chaque état de deux des 81 parties, un monde tiré tient tout
-//! ce qu'il doit ([`drawn`]) ; puis l'étendue du tirage, son hasard, et les cas que ces parties ne montrent pas. Les 81
-//! parties entières et les fixtures sont lues par `make cyberpunk-rust-world-check`.
+//! Les mondes que la recherche tire (cyberpunk E15/2.1) : sur chaque état de deux parties de `baseline`, un monde tiré tient tout
+//! ce qu'il doit ([`drawn`]) ; puis l'étendue du tirage, son hasard, et les cas que ces parties ne montrent pas. Les
+//! parties de référence et les fixtures sont lues par `make cyberpunk-rust-world-check`.
 
 #[path = "../src/bin/corpus/drawn.rs"]
 mod drawn;

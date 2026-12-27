@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console cyberpunk:decks:fetch` — the community decks of a third-party service (netdeck.gg) → one list per
- * deck under `Resources/Decks/community/`, a folder the readers of the nine reference lists do not see: none of them
+ * deck under `Resources/Decks/community/`, a folder the readers of the reference lists do not see: none of them
  * goes below `Resources/Decks/*.txt`. Nothing is imported in base: `cyberpunk:decks:import --community` does it.
  *
  * **The cache answers by default**, the most liked decks first (`--sort`); `--refresh` asks the source, `--deck=UUID`

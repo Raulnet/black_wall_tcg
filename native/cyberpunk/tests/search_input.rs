@@ -1,5 +1,5 @@
-//! Ce que la recherche lit (cyberpunk E15/1.1) : sur chaque état de deux des 81 parties de référence, rien de ce qui est
-//! caché au siège n'y change un octet ([`twin`]) ; puis les cas que ces parties ne montrent pas. Les 81 parties entières et
+//! Ce que la recherche lit (cyberpunk E15/1.1) : sur chaque état de deux parties de `baseline`, rien de ce qui est
+//! caché au siège n'y change un octet ([`twin`]) ; puis les cas que ces parties ne montrent pas. Les parties de référence et
 //! les fixtures sont lues par `make cyberpunk-rust-search-check`.
 
 #[path = "../src/bin/corpus/twin.rs"]

@@ -5,7 +5,7 @@
 > la façon de lire une courbe sont dans [`docs/VALUES.md`](../../../../../docs/VALUES.md) ; à lire d'abord.
 >
 > Une campagne en rend [les relevés bruts](../engine/synthesis.md#values), additionnés ; [la lecture](#lecture) en tire les pourcentages et
-> les courbes, et [l'étude des neuf listes](../study/values/README.md) les publie.
+> les courbes, et [l'étude de neuf listes](../study/values/README.md) les publie.
 
 | Ce qui a été lu | Version |
 |---|---|
@@ -388,7 +388,7 @@ passé les premiers tours, un début de tour ordinaire rapproche de la victoire 
 La moyenne se fait [à poids égal](../../../../../docs/VALUES.md#agregee), sur **quatre values** : `value_resource`,
 `value_card`, `value_power` et `value_gig`.
 
-- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` a [le pool des neuf listes](../study/values/README.md).
+- **Trois ont une ligne de base des règles**, calculable sans jouer. `value_power` a [le pool des neuf listes de son étude](../study/values/README.md).
 - **La répartition et la distance à la victoire n'y entrent pas.** La distance passe de 14 % à 86 % en six tours pour
   n'importe quel deck : dans la moyenne, elle pousserait toute courbe vers la forme « Late ». Les deux restent dans le
   détail, où elles disent ce que `value_gig` ne dit pas.
@@ -469,8 +469,8 @@ campagne hors du scénario ne la déplace pas.
 - **La forme se lit des decks étudiés**, campagnes non finies comprises : c'est [`Simulation/Values/CampaignScenario`](../../Simulation/Values/CampaignScenario.php) qui la
   dit, et [`ValuesPool`](../../Simulation/Values/ValuesPool.php) qui range les notes. Seules les campagnes finies qui ont compté leurs values donnent une note.
 - **Deux adversaires de même signature : pas de pool.** La synthèse range les relevés par signature et les additionne ; aucune des deux listes n'a sa
-  note. `value_power` reste alors brute, et `sharedSignatures` dit laquelle. Parmi les neuf listes suivies, c'est le cas de `ola_rrg` et `ola_rrg_jackie`
-  (`rrg`), et de `yyr` et `yyr_river` (`yyr`). Dans « X contre X », rien de tel : seul le deck étudié donne une note.
+  note. `value_power` reste alors brute, et `sharedSignatures` dit laquelle. Parmi les dix listes suivies, c'est le cas de `bbg_meta_2026` et
+  `hanako_control_bbg` (`bbg`), de `ola_rrg` et `ola_rrg_jackie` (`rrg`), et de `yyr` et `yyr_river` (`yyr`). Dans « X contre X », rien de tel : seul le deck étudié donne une note.
 - **Un deck qui se rencontre lui-même compte une fois**, par son siège étudié *(lecture de l'agent)*.
 - **Plusieurs campagnes d'un même deck**, seules dans leur scénario, additionnent leurs parties : un deck, une note. Dans « X contre X », deux campagnes du
   même deck pèsent deux fois.

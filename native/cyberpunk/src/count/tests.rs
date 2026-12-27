@@ -22,7 +22,7 @@ use crate::whole_game::{self, MAX_TURNS};
 
 pub(super) const BASELINE: [CpuBehaviour; 2] = [CpuBehaviour::Baseline; 2];
 
-/// Les deux parties de `counted-games.json`, chacune son origine et l'empreinte que `measure.md` publie.
+/// Les deux parties de `counted-games.json`, chacune son origine et l'empreinte que `measure.md` publiait pour neuf listes.
 pub(super) fn games() -> Vec<(GameState, String)> {
     let data: Value = serde_json::from_str(include_str!("../../tests/counted-games.json")).unwrap();
     let book = CardBook::shared().unwrap();
@@ -81,7 +81,7 @@ fn lines(position: &PositionCount) -> Vec<String> {
     lines
 }
 
-/// `ola_rry` contre `ideal_blue_mono_bbb`, graine 47 : la plus courte des 81, neuf tours. Le deck étudié est `ola_rry`,
+/// `ola_rry` contre `ideal_blue_mono_bbb`, graine 47 : la plus courte des 81 de ces neuf listes, neuf tours. Le deck étudié est `ola_rry`,
 /// qui joue premier et gagne à l'ouverture du tour 9, avec sept Gigs.
 const BY_HAND: &str = "\
 T0 go_first 1/1
@@ -131,7 +131,7 @@ fn les_choix_d_une_partie_de_reference_sont_ceux_comptes_a_la_main() {
     let recorded = whole_game::play(origin.clone(), Imposed::NOTHING, BASELINE, false, "", MAX_TURNS).unwrap();
     assert!(
         recorded.fingerprint.starts_with(&fingerprint),
-        "la partie de measure.md"
+        "la partie comptée à la main"
     );
 
     let count = counted(&origin, 0);
@@ -474,7 +474,7 @@ fn la_carte_tournee_par_spend_ne_paie_pas() {
         "une Legend paie son propre appel (ADR 0695)"
     );
 
-    // Jamais choisis dans les 81 parties : {Go Solo}, où la Legend se paie aussi elle-même, et les gestes de react.
+    // Jamais choisis dans ces 81 parties : {Go Solo}, où la Legend se paie aussi elle-même, et les gestes de react.
     let streetkid = seen.id(0, "v-streetkid");
     let solo = answer(RequestKind::MainPhase, ActionKind::GoSolo, &[&streetkid]);
     let paid = ["s0-m01".to_owned(), "s0-m02".to_owned(), streetkid.clone()];

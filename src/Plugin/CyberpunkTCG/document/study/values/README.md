@@ -2,7 +2,10 @@
 
 <a id="etude"></a>
 
-Les neuf listes de [`Resources/Decks/`](../../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise : leurs neuf campagnes sont
+**Elle porte sur les neuf listes suivies ce jour-là** : `gig_control_ggy`, `hanako_control_bbg`, `ideal_blue_mono_bbb`, `ola_rrg`, `ola_rrg_jackie`, `ola_rry`, `relic_smasher_yyy`, `yyr` et `yyr_river`. Une liste venue après, comme
+`bbg_meta_2026`, n'est ni dans ses campagnes ni dans son pool : [les configurations](campaigns/) nomment les leurs.
+
+Ces neuf listes de [`Resources/Decks/`](../../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise : leurs neuf campagnes sont
 un [scénario](../../values/README.md#scenario), `nine-lists-values`, et leurs neuf decks le pool où `value_power` se situe. Née avec la fiche
 [cyberpunk E16/5.2](../../../../../../docs/tasks/cyberpunk/E16-values/5.2-l-etude-des-values-des-neuf-listes.md), jouée le 2026-12-26 sur le contenu
 `1.8` du moteur.

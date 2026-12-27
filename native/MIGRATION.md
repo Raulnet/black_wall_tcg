@@ -305,7 +305,7 @@ ne répond pas. **Il n'y a pas de repli sur le PHP** ([ADR 0888](../docs/adr/088
 ### Marche 10 — les parties de référence à l'octet
 
 **Ce qui le prouve** : la commande qui garde le moteur PHP, rejouée sur le moteur Rust contre **le même** rapport suivi. Chez
-Cyberpunk, `make cyberpunk-game-measure-check` : 81 parties sur 81 ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree)).
+Cyberpunk, `make cyberpunk-game-measure-check` : 81 parties sur 81 à sa livraison ([5.1](../docs/tasks/cyberpunk/E11-moteur-rust/5.1-les-81-parties-a-l-octet-en-rust.md#livree)).
 
 **Ce qu'elle ne prouve pas** : que le moteur est juste partout. Une faute posée exprès y est restée invisible, comme dans tous
 les autres tests ([les trous connus](#trous)).

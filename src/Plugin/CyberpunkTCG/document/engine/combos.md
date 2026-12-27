@@ -205,8 +205,8 @@ Un exemplaire suffit parce qu'il peut servir à plusieurs tours : une Legend s'a
 refuserait à *yyr_river* 609 des 6 144 combos qu'il a jouées [dans la mesure](#mesure), presque toutes par *River Ward*, qu'il a en un exemplaire. En contrepartie, une liste
 qui n'a qu'un *Zetatech* a accès à `Zetatech → Zetatech`, qu'elle jouera rarement.
 
-`6th Street → Royce` est accessible à une seule des neuf listes, *yyr_river* ; `Peace Offering → Pepe Najarro` à trois, *hanako_control_bbg*, *ola_rrg* et
-*ola_rrg_jackie*.
+`6th Street → Royce` est accessible à une seule des dix listes, *yyr_river* ; `Peace Offering → Pepe Najarro` à quatre, *bbg_meta_2026*, *hanako_control_bbg*,
+*ola_rrg* et *ola_rrg_jackie*.
 
 <a id="hors-graphe"></a>
 ## Les suites hors du graphe
@@ -284,7 +284,7 @@ Les candidates hors du graphe :
 - **Une suite peu jouée peut entrer** : 8 parties à +45 de moyenne passent devant 200 à +1. Elle porte son nombre de parties, et aucun seuil ne l'écarte.
 - **Un deck qui gagne creuse partout** : *hanako_control_bbg*, qui gagne le plus des trois, n'a que 8 à 10 % de combos négatives ; *yyr_river*, qui perd deux parties sur trois, 40 à 45 %.
 - **D'un deck à l'autre** : 41 combos ont été jouées par au moins deux des trois decks, 7 de deux cartes, 15 de trois et 19 de quatre, sur 23 053 ; aucune par les trois. Ces listes partagent peu
-  de cartes. Parmi les lignes écrites, seules les 7 de deux cartes le sont chez deux decks. Sur les neuf listes suivies, 126 des 231 combos de deux cartes jouées sont accessibles à deux au moins.
+  de cartes. Parmi les lignes écrites, seules les 7 de deux cartes le sont chez deux decks. Sur les neuf listes suivies alors (sans *bbg_meta_2026*), 126 des 231 combos de deux cartes jouées sont accessibles à deux au moins.
   Hors du graphe, 162 suites sont partagées.
 - **Les suites mêlées**, comptées nulle part, sont plus nombreuses que les deux familles ensemble : 59 984 sur 109 495 chez *yyr_river*.
 - **La taille** : 620 à 639 lignes par siège, 20 à 64 débuts ajoutés compris, et 0,41 à 0,53 Mo avec [les façons](#facons). Pour les deux sièges, c'est

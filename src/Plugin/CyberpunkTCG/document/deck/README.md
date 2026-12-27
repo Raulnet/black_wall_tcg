@@ -201,7 +201,7 @@ vient chaque refus (« according to the corpus source », « by the hand-curated
 ## Les decks de la communauté
 
 `cyberpunk:decks:fetch` lit la liste publique de la source du corpus (netdeck.gg), puis chaque deck, et écrit une liste
-par deck sous `Resources/Decks/community/`. **Les neuf listes de référence n'en sont pas changées** : tout ce qui les
+par deck sous `Resources/Decks/community/`. **Les dix listes de référence n'en sont pas changées** : tout ce qui les
 énumère lit `Resources/Decks/*.txt` et ne descend pas dans un sous-dossier. `make db` n'importe pas ce dossier ;
 `cyberpunk:decks:import --community` le fait, et refuse une liste qui porterait le nom d'une liste de référence.
 `make deck-analyse` et `make deck-baseline` lisent **tous** les decks importés de la base : après cet import, ils
