@@ -1,7 +1,7 @@
 # ADR 0923 — Riftbound est un prototype : Cyberpunk reçoit le plan de jeu et le playbook, que la recherche découvre
 
 **Date** : 2026-12-27
-**Statut** : acceptée
+**Statut** : acceptée ; précisée par l'[ADR 0926](0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md) — le raccord reçoit ses étapes, cadrées avant E10
 **Décideur** : Raulnet (conversation du 2026-12-27, à la relecture d'une étude sur la pertinence d'une décision) — rédigé par Fable
 **Task** : aucune — l'étape qui portera le raccord dans Cyberpunk reste à cadrer avec Raulnet
 

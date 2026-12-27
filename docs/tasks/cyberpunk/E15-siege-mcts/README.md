@@ -76,4 +76,4 @@ Dix tasks, cadrées le 2026-12-26, et deux que la mesure du budget a ouvertes (4
 
 ## Hors périmètre
 
-Un MCTS guidé par un plan de jeu et un playbook : il attend les plans d'E10 (ADR 0887). La chaîne à quatre étages (E10). Une recherche notée par les values. La mémoire de ce qu'un siège a vu puis ne voit plus. La recherche d'une décision sur plusieurs fils. La courbe de values d'un combo.
+Un MCTS guidé par un plan de jeu et un playbook : il attend le playbook d'E17 et les plans d'E18 (ADR 0887, ADR 0926). La chaîne à quatre étages (E10). Une recherche notée par les values. La mémoire de ce qu'un siège a vu puis ne voit plus. La recherche d'une décision sur plusieurs fils. La courbe de values d'un combo.

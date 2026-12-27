@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**849 ADR.**
+**850 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -852,6 +852,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0920](0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md) | 2026-12-27 | acceptée | Le volume de la mesure du budget est un réglage de `native_config.json`, moyen par défaut |
 | [0921](0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md) | 2026-12-27 | acceptée | `mcts` cherche à 1 000 tirages au plateau et 200 en campagne, réunit les exemplaires en main, et une Legend face cachée n'a pas de classification |
 | [0922](0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md) | 2026-12-27 | acceptée | L'étude du siège MCTS a 32 parties par paire par défaut, réglables, et se livre sur trois parties |
-| [0923](0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md) | 2026-12-27 | acceptée | Riftbound est un prototype : Cyberpunk reçoit le plan de jeu et le playbook, que la recherche découvre |
+| [0923](0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md) | 2026-12-27 | acceptée ; précisée par l'[ADR 0926](0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md) — le raccord reçoit ses étapes, cadrées avant E10 | Riftbound est un prototype : Cyberpunk reçoit le plan de jeu et le playbook, que la recherche découvre |
 | [0924](0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md) | 2026-12-27 | acceptée ; amende l'[ADR 0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) — la main de départ entre dans ce qui choisit un plan | Un plan de jeu découvert par simulation vaut par sa découverte, et un deck en a un par archétype adverse et par main de départ |
 | [0925](0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md) | 2026-12-27 | acceptée | La découverte produit aussi les mains de départ, et le mulligan se décide par la chance d'une main meilleure |
+| [0926](0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md) | 2026-12-27 | acceptée ; précise l'[ADR 0923](0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md) — l'étape qui porte le raccord n'y était pas tranchée | Le raccord entre la recherche et le playbook reçoit ses étapes dans la feuille de route de Cyberpunk, cadrées avant E10 |

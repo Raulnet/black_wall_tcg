@@ -77,7 +77,7 @@ Une fiche à la fois par un agent Opus en worktree, relue et mergée par Fable ;
 
 - **Le siège MCTS, les combos et leurs dérives** : E15, à cadrer après E14 ([la proposition](#e15)).
 - **Les scénarios de hasard imposé** au-delà du mulligan et du premier joueur (tous les jets de Gig à 1, le deck trié par coût) : une suite que le compteur par source rend possible.
-- La chaîne à quatre étages et les profils d'IA de Cyberpunk : E10, qui se nourrit de ce que ces campagnes découvrent.
+- La chaîne à quatre étages et les profils d'IA de Cyberpunk : E10. Ce que ces campagnes découvrent nourrit d'abord le playbook (E17) et les plans de jeu (E18), qu'E10 lit (ADR 0926).
 - Les simulations de Riftbound et de One Piece : chacun aura les siennes, après la migration de son moteur.
 - Les KPI qui identifient un archétype : l'analyse de deck.
 - Une base d'analyse à part : PostgreSQL suffit tant que seules les synthèses sont gardées.
@@ -97,4 +97,4 @@ Une fiche à la fois par un agent Opus en worktree, relue et mergée par Fable ;
 | V4 | Le plateau | un humain contre le MCTS, son délai mesuré |
 | V5 | Les trois scénarios | recherche contre recherche, plan contre recherche et l'inverse (ADR 0706) |
 
-Un MCTS guidé par un plan de jeu et un playbook est une suite possible, à côté du MCTS sans plan qui reste l'arbitre (ADR 0887) ; il attend les plans d'E10.
+Un MCTS guidé par un plan de jeu et un playbook est une suite possible, à côté du MCTS sans plan qui reste l'arbitre (ADR 0887) ; il attend le playbook d'E17 et les plans d'E18 (ADR 0926).

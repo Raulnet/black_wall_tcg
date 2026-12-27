@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 à E20 décrites le 2026-12-27 et non cadrées, à cadrer avant E10
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -25,16 +25,24 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E7** | [Vues des interactions](E7-vues-des-interactions/README.md) | lire les interactions d'un deck en liste, en matrice et en Sankey | 7/8, reste la 5.3 |
 | **E8** | [**Moteur**](E8-moteur/README.md) | **démarrer une partie**, puis la jouer CPU contre CPU jusqu'à la victoire | **palier A cadré le 2026-12-08** (quinze fiches — ADR 0662 à 0668), **palier B le 2026-12-09** (treize fiches — ADR 0688 à 0693), **palier C le 2026-12-10** (vingt fiches — ADR 0697 à 0699) ; **fermée le 2026-12-13**, 58 fiches sur 58 |
 | **E9** | [Plateau](E9-plateau/README.md) | jouer une partie humain contre CPU dans le navigateur | paliers A et B cadrés le 2026-12-13 (cinq et seize fiches — ADR 0708, 0725, 0726), palier C à cadrer |
-| **E10** | IA | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890) | non cadrée |
+| **E10** | [IA](#e10) | décider par la chaîne à quatre étages du plugin, écrite en Rust (ADR 0890), en lisant le playbook | non cadrée ; se cadre après E17 à E19 (ADR 0926) |
 | **E11** | [Moteur Rust](E11-moteur-rust/README.md) | réécrire le moteur en Rust, action par action, chaque action identique à l'octet au PHP | cadrée le 2026-12-14 (ADR 0812 à 0818) ; **fermée le 2026-12-23**, 48 fiches sur 48 |
 | **E12** | [Comparaison et retrait du PHP](E12-retrait-du-moteur-php/README.md) | valider le Rust par quatre critères cumulés, y jouer le plateau, puis supprimer le moteur PHP | fermée le 2026-12-24 (vingt-huit fiches — ADR 0898, ADR 0903), 28/28 : le moteur PHP est supprimé, le Rust fait foi |
 | **E13** | [Vitesse du moteur Rust](E13-vitesse-du-moteur-rust/README.md) | jouer ses simulations aussi vite que son profil le permet, et dire au jeu suivant comment migrer | cadrée le 2026-12-23 (treize fiches — ADR 0891, 0892, 0893, 0894, 0895) ; **fermée le 2026-12-23**, 13 fiches sur 13 |
 | **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | fermée le 2026-12-25 (vingt fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 20/20 : une campagne se décrit, se joue sur le Rust et se compare ; la première étude est publiée ; la 5.3, ajoutée le 2026-12-27, montre la progression d'une campagne |
 | **E15** | [Siège MCTS](E15-siege-mcts/README.md) | décider par une recherche MCTS sans plan, et compter les combos qu'elle joue | douze tasks livrées le 2026-12-27 (ADR 0896, ADR 0897, ADR 0912) ; l'étude des trois scénarios reste à jouer (ADR 0922) |
 | **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 et le 2026-12-26 (treize fiches — ADR 0908, ADR 0909, ADR 0910, ADR 0911), 13/13 |
+| **E17** | [Playbook](#e17) | écrire le livre d'un deck : ses coups appris, tirés des combos que les campagnes découvrent | décrite le 2026-12-27 (ADR 0923, ADR 0926), non cadrée |
+| **E18** | [Plans de jeu et mulligan](#e18) | donner à un deck un plan de jeu par adversaire et par main de départ, et une réponse au mulligan | décrite le 2026-12-27 (ADR 0924, ADR 0925), non cadrée |
+| **E19** | [Siège à plan](#e19) | faire jouer son livre à un siège, mulligan compris, et le mesurer contre la recherche | décrite le 2026-12-27 (ADR 0926), non cadrée |
+| **E20** | [Boucle de découverte](#e20) | rejouer découverte et livres jusqu'à ce que plus rien ne bouge | décrite le 2026-12-27 (ADR 0926), non cadrée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
+
+**L'ordre de ce qui reste n'est pas celui des numéros** ([ADR 0926](../../adr/0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md)) : E17, E18, E19, puis E10 ; E20 ferme la boucle
+et peut se cadrer avant ou après E10. Le plan de jeu et le playbook sont ce que la recherche d'E15 devait découvrir, et
+c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md)).
 
 <a id="etapes"></a>
 ## Les étapes à venir
@@ -76,15 +84,92 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Contrainte héritée** : le JS rend et envoie, il ne décide rien ; l'état vient du contrat d'attente et d'actions
   légales que le moteur sert, et une animation illustre un pas que le moteur a validé.
 
-### E10 — IA (non cadrée)
+<a id="e10"></a>
+### E10 — IA (non cadrée, après E17 à E19)
 
 - **Objectif** : un siège CPU de Cyberpunk TCG décide par une chaîne à quatre étages
   ([ADR 0163](../../adr/0163-la-decision-du-cpu-est-une-chaine-a-quatre-etages-pas-un-arbre.md)) qui est celle de son
-  plugin, écrite directement en Rust ([ADR 0890](../../adr/0890-la-chaine-de-decision-vit-dans-chaque-plugin-et-migre-en-rust-cyberpunk-d-abord.md)).
+  plugin, écrite directement en Rust ([ADR 0890](../../adr/0890-la-chaine-de-decision-vit-dans-chaque-plugin-et-migre-en-rust-cyberpunk-d-abord.md)),
+  et qui lit le playbook de son deck.
 - **Critère de sortie** : `PlayGameInterface` et `AnalyseGameInterface` implémentées ; un profil d'IA importé avec sa
-  provenance ; la chaîne bat ou égale la politique d'aveu sur une paire de decks, écart publié.
-- **Ce qu'elle attend** : le moteur (E8) et son port Rust (E11). Son cadrage doit dire comment un siège CPU décide tant
-  que le plateau joue sur le moteur PHP (ADR 0890).
+  provenance ; la chaîne bat ou égale la politique d'aveu sur une paire de decks, écart publié. Son cadrage dit contre
+  quels autres sièges elle se publie : le siège à plan d'E19 et `mcts`.
+- **Ce qu'elle attend** : le playbook (E17), les plans de jeu et la réponse au mulligan (E18), le siège à plan (E19).
+  Le moteur Rust fait foi depuis E12 : la chaîne n'a pas de version PHP. Ces trois étapes ont un numéro supérieur au
+  sien : ce qu'elle attend d'elles s'écrit dans la prose de son README, pas dans l'en-tête de ses tasks ([ADR 0926](../../adr/0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md)).
+- **Ce que son cadrage doit placer**, que d'autres fiches lui renvoient et que cette section ne portait pas : la
+  croyance sur l'adversaire (la recherche tire aujourd'hui ce qui est caché sans rien inférer), les positions de
+  référence (un bon coup déclaré, un accord mesuré), le coach et son vocabulaire, que les values d'E16 préparent.
+- **Ce qu'elle ne porte plus** : le plan de jeu et le playbook, qui ont leurs étapes.
+
+<a id="e17"></a>
+### E17 — Playbook (décrite, non cadrée)
+
+- **Objectif** : chaque liste de Cyberpunk TCG a un playbook suivi, qui porte ses coups appris ; un coup vient d'une
+  combo que les campagnes ont découverte, avec sa provenance ([ADR 0923](../../adr/0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md)).
+- **Critère de sortie proposé** : le coup appris et son cycle de vie ont un schéma versionné ; un playbook se dérive des
+  campagnes stockées par une commande, s'écrit dans un fichier suivi avec son empreinte, et a sa garde ; une combo se
+  lit à travers les decks qui ont ses cartes (ADR 0915) ; la racine `deck_plan` du Core (ADR 0883) est tranchée, créée
+  ou non.
+- **Ce qu'elle attend** : les combos comptées (E15) et l'étude du siège `mcts`, à jouer — des coups tirés de parties que
+  `baseline` a jouées ne diraient que `baseline`.
+- **⚖️ qui y tombent** : ce qui fait d'une combo un coup du livre, et si un coup porte davantage qu'une suite de
+  cartes ; ce qui valide un coup ; qui relit la liste des coups d'un deck.
+- **Précédent à relire** : le Play et le playbook de Riftbound, pour leur logique — son cycle de vie, son origine.
+  Aucune de ses classes ni de ses colonnes n'est reprise
+  ([ADR 0064](../../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
+
+<a id="e18"></a>
+### E18 — Plans de jeu et mulligan (décrite, non cadrée)
+
+- **Objectif** : un deck de Cyberpunk TCG a un plan de jeu par adversaire et par main de départ ([ADR 0924](../../adr/0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md)), et son
+  playbook dit, pour une main, s'il faut la garder ou la changer ([ADR 0925](../../adr/0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md)).
+- **Critère de sortie proposé** : un plan se dérive des campagnes stockées et s'écrit au playbook avec sa provenance ;
+  une main se range par ce qu'elle ouvre, main partielle comprise ; la chance de repiocher une main meilleure est
+  calculée sur la liste et publiée à côté de l'écart mesuré entre garder et changer ; le volume qu'une cellule deck,
+  adversaire, main demande est dimensionné et publié.
+- **Ce qu'elle attend** : le playbook (E17) ; la synthèse d'une campagne par adversaire, position et main de départ
+  (E14).
+- **⚖️ qui y tombent** : ce qui désigne les pièces de la main ultime d'un plan, et ce que pèse chacune ; la liste fermée
+  de ce qu'une carte hors plan peut être ; ce que la vente d'une carte y change ; si le rang d'une main se dérive des
+  mains exactes déjà relevées ou demande un relevé de plus.
+- **Hors périmètre** : l'étiquette d'un deck ; l'adversaire se lit par sa signature de domaines.
+
+<a id="e19"></a>
+### E19 — Siège à plan (décrite, non cadrée)
+
+- **Objectif** : un siège de Cyberpunk TCG joue son livre — il répond au mulligan, puis appelle les coups du plan que
+  sa main ouvre —, se choisit dans une campagne et à la création d'une partie, et se mesure contre la recherche.
+- **Critère de sortie proposé** : un comportement nommé de plus, écrit en Rust, déterministe par sa graine ; ce qu'il
+  fait quand son livre ne dit rien est un aveu nommé, lu au journal ; les trois scénarios de
+  l'[ADR 0706](../../adr/0706-une-analyse-par-recherche-compare-plusieurs-scenarios-d-une-meme-partie.md) sont joués
+  avec lui à la place de `baseline`, et l'écart entre deux scénarios a une mesure définie et publiée.
+- **Ce qu'elle attend** : le playbook (E17), les plans et la réponse au mulligan (E18).
+- **⚖️ qui y tombent** : le repli d'un siège hors de son livre ; la mesure exacte de l'écart entre deux scénarios ; le
+  volume de l'étude.
+
+<a id="e20"></a>
+### E20 — Boucle de découverte (décrite, non cadrée)
+
+- **Objectif** : la découverte et les livres se rejouent jusqu'à ce que plus rien ne bouge
+  ([ADR 0887](../../adr/0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md)) : les
+  campagnes jouent, les playbooks se dérivent, et l'on recommence tant qu'un playbook change.
+- **Critère de sortie proposé** : une itération se lance et se reprend ; l'arrêt se teste à l'octet, par l'empreinte des
+  playbooks ; le nombre maximal d'itérations est publié avec le résultat ; le « What if » de
+  l'[ADR 0705](../../adr/0705-la-recherche-par-arbre-sert-aussi-le-what-if-et-l-analyse-brute-d-un-deck.md) rejoue une
+  partie par la recherche et la compare à celle que le plan a jouée.
+- **Ce qu'elle attend** : le siège à plan (E19). Elle ne dépend pas d'E10.
+- **⚖️ qui y tombent** : le nombre d'itérations et le volume de chacune, que Raulnet lance.
+
+<a id="sans-etape"></a>
+### Ce qui n'a pas d'étape
+
+Nommé pour ne pas être perdu ([ADR 0926](../../adr/0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md)) ; chacun se place à un cadrage, ou reçoit sa fiche :
+
+- **l'étiquette d'un deck** — un deck reste « non déterminé », une fiche dédiée est à venir (ADR 0910, point 31) ;
+- **la mémoire du siège** — ce qu'il a vu puis ne voit plus (ADR 0913, point 1) ;
+- **une recherche notée par les values** — une variante à comparer à la recherche notée par la fin de partie (ADR 0912) ;
+- **la courbe de values d'une combo**.
 
 <a id="design"></a>
 
@@ -123,14 +208,14 @@ d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une 
 - **Objectif** : un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position.
 - **Critère de sortie** : le comportement `mcts` se choisit dans une configuration et à la création d'une partie ; la recherche ne lit que ce que la vue de son siège permet, prouvé ; la même graine rend la même partie ; la synthèse porte les comptes de la recherche et les combos ; payer ou non un effet optionnel se compare ; un humain joue contre lui au plateau, son délai mesuré ; les trois scénarios sont publiés.
 - **Ce qu'elle attend** : E14 et E16, fermées. Ses trois décisions de cadrage sont dans l'[ADR 0912](../../adr/0912-le-siege-mcts-imagine-un-adversaire-qui-cherche-note-un-tirage-par-la-fin-de-partie-et-se-publie-contre-baseline.md).
-- **Ce qu'elle laisse derrière elle** : le MCTS guidé par un plan, qui attend les plans d'E10.
+- **Ce qu'elle laisse derrière elle** : les combos, que le playbook d'E17 reçoit, et le MCTS guidé par un plan, qui attend les plans d'E18.
 
 ### E16 — Values (cadrée le 2026-12-25)
 
 - **Objectif** : les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change.
 - **Critère de sortie** : `docs/VALUES.md` porte la théorie et le contrat sans nommer un jeu ; le dossier `values/` de Cyberpunk déclare ses ressources et ses values, chaque défaut avec sa règle ; les cartes qui modulent une règle sont dérivées du CardAst dans un rapport suivi et gardé ; une règle renumérotée ou réécrite est signalée ; une campagne relève les values des deux sièges tour par tour ; la courbe agrégée des neuf listes est publiée, chaque point avec son échantillon.
 - **Ce qu'elle attend** : E14, fermée — la campagne, sa synthèse et son étude.
-- **Ce qu'elle laisse derrière elle** : la mesure dont le siège en recherche d'E15 a besoin pour comparer deux façons de jouer, et le vocabulaire du coach (E10). Le numéro E15 reste au siège MCTS et aux combos.
+- **Ce qu'elle laisse derrière elle** : la mesure dont le siège en recherche d'E15 a besoin pour comparer deux façons de jouer, et le vocabulaire du coach (E10) ; les plans de jeu sont à E18. Le numéro E15 reste au siège MCTS et aux combos.
 
 ## Le design : le plateau Night City et ses animations, déposés avant le moteur
 

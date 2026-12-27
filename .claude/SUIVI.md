@@ -21,6 +21,16 @@ Aucun `CLAUDE.md` n'importe ce fichier.
 
 Une entrée par session, datée, dix lignes au plus, la plus récente en haut.
 
+### 2026-12-27 — cyberpunk : le raccord entre la recherche et le playbook reçoit ses étapes
+
+- **Constat** : le plan de jeu et le playbook sont chez Riftbound, vides de coups (34 playbooks, `plays: []`) ; la recherche, les campagnes et les combos sont chez Cyberpunk, sans livre. E14, E15 et E16 renvoyaient le plan de jeu à E10, qui ne le portait pas.
+- **Décisions de Raulnet** : Riftbound est un prototype, refactoré plus tard, et Cyberpunk reçoit ces concepts (ADR 0923) ; un plan découvert par simulation vaut par sa découverte, un deck en a un par archétype adverse et par main de départ (ADR 0924, amende 0886) ; la découverte produit aussi les mains de départ, et le mulligan se décide par la chance d'une main meilleure, main partielle comprise (ADR 0925).
+- **Feuille de route de Cyberpunk** (ADR 0926) : E17 — Playbook, E18 — Plans de jeu et mulligan, E19 — Siège à plan, E20 — Boucle de découverte, décrites et non cadrées ; E10 garde la chaîne à quatre étages et se cadre après E17 à E19. Les renvois des README d'E14, E15 et E16 sont corrigés.
+- **À faire, dans l'ordre** : cadrer E17, puis E18 et E19, avec Raulnet ; l'étude du siège `mcts` (E15/5.1) reste à jouer et E17 en dépend.
+- **Ouvert, noté** : ce que devient la phase 3 de Riftbound (E4 cadrée, 0/32) ; le passage d'une combo à un coup ; l'état courant ci-dessus date du 2026-12-08 et n'a pas été remis à jour.
+- **Hors dépôt** : `.local/concepts-des-trois-jeux.md` (l'inventaire), `.local/le-raccord-recherche-playbook-dans-cyberpunk.md` (la note de cadrage), `.local/reviews/etude-la-pertinence-d-une-decision.md` (la relecture de l'étude).
+- **À savoir** : `docs/rules-citations.md` était périmé sur `main` depuis les commits du 2026-12-27 (`make rules-check` rouge) ; régénéré.
+
 ### 2026-12-17 (soir) — cyberpunk : E9 fermée, E11 dans sa vague 3
 
 - **`main` à `c7bc92bed`**, rien de poussé. E9 **63/63**. E11 : vagues 0, 1 et 2 complètes (2.2.1 et 2.2.2 insérées : deux corrections du moteur PHP, ADR 0878, 0879, 0880), vague 3 à 3.1 et 3.2 ; la 3.3 (le début du tour) est lancée.

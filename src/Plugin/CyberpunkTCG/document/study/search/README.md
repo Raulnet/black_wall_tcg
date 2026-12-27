@@ -120,5 +120,5 @@ Pour chaque adversaire et chaque position, les trois [combos](../../engine/combo
 ## Ce que l'étude ne dira pas
 
 - **Ce que valent les decks**, ni quel style a l'un d'eux.
-- **La recherche contre un plan de jeu** : il n'y en a pas avant E10.
+- **La recherche contre un plan de jeu** : il n'y en a pas avant E18, ni de siège pour le jouer avant E19.
 - **Ce qu'une autre graine de campagne ferait bouger** : elle n'en joue qu'une.
