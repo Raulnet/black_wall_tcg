@@ -11,18 +11,18 @@ La mesure du budget de la recherche joue sept séries : `mcts` contre `baseline`
 
 ## Décision
 
-Le nombre de parties de chaque série est un réglage de `native_config.json`. Son défaut est le volume moyen ; la première mesure se joue au volume large.
+Le nombre de parties de chaque série est un réglage de `native_config.json`. Son défaut est le volume moyen, et la mesure du rapport se joue à ce défaut.
 
 ## Conséquences
 
 - **Défaut, le volume moyen** : contre `baseline`, 360 parties à 50 tirages, 360 à 200, 90 à 1 000, 36 à 5 000 ; entre voisins, 180, 90 et 36. Soit 1 152 parties, environ 6 h 20 de calcul estimées.
-- **Première mesure, le volume large** *(lecture de Fable : Raulnet a choisi l'option « Large » et écrit « moyen par default »)* : le double, 2 304 parties, environ 12 h 30 de calcul estimées, 1 h 40 sur 8 fils.
+- **La mesure du rapport se joue à ce défaut** ; un volume plus large se joue en changeant le réglage.
 - Le rapport publie le volume joué, série par série, avec les réglages lus.
 - Les temps par décision se mesurent sur un fil ; les taux de victoire peuvent se jouer sur plusieurs.
 
 ## Corps
 
-À la question « Quel volume ? », Raulnet a choisi « Large : 2 304 parties », avec la note : « moyen par default mais on doit pouvoir le modifier dans », complétée aussitôt : « on doit pouvoir la modiifer dans la native_config.json ».
+À la question « Quel volume ? », Raulnet a choisi « Large : 2 304 parties », avec la note : « moyen par default mais on doit pouvoir le modifier dans », complétée aussitôt : « on doit pouvoir la modiifer dans la native_config.json ». Fable l'ayant lu comme une première mesure au volume large, Raulnet a corrigé : « non, je voulais moyen pas defaut, et avec le parametre modifiable dans la config ».
 
 ## Origine
 
