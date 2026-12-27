@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**850 ADR.**
+**853 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -856,3 +856,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0924](0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md) | 2026-12-27 | acceptée ; amende l'[ADR 0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) — la main de départ entre dans ce qui choisit un plan | Un plan de jeu découvert par simulation vaut par sa découverte, et un deck en a un par archétype adverse et par main de départ |
 | [0925](0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md) | 2026-12-27 | acceptée | La découverte produit aussi les mains de départ, et le mulligan se décide par la chance d'une main meilleure |
 | [0926](0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md) | 2026-12-27 | acceptée ; précise l'[ADR 0923](0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md) — l'étape qui porte le raccord n'y était pas tranchée | Le raccord entre la recherche et le playbook reçoit ses étapes dans la feuille de route de Cyberpunk, cadrées avant E10 |
+| [0927](0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) | 2026-12-27 | acceptée ; précisée par l'[ADR 0929](0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) — un DRIFT peut aussi être choisi, pour une meilleure value | Un plan, une chaîne ou une combo qui change en route est un DRIFT ; interrompu sans chemin valide, un BREAK |
+| [0928](0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) | 2026-12-27 | acceptée ; son point 15 est tranché par l'[ADR 0929](0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) — deux plays de même première carte sont des DRIFT mutuels | Le play de Cyberpunk est la suite qui creuse le plus de value ; il vit dans une bibliothèque et se pèse par matchup |
+| [0929](0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) | 2026-12-28 | acceptée ; précise l'[ADR 0927](0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) et tranche le point 15 de l'[ADR 0928](0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) | Deux plays de même première carte sont des DRIFT mutuels, et un DRIFT peut être choisi pour une meilleure value |

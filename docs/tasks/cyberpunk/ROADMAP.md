@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 à E20 décrites le 2026-12-27 et non cadrées, à cadrer avant E10
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 cadrée le 2026-12-27, E18 à E20 décrites le 2026-12-27 et non cadrées, à cadrer avant E10
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -32,7 +32,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E14** | [Simulations](E14-simulations/README.md) | décrire une campagne par une configuration, la jouer sur le Rust et comparer ses synthèses | fermée le 2026-12-25 (vingt fiches — ADR 0897, ADR 0900, ADR 0903, ADR 0905, ADR 0906, ADR 0907), 20/20 : une campagne se décrit, se joue sur le Rust et se compare ; la première étude est publiée ; la 5.3, ajoutée le 2026-12-27, montre la progression d'une campagne |
 | **E15** | [Siège MCTS](E15-siege-mcts/README.md) | décider par une recherche MCTS sans plan, et compter les combos qu'elle joue | douze tasks livrées le 2026-12-27 (ADR 0896, ADR 0897, ADR 0912) ; l'étude des trois scénarios reste à jouer (ADR 0922) |
 | **E16** | [Values](E16-values/README.md) | déclarer les values d'un deck, les mesurer contre les règles et contre l'adversaire, et lire le comportement du deck sur leur courbe | cadrée le 2026-12-25 et le 2026-12-26 (treize fiches — ADR 0908, ADR 0909, ADR 0910, ADR 0911), 13/13 |
-| **E17** | [Playbook](#e17) | écrire le livre d'un deck : ses coups appris, tirés des combos que les campagnes découvrent | décrite le 2026-12-27 (ADR 0923, ADR 0926), non cadrée |
+| **E17** | [Playbook](E17-playbook/README.md) | écrire le livre d'un deck : ses plays, tirés des combos que les campagnes découvrent, avec leur ligne, leurs dérives et leur poids par matchup | cadrée le 2026-12-27 (quatorze fiches — ADR 0923, ADR 0926, ADR 0927, ADR 0928, ADR 0929), 0/14 |
 | **E18** | [Plans de jeu et mulligan](#e18) | donner à un deck un plan de jeu par adversaire et par main de départ, et une réponse au mulligan | décrite le 2026-12-27 (ADR 0924, ADR 0925), non cadrée |
 | **E19** | [Siège à plan](#e19) | faire jouer son livre à un siège, mulligan compris, et le mesurer contre la recherche | décrite le 2026-12-27 (ADR 0926), non cadrée |
 | **E20** | [Boucle de découverte](#e20) | rejouer découverte et livres jusqu'à ce que plus rien ne bouge | décrite le 2026-12-27 (ADR 0926), non cadrée |
@@ -103,21 +103,15 @@ c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound
 - **Ce qu'elle ne porte plus** : le plan de jeu et le playbook, qui ont leurs étapes.
 
 <a id="e17"></a>
-### E17 — Playbook (décrite, non cadrée)
+### E17 — Playbook (cadrée le 2026-12-27)
 
-- **Objectif** : chaque liste de Cyberpunk TCG a un playbook suivi, qui porte ses coups appris ; un coup vient d'une
-  combo que les campagnes ont découverte, avec sa provenance ([ADR 0923](../../adr/0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md)).
-- **Critère de sortie proposé** : le coup appris et son cycle de vie ont un schéma versionné ; un playbook se dérive des
-  campagnes stockées par une commande, s'écrit dans un fichier suivi avec son empreinte, et a sa garde ; une combo se
-  lit à travers les decks qui ont ses cartes (ADR 0915) ; la racine `deck_plan` du Core (ADR 0883) est tranchée, créée
-  ou non.
-- **Ce qu'elle attend** : les combos comptées (E15) et l'étude du siège `mcts`, à jouer — des coups tirés de parties que
-  `baseline` a jouées ne diraient que `baseline`.
-- **⚖️ qui y tombent** : ce qui fait d'une combo un coup du livre, et si un coup porte davantage qu'une suite de
-  cartes ; ce qui valide un coup ; qui relit la liste des coups d'un deck.
-- **Précédent à relire** : le Play et le playbook de Riftbound, pour leur logique — son cycle de vie, son origine.
-  Aucune de ses classes ni de ses colonnes n'est reprise
+- **Objectif** : chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position.
+- **Critère de sortie** : un play et un playbook ont chacun un schéma versionné ; une campagne relève, pour un début, s'il a tenu sa ligne, dérivé ou été interrompu, et ce que l'adversaire a joué avant ; le nombre de combos gardées est un réglage ; une campagne écrit toujours la ligne des plays qu'on lui nomme ; la bibliothèque et les playbooks se dérivent des campagnes stockées par une commande, s'écrivent dans des fichiers suivis avec leur empreinte, et ont leur garde ; un play écarté le reste d'une dérivation à l'autre ; le livre se lit par l'API, un play à travers les decks qui ont ses cartes ; le premier livre des dix listes est publié depuis les campagnes d'E17.
+- **Ce qu'elle attend** : les combos comptées (E15) ; ses propres campagnes, jouées par `mcts`, que Raulnet lance. Elle n'attend pas l'étude du siège MCTS d'E15.
+- **Ses décisions** : [ADR 0927](../../adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) — un play qui change en route est un DRIFT, interrompu sans chemin valide un BREAK ; [ADR 0928](../../adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) — la ligne d'un play est la suite qui creuse le plus de value, il vit dans une bibliothèque et se pèse par matchup ; [ADR 0929](../../adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) — deux plays de même première carte sont des DRIFT mutuels, un DRIFT peut être choisi.
+- **Précédent relu** : le Play et le playbook de Riftbound, pour leur logique. Aucune de ses classes ni de ses colonnes n'est reprise
   ([ADR 0064](../../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
+- **Ce qu'elle laisse derrière elle** : le retour après un BREAK et les conditions d'un play, pour E18 ; la mémoire du play décidé, pour E19 ; la table en base et l'écran du livre.
 
 <a id="e18"></a>
 ### E18 — Plans de jeu et mulligan (décrite, non cadrée)
@@ -132,7 +126,7 @@ c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound
   (E14).
 - **⚖️ qui y tombent** : ce qui désigne les pièces de la main ultime d'un plan, et ce que pèse chacune ; la liste fermée
   de ce qu'une carte hors plan peut être ; ce que la vente d'une carte y change ; si le rang d'une main se dérive des
-  mains exactes déjà relevées ou demande un relevé de plus.
+  mains exactes déjà relevées ou demande un relevé de plus ; le retour après un BREAK, que l'ADR 0928 lui renvoie.
 - **Hors périmètre** : l'étiquette d'un deck ; l'adversaire se lit par sa signature de domaines.
 
 <a id="e19"></a>
@@ -145,6 +139,7 @@ c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound
   l'[ADR 0706](../../adr/0706-une-analyse-par-recherche-compare-plusieurs-scenarios-d-une-meme-partie.md) sont joués
   avec lui à la place de `baseline`, et l'écart entre deux scénarios a une mesure définie et publiée.
 - **Ce qu'elle attend** : le playbook (E17), les plans et la réponse au mulligan (E18).
+- **Ce que le siège décide en partie** : il retient le play décidé (ADR 0928) et peut choisir de dériver quand le contexte ouvre une meilleure value ([ADR 0929](../../adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)).
 - **⚖️ qui y tombent** : le repli d'un siège hors de son livre ; la mesure exacte de l'écart entre deux scénarios ; le
   volume de l'étude.
 

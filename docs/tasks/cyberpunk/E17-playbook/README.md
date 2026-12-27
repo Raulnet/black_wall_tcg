@@ -1,0 +1,67 @@
+# Cyberpunk — E17 : Playbook
+
+**Chantier :** cyberpunk · **Étape :** E17 · **Source :** [`ROADMAP.md`](../ROADMAP.md#e17) § E17, [ADR 0923](../../../adr/0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md), [ADR 0926](../../../adr/0926-le-raccord-entre-la-recherche-et-le-playbook-recoit-ses-etapes-dans-la-feuille-de-route-de-cyberpunk-cadrees-avant-e10.md), [ADR 0927](../../../adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md), [ADR 0928](../../../adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md)
+
+Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-readme-etape). Ce README est tenu par Fable ; l'index [`docs/tasks/INDEX.md`](../../INDEX.md) se génère depuis lui et les en-têtes des tasks.
+
+**Cadrée le 2026-12-27** par Fable, sur six réponses de Raulnet ([ADR 0928](../../../adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md)) et son vocabulaire ([ADR 0927](../../../adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md)).
+
+## Objectif
+
+> chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position.
+
+*Recopié mot pour mot de la feuille de route du chantier.*
+
+## Critère de sortie
+
+> un play et un playbook ont chacun un schéma versionné ; une campagne relève, pour un début, s'il a tenu sa ligne, dérivé ou été interrompu, et ce que l'adversaire a joué avant ; le nombre de combos gardées est un réglage ; une campagne écrit toujours la ligne des plays qu'on lui nomme ; la bibliothèque et les playbooks se dérivent des campagnes stockées par une commande, s'écrivent dans des fichiers suivis avec leur empreinte, et ont leur garde ; un play écarté le reste d'une dérivation à l'autre ; le livre se lit par l'API, un play à travers les decks qui ont ses cartes ; le premier livre des dix listes est publié depuis les campagnes d'E17.
+
+*Recopié mot pour mot de la feuille de route du chantier.*
+
+## Tasks
+
+Quatorze tasks, cadrées le 2026-12-27.
+
+| Task | Titre | Vague |
+|---|---|---|
+| [1.1](1.1-le-contrat-des-issues-d-un-debut.md) | Le contrat des issues d'un début | V1 |
+| [1.2](1.2-le-contrat-d-un-play.md) | Le contrat d'un play | V1 |
+| [1.3](1.3-le-contrat-d-un-playbook.md) | Le contrat d'un playbook | V1 |
+| [2.1](2.1-le-releve-des-issues-d-un-debut.md) | Le relevé des issues d'un début | V2 |
+| [2.2](2.2-le-releve-du-contre.md) | Le relevé du contre | V2 |
+| [2.3](2.3-le-nombre-de-combos-gardees-un-reglage.md) | Le nombre de combos gardées, un réglage | V2 |
+| [2.4](2.4-les-plays-nommes-a-une-campagne.md) | Les plays nommés à une campagne | V2 |
+| [3.1](3.1-la-bibliotheque-des-plays-derivee.md) | La bibliothèque des plays, dérivée | V3 |
+| [3.2](3.2-le-playbook-d-un-deck-derive.md) | Le playbook d'un deck, dérivé | V3 |
+| [3.3](3.3-un-play-ecarte.md) | Un play écarté | V3 |
+| [4.1](4.1-la-commande-qui-derive-le-livre.md) | La commande qui dérive le livre | V4 |
+| [4.2](4.2-l-api-du-livre.md) | L'API du livre | V4 |
+| [4.3](4.3-les-campagnes-d-e17.md) | Les campagnes d'E17 | V4 |
+| [5.1](5.1-le-premier-livre-publie.md) | Le premier livre publié | V5 |
+
+**Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.1 ; 2.2 ; 2.4 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
+
+**Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même ; la relecture du premier livre (5.1).
+
+## Vagues
+
+- **V0** questions ouvertes et décisions — rien de cadré : les décisions sont dans les ADR 0927 et 0928
+- **V1** contrats — 1.1, 1.2, 1.3
+- **V2** logique — 2.1, 2.2, 2.3, 2.4
+- **V3** métier — 3.1, 3.2, 3.3
+- **V4** exposants — 4.1, 4.2, 4.3
+- **V5** consommateurs — 5.1
+
+## ⚖️ à trancher au cadrage de l'étape
+
+**Tranché par Raulnet le 2026-12-27, une question à la fois** ([ADR 0928](../../../adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md)) : un play prend la logique du Play de Riftbound ; sa ligne est la suite qui creuse le plus de value ; il vit dans une bibliothèque, par ses cartes, et son poids s'écrit dans le playbook de chaque deck, par adversaire ; entrent au livre les plays qui ont le plus de value, leur nombre étant un réglage ; la découverte suffit, Raulnet peut écarter ; le livre sort de campagnes propres à E17, jouées par `mcts` ; le contre et le BREAK sont dans E17, le retour dans E18.
+
+**Décidé par Raulnet le 2026-12-27** ([ADR 0927](../../../adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md)) : un play qui change en route est un DRIFT, la dérive du contrat des combos ; sans chemin valide, c'est un BREAK.
+
+**Décidé par Raulnet le 2026-12-28** ([ADR 0929](../../../adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)) : deux plays de même première carte sont des DRIFT mutuels, donc un début peut être une seule carte ; un DRIFT peut être choisi, quand le contexte ouvre une meilleure value.
+
+**Restent ouverts** : le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
+
+## Hors périmètre
+
+Le plan de jeu, le rang d'une main, la réponse au mulligan et le retour après un BREAK (E18). Un siège qui joue son livre et retient le play décidé (E19). La boucle de découverte (E20). La chaîne à quatre étages (E10). Une table en base et la racine `deck_plan` de l'ADR 0883. Un écran du livre. L'étiquette d'un deck. La courbe de values d'une combo. L'étude du siège MCTS d'E15, qui reste à jouer. Riftbound et One Piece.

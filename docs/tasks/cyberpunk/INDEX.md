@@ -22,7 +22,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E14 : Simulations | 20/20 | 0 |
 | Cyberpunk — E15 : Siège MCTS | 12/12 | 0 |
 | Cyberpunk — E16 : Values | 13/13 | 0 |
-| **Total** | **360/361** | **0** |
+| Cyberpunk — E17 : Playbook | 0/14 | 0 |
+| **Total** | **360/375** | **0** |
 
 ## cyberpunk
 
@@ -44,6 +45,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 20/20 | [README](E14-simulations/README.md) |
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 12/12 | [README](E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](E16-values/README.md) |
+| E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 0/14 | [README](E17-playbook/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -453,3 +455,20 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [5.1](E16-values/5.1-l-ecran-des-values.md) — L'écran des values · V5
 - [x] [5.2](E16-values/5.2-l-etude-des-values-des-neuf-listes.md) — L'étude des values des neuf listes · V5
 - [x] [5.3](E16-values/5.3-le-pool-de-decks-d-un-scenario.md) — Le pool de decks d'un scénario · V5
+
+### Cyberpunk — E17 : Playbook
+
+- [ ] [1.1](E17-playbook/1.1-le-contrat-des-issues-d-un-debut.md) — Le contrat des issues d'un début · V1
+- [ ] [1.2](E17-playbook/1.2-le-contrat-d-un-play.md) — Le contrat d'un play · V1
+- [ ] [1.3](E17-playbook/1.3-le-contrat-d-un-playbook.md) — Le contrat d'un playbook · V1
+- [ ] [2.1](E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) — Le relevé des issues d'un début · V2
+- [ ] [2.2](E17-playbook/2.2-le-releve-du-contre.md) — Le relevé du contre · V2
+- [ ] [2.3](E17-playbook/2.3-le-nombre-de-combos-gardees-un-reglage.md) — Le nombre de combos gardées, un réglage · V2
+- [ ] [2.4](E17-playbook/2.4-les-plays-nommes-a-une-campagne.md) — Les plays nommés à une campagne · V2
+- [ ] [3.1](E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md) — La bibliothèque des plays, dérivée · V3
+- [ ] [3.2](E17-playbook/3.2-le-playbook-d-un-deck-derive.md) — Le playbook d'un deck, dérivé · V3
+- [ ] [3.3](E17-playbook/3.3-un-play-ecarte.md) — Un play écarté · V3
+- [ ] [4.1](E17-playbook/4.1-la-commande-qui-derive-le-livre.md) — La commande qui dérive le livre · V4
+- [ ] [4.2](E17-playbook/4.2-l-api-du-livre.md) — L'API du livre · V4
+- [ ] [4.3](E17-playbook/4.3-les-campagnes-d-e17.md) — Les campagnes d'E17 · V4
+- [ ] [5.1](E17-playbook/5.1-le-premier-livre-publie.md) — Le premier livre publié · V5
