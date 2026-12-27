@@ -147,6 +147,8 @@ de la mise en place à la victoire.
   départ, chaque compte avec son échantillon — [l'étude](document/study/README.md), [ses tables](document/study/tables.md), générées.
 - **L'étude de leurs values** : la courbe agrégée et les courbes nommées de chaque liste, à chaque niveau, et une règle proposée pour dire
   quand une forme sort du bruit, que rien n'applique (`Simulation/Values/Study/`, `cyberpunk:values:study`) — [l'étude](document/study/values/README.md).
+- **L'étude de la recherche** joue les neuf listes sous trois scénarios, `mcts` contre `mcts`, `baseline` contre `mcts`, `mcts` contre `baseline`, au volume de
+  `native_config.json` (`Simulation/SearchStudy/`, `cyberpunk:search:study`). Elle est prête et **pas encore jouée** : ses tables ne portent que trois parties d'essai — [l'étude](document/study/search/README.md).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une
   partie](document/engine/README.md#le-deck).

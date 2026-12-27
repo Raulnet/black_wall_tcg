@@ -26,6 +26,9 @@ const DEFAULTS: &str = r#"{
       "campaignPlayouts": 200,
       "exploration": 1.4142135623730951,
       "playouts": 1000
+    },
+    "searchStudy": {
+      "gamesPerPair": 32
     }
   }
 }

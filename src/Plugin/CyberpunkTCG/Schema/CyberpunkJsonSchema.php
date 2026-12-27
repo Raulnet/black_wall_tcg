@@ -18,7 +18,7 @@ final class CyberpunkJsonSchema
 
     private const VALIDATED = [
         'type', 'const', 'enum', 'required', 'properties', 'additionalProperties', 'items', 'minItems', 'pattern',
-        'minLength', '$ref', 'anyOf', 'minimum', 'maximum', 'maxItems', 'uniqueItems',
+        'minLength', '$ref', 'anyOf', 'minimum', 'maximum', 'maxItems', 'uniqueItems', 'multipleOf',
     ];
 
     /**
@@ -149,6 +149,9 @@ final class CyberpunkJsonSchema
         }
         if (\is_int($schema['maximum'] ?? null) && $value > $schema['maximum']) {
             return [\sprintf('%s : %s dépasse le maximum %d', $path, $value, $schema['maximum'])];
+        }
+        if (\is_int($schema['multipleOf'] ?? null) && 0.0 !== fmod((float) $value, $schema['multipleOf'])) {
+            return [\sprintf('%s : %s n\'est pas un multiple de %d', $path, $value, $schema['multipleOf'])];
         }
 
         return [];

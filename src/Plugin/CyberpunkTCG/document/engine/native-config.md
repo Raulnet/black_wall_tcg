@@ -3,7 +3,7 @@
 <a id="fichier"></a>
 
 `native/config/native_config.json` dit au service `engine` combien de fils il peut prendre sur cette machine, les défauts
-de la recherche, et le volume de [la mesure de son budget](search-budget.md). Il est propre à la machine, donc **jamais suivi par git**
+de la recherche, le volume de [la mesure de son budget](search-budget.md) et celui de [l'étude de la recherche](../study/search/README.md). Il est propre à la machine, donc **jamais suivi par git**
 ([ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
 Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md).
 
@@ -19,7 +19,8 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
       "campaignPlayouts": 200,
       "exploration": 1.4142135623730951,
       "playouts": 1000
-    }
+    },
+    "searchStudy": {"gamesPerPair": 32}
   }
 }
 ```
@@ -35,12 +36,17 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
 | `search.exploration` | la constante d'exploration de la recherche, au plateau comme en campagne, un nombre d'au moins 0 | √2 | ce jeu |
 | `budgetMeasure.againstBaseline.playouts…` | combien de parties [la mesure du budget](search-budget.md) joue contre `baseline` à 50, 200, 1 000 et 5 000 tirages ; `0`, la série n'est pas jouée | 360, 360, 90, 36 ([ADR 0920](../../../../../docs/adr/0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md)) | `make cyberpunk-budget-play` |
 | `budgetMeasure.againstBudgetBelow.playouts…` | de même, à 200, 1 000 et 5 000 tirages, contre `mcts` au budget mesuré juste en dessous | 180, 90, 36 | `make cyberpunk-budget-play` |
+| `searchStudy.gamesPerPair` | combien de parties [l'étude de la recherche](../study/search/README.md) joue par paire de listes, dans chacun de ses trois scénarios : [un multiple de 8, ou de 1 à 7](#volume-de-l-etude) | `32` ([ADR 0922](../../../../../docs/adr/0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md)) | `make cyberpunk-search-study-play` |
 
 <a id="volume"></a>
 **Le service ne fait rien des volumes de la mesure** : il les vérifie et les rend comme le reste, et la commande lit le fichier elle-même, donc un volume changé
 vaut dès le lancement suivant, sans redémarrage. Un multiple de 18 joue chaque liste autant de fois de chaque côté
 ([la répartition](search-budget.md#repartition)). Les quatre budgets ne se règlent pas : ils sont décidés
 ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)).
+
+<a id="volume-de-l-etude"></a>
+**Le volume de l'étude est un nombre de graines déguisé** : une graine joue les huit variantes, donc 32 parties sont quatre graines. Un nombre plus petit que 8 joue les premières variantes d'une seule graine, pour un essai ; tout autre nombre est
+refusé. Contrairement aux volumes de la mesure, **la commande le demande au service** : le changer demande `docker compose restart engine`.
 
 <a id="sans-budget"></a>
 **`null` écrit dans le fichier dit « aucun budget »** : une clef absente, elle, prend son défaut. `mcts` est alors refusé, jamais joué avec un nombre inventé ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : une partie n'est pas créée (`422`, règle
@@ -97,8 +103,8 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
 côte et la commande à lancer :
 
 ```json
-{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 500}},
- "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 1000}},
+{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 500}, "searchStudy": {"gamesPerPair": 32}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 1000}, "searchStudy": {"gamesPerPair": 32}},
  "appliedError": null,
  "applyWith": "docker compose restart engine"}
 ```

@@ -31,6 +31,9 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         'againstBudgetBelow' => ['playouts200' => 180, 'playouts1000' => 90, 'playouts5000' => 36],
     ];
 
+    /** The volume of the study of the search (cyberpunk E15/5.1), asked for whole too. */
+    private const array STUDY = ['gamesPerPair' => 64];
+
     private string $file;
 
     protected function setUp(): void
@@ -72,6 +75,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     {
         file_put_contents($this->file, '{"un-autre":{"maxThreads":2},"cyberpunk_tcg":{"maxThreads":12}}');
         $settings = ['maxThreads' => 4, 'search' => ['playouts' => 500] + self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
+        $settings['searchStudy'] = self::STUDY;
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -95,8 +99,12 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
                 ] + self::MEASURE],
                 '$.budgetMeasure.againstBaseline.playouts50',
             ],
+            [
+                ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'searchStudy' => ['gamesPerPair' => 12]],
+                '$.searchStudy.gamesPerPair',
+            ],
         ] as [$settings, $path]) {
-            $settings += ['budgetMeasure' => self::MEASURE];
+            $settings += ['budgetMeasure' => self::MEASURE, 'searchStudy' => self::STUDY];
             $error = $this->call(422, 'PUT', self::PATH, ['settings' => $settings]);
             self::assertSame('INVALID_SETTINGS', $error['code']);
             self::assertSame([$path], array_column($error['violations'], 'path'));
@@ -118,6 +126,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
             throw new TransportException('Connection refused');
         });
         $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
+        $settings['searchStudy'] = self::STUDY;
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -130,6 +139,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     {
         file_put_contents($this->file, '{');
         $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
+        $settings['searchStudy'] = self::STUDY;
 
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'GET', self::PATH)['code']);
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'PUT', self::PATH, ['settings' => $settings])['code']);

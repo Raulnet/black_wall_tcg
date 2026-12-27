@@ -9,7 +9,8 @@
   "required": [
     "maxThreads",
     "search",
-    "budgetMeasure"
+    "budgetMeasure",
+    "searchStudy"
   ],
   "properties": {
     "maxThreads": {
@@ -127,6 +128,32 @@
               "maximum": 4294967295
             }
           }
+        }
+      }
+    },
+    "searchStudy": {
+      "description": "Le volume de l'étude de la recherche (ADR 0922). `document/study/search/README.md`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gamesPerPair"
+      ],
+      "properties": {
+        "gamesPerPair": {
+          "description": "Les parties par paire de listes et par scénario : un multiple de 8, une graine jouant les huit variantes, ou un nombre de 1 à 7, les premières variantes d'une seule graine.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 4294967295,
+              "multipleOf": 8
+            }
+          ]
         }
       }
     }

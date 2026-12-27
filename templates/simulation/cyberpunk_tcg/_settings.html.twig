@@ -51,3 +51,13 @@
         {% endfor %}
     {% endfor %}
 </fieldset>
+<div class="mb-3" data-path="$.searchStudy.gamesPerPair">
+    <label class="form-label" for="study-games">Games per pair of the search study</label>
+    <input type="number" class="form-control" id="study-games" min="1" step="1" required
+           data-setting="searchStudy.gamesPerPair">
+    <p class="form-text">
+        How many games <code>make cyberpunk-search-study-play</code> plays for each pair of lists in each of its three scenarios; 32 by
+        default. A multiple of 8, one seed playing the eight variants, or fewer than 8 for a trial. No other campaign reads it.
+    </p>
+    <div data-refusals></div>
+</div>

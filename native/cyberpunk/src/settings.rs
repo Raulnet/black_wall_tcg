@@ -1,6 +1,6 @@
 //! Les clefs de Cyberpunk TCG dans `native_config.json` (cyberpunk E14/1.3, ADR 0900) : les défauts de la recherche, et le volume
-//! de la mesure de son budget (E15/4.1, ADR 0920), que lit [`crate::budget`] et jamais le service. Le
-//! plafond de fils, à côté d'elles dans la même section, appartient au core.
+//! de la mesure de son budget (E15/4.1, ADR 0920), que lit [`crate::budget`] et jamais le service, et celui de l'étude de la
+//! recherche (E15/5.1, ADR 0922), que lit la commande PHP qui la joue. Le plafond de fils, à côté d'elles dans la même section, appartient au core.
 //!
 //! **Le moteur ne les applique pas de lui-même** : une requête porte les réglages de sa recherche (`document/engine/http.md`,
 //! `search`), et l'appelant les prend de ce que `GET /health` dit que le service a lu. Une partie se rejoue donc de sa
@@ -19,6 +19,7 @@ use crate::search::EXPLORATION;
 struct Settings {
     budget_measure: BudgetMeasure,
     search: Search,
+    search_study: SearchStudy,
 }
 
 /// Les défauts de la recherche du comportement `mcts`. Un budget est un nombre de parties tirées jusqu'au bout, jamais un temps
@@ -95,6 +96,36 @@ impl Default for AgainstBudgetBelow {
     }
 }
 
+/// Combien de parties l'étude de la recherche joue par paire de listes et par scénario
+/// (`src/Plugin/CyberpunkTCG/document/study/search/README.md`). Une graine joue les huit variantes : le nombre est un multiple de
+/// huit, ou plus petit que huit, et ce sont alors les premières variantes d'une seule graine.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+struct SearchStudy {
+    #[serde(deserialize_with = "games_per_pair")]
+    games_per_pair: u32,
+}
+
+impl Default for SearchStudy {
+    fn default() -> SearchStudy {
+        SearchStudy { games_per_pair: 32 }
+    }
+}
+
+/// Les variantes d'une graine : deux mains gardées ou changées, et qui joue premier (ADR 0900).
+const VARIANTS: u32 = 8;
+
+fn games_per_pair<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+    let games = u32::deserialize(deserializer)?;
+    if games == 0 || (games > VARIANTS && !games.is_multiple_of(VARIANTS)) {
+        return Err(serde::de::Error::custom(format!(
+            "« gamesPerPair » vaut {games}, un multiple de {VARIANTS} ou un nombre de 1 à {VARIANTS} est attendu"
+        )));
+    }
+
+    Ok(games)
+}
+
 fn exploration<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
     let exploration = f64::deserialize(deserializer)?;
     if exploration < 0.0 {
@@ -130,6 +161,8 @@ mod tests {
 
     const MEASURE: &str = r#""budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}}"#;
 
+    const STUDY: &str = r#""searchStudy":{"gamesPerPair":32}"#;
+
     fn read_text(text: &str) -> Result<String, String> {
         read(serde_json::from_str(text).unwrap()).map(|section| Value::Object(section).to_string())
     }
@@ -138,7 +171,7 @@ mod tests {
     fn un_budget_a_son_defaut_et_null_ecrit_n_en_donne_aucun() {
         let budgets = |campaign: &str, board: &str| {
             Ok(format!(
-                r#"{{{MEASURE},"search":{{"campaignPlayouts":{campaign},"exploration":1.4142135623730951,"playouts":{board}}}}}"#
+                r#"{{{MEASURE},"search":{{"campaignPlayouts":{campaign},"exploration":1.4142135623730951,"playouts":{board}}},{STUDY}}}"#
             ))
         };
 
@@ -152,7 +185,7 @@ mod tests {
         assert_eq!(
             read_text(r#"{"search":{"playouts":500,"campaignPlayouts":50,"exploration":0}}"#),
             Ok(format!(
-                r#"{{{MEASURE},"search":{{"campaignPlayouts":50,"exploration":0.0,"playouts":500}}}}"#
+                r#"{{{MEASURE},"search":{{"campaignPlayouts":50,"exploration":0.0,"playouts":500}},{STUDY}}}"#
             ))
         );
     }
@@ -166,6 +199,22 @@ mod tests {
             "{{{}",
             MEASURE.replace(r#""playouts5000":36},"againstB"#, r#""playouts5000":0},"againstB"#)
         )));
+    }
+
+    /// Trente-deux parties par paire par défaut (ADR 0922) ; en dessous de huit, une seule graine n'a pas toutes ses variantes.
+    #[test]
+    fn le_volume_de_l_etude_est_un_multiple_de_huit_ou_moins_de_huit() {
+        for games in [1, 7, 8, 16, 32, 64] {
+            let read = read_text(&format!(r#"{{"searchStudy":{{"gamesPerPair":{games}}}}}"#)).unwrap();
+            assert!(
+                read.ends_with(&format!(r#""searchStudy":{{"gamesPerPair":{games}}}}}"#)),
+                "{read}"
+            );
+        }
+        for games in [0, 9, 12, 33] {
+            let refused = read_text(&format!(r#"{{"searchStudy":{{"gamesPerPair":{games}}}}}"#)).unwrap_err();
+            assert!(refused.contains(&format!("vaut {games},")), "{refused}");
+        }
     }
 
     #[test]
@@ -188,6 +237,7 @@ mod tests {
                 r#"{"budgetMeasure":{"againstBudgetBelow":{"playouts50":4}}}"#,
                 "playouts50",
             ),
+            (r#"{"searchStudy":{"seeds":4}}"#, "seeds"),
         ] {
             let refused = read_text(text).unwrap_err();
             assert!(refused.contains(named), "{text} : {refused}");

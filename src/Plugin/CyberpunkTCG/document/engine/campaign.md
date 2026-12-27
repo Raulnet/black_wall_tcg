@@ -66,7 +66,7 @@ options qui ne vont pas ensemble.
 
 **Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le scénario, le nombre de parties, la synthèse une fois
 tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
-`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000}}`, le premier étant ses propres fils et le reste sa section de
+`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}`, le premier étant ses propres fils et le reste sa section de
 [`native_config.json`](native-config.md).
 
 | État | Quand |

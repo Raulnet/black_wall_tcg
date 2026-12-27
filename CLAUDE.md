@@ -255,6 +255,10 @@ make cyberpunk-study-play ARGS="--seed=11"                        # nine campaig
 # The study of their values (E16/5.2, src/Plugin/CyberpunkTCG/document/study/values/README.md): nine campaigns of its own, 194 400 games, ten
 # minutes; its tables are written by PHP, `cyberpunk:values:study`
 make cyberpunk-values-study-play                                  # then cyberpunk-values-study-tables (ARGS=--check); cyberpunk-values-study-replay ARGS="--limit=1"
+# The study of the search (E15/5.1, src/Plugin/CyberpunkTCG/document/study/search/README.md): the nine lists in three scenarios, mcts and
+# baseline on either side, 27 campaigns, `searchStudy.gamesPerPair` of native_config.json games per pair (32), NOT PLAYED YET: seven to eight hours
+make cyberpunk-search-study-play ARGS=--dry-run                   # what is left to play; without ARGS, plays it and resumes where it stopped; --limit=3, --deck=, --opponent=
+make cyberpunk-search-study-tables                                # its tables from the stored campaigns (ARGS=--check); cyberpunk-search-study-replay replays ONE, as long as it took
 # Every state of the 81 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the six checks below run it first
