@@ -940,9 +940,8 @@ partie telle que le siège la voit, ce qui lui est caché tiré.
 option. Qu'elle soit posée est public ; un monde où elle ne tient pas est donc retiré, mille fois au plus, puis le refus du moteur est rendu.
 
 <a id="la-demande-du-siege-qui-cherche"></a>
-**Une demande faite au siège qui cherche doit y offrir les mêmes actions qu'à lui**, sinon le monde est retiré de même. Elle ne dépend presque jamais de ce qui lui est
-caché. L'exception : un effet qui vise ses propres Legends face cachée par ce qu'elles sont (*Pepe Najarro*, « ready up to 2 MERC Legends ») ; l'offre lui dit laquelle est MERC, et les
-mondes où c'est une autre ne sont pas la partie qu'il voit.
+**Une demande faite au siège qui cherche doit y offrir les mêmes actions qu'à lui**, sinon le monde est retiré de même. Aucun effet du corpus ne la fait dépendre de ce qui lui est
+caché, puisqu'[une carte face cachée n'a que son dos](#une-carte-face-cachee) : le premier monde tiré tient.
 
 **La preuve** est `make cyberpunk-rust-world-check` : chaque monde a les cartes des deux listes, tient [les invariants](../../../../../native/cyberpunk/src/invariants/mod.rs), ne
 diffère de la partie que par ce qui est caché, à l'octet, et redonne la même entrée et la même offre
@@ -1219,6 +1218,14 @@ La cible d'un `ready`, ou d'un `spend` qui n'est pas celui d'une pièce rivale, 
 (10.5) ; « *Spend a rival Unit* » offre toute Unit rivale, prête ou déjà dépensée, celle-ci n'étant pas dépensée de
 nouveau et recevant la suite de l'effet ([le filtre](../../../../../native/cyberpunk/src/effect/targets.rs), [ADR
 0803](../../../../../docs/adr/0803-spend-a-rival-unit-peut-choisir-une-unit-deja-depensee.md)).
+
+<a id="une-carte-face-cachee"></a>
+**Une carte face cachée du Legends area ou de l'Eddies area n'a que son dos** (3.4.1,
+[ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md)) : une
+cible, un compte ou une condition qui décrit des pièces n'y lit ni classification, ni coût, ni power, et pour seul type qu'elle est une Legend. « *Ready up to 2 MERC Legends* » n'offre
+donc que les MERC face visible. Ce qui ne lit pas la carte reste ouvert : la dépenser comme 1 €$ (5.7.2), l'appeler (11.14.1.1), la compter ou la choisir comme Legend, la regarder. Une
+carte qu'un effet vient de faire regarder se lit, elle, comme cet effet le dit (*Arasaka Emergency Radioport*)
+([le filtre](../../../../../native/cyberpunk/src/effect/targets.rs)).
 
 <a id="les-interdictions-a-duree"></a>
 **Une interdiction, une permission ou une obligation à durée** (`cannot`, `can`, `must` : « *can't attack until your

@@ -15,7 +15,7 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
 | `campaign-values-vector.json` | les 36 mêmes parties et leurs values (E16/3.1) — **réécrit** par la même commande | les mêmes |
 | `campaign-format-1-0.json` | une synthèse de deux parties au format `1.0`, rendue par le moteur d'avant E16/3.1 : ce qu'une base peut encore porter | `CyberpunkCampaignPlayedTest` : la garde la relit, et chacune de ses clefs est au même endroit en `1.1` |
-| `search-merc-legends.json` | un état où *Pepe Najarro* demande des Legends MERC, dont une face cachée : l'offre dit au siège ce qu'il ne voit pas (E15/4.1) | `search_world.rs` |
+| `search-merc-legends.json` | un état où *Pepe Najarro* demande des Legends MERC, dont une face cachée : l'offre ne la montre pas (E15/4.3) | `search_world.rs`, `src/search/world.rs`, `src/effect/targets/tests.rs` |
 | `settings-cases.json` | ce que `native_config.json` peut porter pour ce jeu, et ce que l'API en écrit (E14/4.1), le volume de la mesure du budget compris (E15/4.1) — **écrit à la main** | `settings_test.rs` ; `CyberpunkMachineSettingsTest`, côté PHP |
 | `scenarios-replay.json` | le registre de leur rejeu — **réécrit** par `make cyberpunk-rust-scenarios` | le même garde |
 

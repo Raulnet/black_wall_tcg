@@ -7,11 +7,15 @@ mod drawn;
 
 mod played;
 
+use std::collections::BTreeSet;
+
 use drawn::Drawn;
 use engine_cyberpunk::cards::CardBook;
+use engine_cyberpunk::chance::Chance;
 use engine_cyberpunk::deck;
 use engine_cyberpunk::policy::CpuBehaviour;
-use engine_cyberpunk::search::{SearchInput, Worlds};
+use engine_cyberpunk::referee::Referee;
+use engine_cyberpunk::search::{SearchInput, World, Worlds};
 use engine_cyberpunk::state::{
     self, CURRENT, DepartedThief, EffectDuration, EffectInstance, EffectSource, GameState, LastingEffect,
     PendingRequest, RequestKind, TurnMark, ZoneKind,
@@ -184,12 +188,20 @@ fn un_monde_porte_les_faits_que_les_deux_joueurs_ont_vus() {
     }
 }
 
-/// *Pepe Najarro* demande au siège 1 quelles Legends MERC redresser, dont une face cachée : l'offre lui dit sa place. Les mondes où
-/// l'autre place la tient sont retirés, et chaque monde rendu offre ce que la partie offre.
+/// *Pepe Najarro* demande au siège 1 quelles Legends MERC redresser, dont une est face cachée : l'offre ne la lui montre pas (3.4.1,
+/// ADR 0921). Le premier monde tiré tient donc toujours, et les deux Legends face cachée y échangent leurs places.
 #[test]
-fn une_offre_qui_dit_une_carte_cachee_tient_dans_chaque_monde() {
+fn une_legend_merc_face_cachee_n_est_pas_offerte_et_ses_places_se_tirent() {
     let book = CardBook::shared().unwrap();
-    let state = state::read(CURRENT, include_str!("search-merc-legends.json").trim()).unwrap();
+    let mut state = state::read(CURRENT, include_str!("search-merc-legends.json").trim()).unwrap();
+    let offered = |state: &GameState| {
+        let offer = Referee::new(Chance::Seeded).offer(state).unwrap().unwrap();
+        let pieces = offer.actions().iter().flat_map(|action| action.designates().to_vec());
+        pieces.collect::<BTreeSet<String>>()
+    };
+    let named = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<BTreeSet<String>>();
+    assert_eq!(offered(&state), named(&["s1-l1"]));
+
     let [first, second] = deck::of_state(&state, book).unwrap();
     let drawn = Drawn {
         book,
@@ -198,10 +210,13 @@ fn une_offre_qui_dit_une_carte_cachee_tient_dans_chaque_monde() {
         viewer: 1,
     };
     let worlds = drawn.worlds(3, 50).unwrap();
+    assert!(worlds.iter().all(|world| world.refused == 0));
+    let merc = |world: &World| world.state.seats[1].zones.legends[0].id.clone();
+    let places: BTreeSet<String> = worlds.iter().map(merc).collect();
+    assert_eq!(places, named(&["s1-l2", "s1-l3"]));
 
-    assert!(worlds.iter().any(|world| world.refused > 0));
-    let legends = |state: &GameState| state.seats[1].zones.legends.clone();
-    assert!(worlds.iter().all(|world| legends(&world.state) == legends(&state)));
+    state.seats[1].zones.legends[0].face_up = true;
+    assert_eq!(offered(&state), named(&["s1-l1", "s1-l3"]));
 }
 
 /// Une demande que le siège 1 ne tient dans aucun monde : le tirage renonce avec le refus du moteur, il ne rend jamais un

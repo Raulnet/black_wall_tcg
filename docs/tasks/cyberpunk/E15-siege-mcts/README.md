@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la proposition d'E14](../E14-simulations/README.md#e15) ; « les décisions » sont devenues l'ADR 0912, et deux fiches s'ajoutent : le contrat des combos avant leur comptage, et la mesure du budget.
+Dix tasks, cadrées le 2026-12-26, et une que la mesure du budget a ouverte (4.3). Elles reprennent les neuf fiches de [la proposition d'E14](../E14-simulations/README.md#e15) ; « les décisions » sont devenues l'ADR 0912, et deux fiches s'ajoutent : le contrat des combos avant leur comptage, et la mesure du budget.
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -33,9 +33,10 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 | [3.3](3.3-les-combos-comptees.md) | Les combos comptées par la campagne | V3 |
 | [4.1](4.1-le-budget-mesure.md) | Le budget de la recherche, mesuré | V4 |
 | [4.2](4.2-un-humain-contre-le-mcts.md) | Un humain contre le MCTS au plateau | V4 |
+| [4.3](4.3-une-legend-face-cachee-n-a-pas-de-classification.md) | Une Legend face cachée n'a pas de classification | V4 |
 | [5.1](5.1-les-trois-scenarios.md) | Les trois scénarios publiés | V5 |
 
-**Ordre de lancement** : 1.1 ; 2.1 ; 2.2 ; 3.1 ; 4.1 ; 3.2 ; 1.2 ; 3.3 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. La 4.1 passe avant toute campagne MCTS : c'est elle qui dit ce qu'une partie coûte. La 1.2 ne touche aucun code et peut se relire à tout moment.
+**Ordre de lancement** : 1.1 ; 2.1 ; 2.2 ; 3.1 ; 4.1 ; 4.3 ; 3.2 ; 1.2 ; 3.3 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. La 4.1 passe avant toute campagne MCTS : c'est elle qui dit ce qu'une partie coûte. La 1.2 ne touche aucun code et peut se relire à tout moment.
 
 **Ce qui attend Raulnet en route** : le volume de la mesure du budget et les deux budgets retenus (4.1) ; la relecture de la définition d'une combo et la limite de ses suites (1.2) ; le volume de l'étude (5.1).
 
@@ -45,7 +46,7 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 - **V1** contrats — 1.1, 1.2
 - **V2** logique — 2.1, 2.2
 - **V3** métier — 3.1, 3.2, 3.3
-- **V4** exposants — 4.1, 4.2
+- **V4** exposants — 4.1, 4.2, 4.3
 - **V5** consommateurs — 5.1
 
 ## ⚖️ à trancher au cadrage de l'étape

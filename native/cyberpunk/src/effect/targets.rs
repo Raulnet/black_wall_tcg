@@ -14,6 +14,11 @@
 //! (la garde que `turn/fight.rs` et `effect/condition.rs` posaient, review 3.19, est levée) —, et un coût
 //! qu'une ligne pourrait changer est lu depuis la fiche 3.25 (`turn/play_rules::cost`).
 //!
+//! <a id="face-cachee"></a>
+//! **Une carte face cachée n'a que son dos** (3.4.1, ADR 0921) : au Legends area et à l'Eddies area, le seul type qu'une cible
+//! lit d'elle est qu'elle est une Legend ; ni classification, ni coût, ni power ([`Piece::concealed`]). Ce que la zone dit
+//! reste vrai (un Eddie, 5.8.1.1), et son état aussi : prête, dépensée, face cachée.
+//!
 //! Le contexte de lecture est [`Reading`] : l'`Asked` du PHP pour les cibles, avec les rôles implicites
 //! (`holder`, `measured`, `trigger.event.actor`) que `Asked::role()` synthétise.
 
@@ -579,6 +584,12 @@ impl Piece<'_> {
             _ => unreachable!("une pièce est une carte ou un dé"),
         }
     }
+
+    /// Une carte dont le jeu ne montre que [le dos](self#face-cachee). Une carte de la main ou du deck n'en est pas une ici :
+    /// l'effet qui la vise la fait regarder à celui qui choisit (5.4.2, 11.17.1).
+    fn concealed(&self) -> bool {
+        matches!(self.zone, ZoneKind::Legends | ZoneKind::Eddies) && self.card.is_some_and(|card| !card.face_up)
+    }
 }
 
 /// `Candidates` — les désignations des pièces qu'une cible peut désigner, dans l'ordre écrit, et si choisir
@@ -817,17 +828,20 @@ fn accepts(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Res
 }
 
 /// `PieceFilter::typed()` : une carte d'un des types, un dé pour `gig` ; un Gear équipé est un Gear, jamais
-/// une Unit ; une Unit est une Unit là où elle gist (une Legend au field en est une, 4.2.1).
+/// une Unit ; une Unit est une Unit là où elle gist (une Legend au field en est une, 4.2.1). Le dos d'une carte [face
+/// cachée](self#face-cachee) ne dit que la Legend.
 fn typed(reading: &Reading, role: &str, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let types = target.types.clone().unwrap_or_else(|| vec![TargetType::Card]);
     let Some(card) = piece.card else {
         return Ok(types.contains(&TargetType::Gig));
     };
     let read = characteristics(reading.book, &card.card)?;
+    let concealed = piece.concealed();
     for target_type in &types {
         let is = match target_type {
             TargetType::Card => true,
             TargetType::Gig => false,
+            TargetType::Unit | TargetType::Gear | TargetType::Program if concealed => false,
             TargetType::Unit => card.equipped_to.is_none() && is_unit_in(read, piece.zone),
             TargetType::Legend => read.card_type == crate::cards::ast::CardType::Legend,
             TargetType::Gear => read.card_type == crate::cards::ast::CardType::Gear,
@@ -1052,7 +1066,7 @@ fn compares(reading: &Reading, role: &str, value: i64, filter: &crate::cards::as
 }
 
 /// `PieceFilter::value()` : le coût, la power ou la valeur d'une pièce — un `null` n'est pas un nombre et
-/// compare faux (2.10.2).
+/// compare faux (2.10.2), et une carte [face cachée](self#face-cachee) n'en montre aucun.
 fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<i64>, Guard> {
     if let Some(die) = piece.die {
         return Ok(if property == Property::Value {
@@ -1061,7 +1075,7 @@ fn value(reading: &Reading, piece: &Piece, property: Property) -> Result<Option<
             None
         });
     }
-    let Some(card) = piece.card else {
+    let Some(card) = piece.card.filter(|_| !piece.concealed()) else {
         return Ok(None);
     };
     let read = characteristics(reading.book, &card.card)?;
@@ -1089,7 +1103,8 @@ fn power(reading: &Reading, piece: &Piece, read: &Characteristics) -> Result<Opt
     crate::turn::power::of(reading.state, &card.id).map(Some)
 }
 
-/// `PieceFilter::tagged()` : une carte qui imprime l'un des tags nommés, la casse à part (3.13, E8/2.14).
+/// `PieceFilter::tagged()` : une carte qui imprime l'un des tags nommés, la casse à part (3.13, E8/2.14) ; une carte [face
+/// cachée](self#face-cachee) n'en montre aucun.
 fn tagged(reading: &Reading, target: &Target, piece: &Piece) -> Result<bool, Guard> {
     let Some(tags) = target.tags.as_deref() else {
         return Ok(true);
@@ -1097,7 +1112,7 @@ fn tagged(reading: &Reading, target: &Target, piece: &Piece) -> Result<bool, Gua
     if tags.is_empty() {
         return Ok(true);
     }
-    let Some(card) = piece.card else {
+    let Some(card) = piece.card.filter(|_| !piece.concealed()) else {
         return Ok(false);
     };
     let read = characteristics(reading.book, &card.card)?;
@@ -1315,3 +1330,6 @@ pub fn bearer(state: &GameState, effect: &EffectInstance) -> Option<String> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests;

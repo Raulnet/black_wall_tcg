@@ -22,9 +22,8 @@
 //!
 //! <a id="la-demande-du-siege"></a>
 //! **Une demande faite au siège qui cherche doit offrir dans le monde les actions de l'entrée**, et il est retiré de même
-//! sinon. Presque toujours elle se lit de ce qu'il voit, et le premier monde tient. Un effet peut pourtant viser ses propres
-//! cartes face cachée par ce qu'elles sont (« ready up to 2 MERC Legends ») : son offre lui dit alors laquelle en est une, et un
-//! monde où une autre l'est n'est pas la partie qu'il voit (E15/4.1).
+//! sinon : ce serait une autre partie que celle qu'il voit. Aucun effet du corpus ne le demande aujourd'hui : une cible ne lit
+//! d'une carte face cachée que [son dos](crate::effect::targets#face-cachee), et le premier monde tient (E15/4.3).
 
 use std::collections::HashMap;
 
@@ -340,5 +339,39 @@ fn source(source: &MaskedSource) -> Result<EffectSource, Guard> {
             "hidden_source",
             format!("l'effet de {id} n'a pas de carte"),
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cards::CardBook;
+    use crate::deck;
+    use crate::state::{self, CURRENT, Readiness};
+    use crate::view::Reading;
+
+    /// Aucun effet ne lit une carte cachée : l'une des deux Legends offertes est donc redressée dans l'entrée, et plus aucun monde
+    /// n'offre ce que l'entrée dit. Le tirage les retire tous, puis renonce.
+    #[test]
+    fn un_monde_qui_n_offre_pas_les_actions_de_l_entree_est_retire() {
+        let book = CardBook::shared().unwrap();
+        let mut state = state::read(CURRENT, include_str!("../../tests/search-merc-legends.json").trim()).unwrap();
+        state.seats[1].zones.legends[0].face_up = true;
+        let [first, second] = deck::of_state(&state, book).unwrap();
+        let offer = Referee::new(Chance::Seeded).offer(&state).unwrap();
+        let reading = Reading::of(&state, book, Some(1), offer.as_ref()).unwrap();
+        let mut input = SearchInput::of(&reading, [&first, &second]).unwrap();
+        assert_eq!(Worlds::of(&input, 1).draw().unwrap().refused, 0);
+
+        let ready = CardInstance {
+            state: Some(Readiness::Ready),
+            ..state.seats[1].zones.legends[1].clone()
+        };
+        input.state.seats[1].zones.legends[1] = MaskedCard::Seen(&ready);
+        let refused = Worlds::of(&input, 1).draw().unwrap_err();
+        assert!(
+            refused.to_string().contains("n'offre pas les actions de l'entrée"),
+            "{refused}"
+        );
     }
 }
