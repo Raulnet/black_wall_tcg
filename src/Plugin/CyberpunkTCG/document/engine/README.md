@@ -985,7 +985,7 @@ Ils le sont quand rien ne les distingue :
 | Condition | Pourquoi |
 |---|---|
 | la même carte, dans la même main, le même trash ou le même deck, tous deux vus du siège | là, une carte n'a ni orientation, ni Lag, ni Gear, et son coût ne dépend que d'elle |
-| aucun effet de l'état ne nomme l'un d'eux : source, carte liée ou modifiée, « première fois » | une marque sur une carte ne vaut pas pour l'autre |
+| aucun effet de l'état ne nomme l'un d'eux : source, carte liée ou modifiée, « première fois » | une marque sur une carte ne vaut pas pour l'autre. La carte qu'un effet en cours vient de piocher en est une : *Rita Wheeler* la distingue de son double |
 | le même genre d'action, et les mêmes autres pièces | jouer un Gear sur l'une ou l'autre de deux Units reste deux actions |
 
 Au field, au Legends area et aux Eddies, un exemplaire garde son rang : rien n'y est réuni. Un ensemble de cibles n'a pas d'ordre.
