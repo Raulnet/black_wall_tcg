@@ -30,6 +30,10 @@ Le budget du plateau est de 1 000 tirages par décision, celui d'une campagne de
 | Faut-il réunir les exemplaires d'une même carte en main ? | « oui les réunir, mais çà veu dire qu'on peut trouver un combo ou on joue 2 fois la même carte » |
 | *Pepe Najarro* : comment lire, la règle 3.4.1 disant « While a card is face-down, ignore all card information, except whether or not the card is a Legend. » ? | « Seulement les Legends face visible » |
 
+## Amendement du 2026-12-27 — l'effet qui fait regarder une carte la lit
+
+La correction a laissé une question : *Arasaka Emergency Radioport* fait regarder une Legend face cachée, puis dit « If that Legend is ARASAKA or has {Go Solo}, you may Call it for free. ». Raulnet : « L'effet qui regarde lit la carte ». Une carte face cachée n'a donc aucune information, sauf pour l'effet qui la fait regarder (2.5, 5.3.1.2) ; le moteur le faisait déjà et ne change pas.
+
 ## Origine
 
 Rédigé le 2026-12-27 depuis la conversation, sans texte antérieur à recopier.
