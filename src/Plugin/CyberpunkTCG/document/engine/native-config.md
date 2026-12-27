@@ -2,14 +2,18 @@
 
 <a id="fichier"></a>
 
-`native/config/native_config.json` dit au service `engine` combien de fils il peut prendre sur cette machine, et les défauts
-de la recherche. Il est propre à la machine, donc **jamais suivi par git**
+`native/config/native_config.json` dit au service `engine` combien de fils il peut prendre sur cette machine, les défauts
+de la recherche, et le volume de [la mesure de son budget](search-budget.md). Il est propre à la machine, donc **jamais suivi par git**
 ([ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
 Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md).
 
 ```json
 {
   "cyberpunk_tcg": {
+    "budgetMeasure": {
+      "againstBaseline": {"playouts50": 360, "playouts200": 360, "playouts1000": 90, "playouts5000": 36},
+      "againstBudgetBelow": {"playouts200": 180, "playouts1000": 90, "playouts5000": 36}
+    },
     "maxThreads": 12,
     "search": {
       "campaignPlayouts": null,
@@ -29,13 +33,21 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
 | `search.playouts` | le budget d'une décision de [`mcts`](README.md#mcts) au plateau, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `null` : aucune valeur retenue, faute de mesure | ce jeu, `native/cyberpunk/src/settings.rs` |
 | `search.campaignPlayouts` | le même, pour une décision d'une campagne | `null` | ce jeu |
 | `search.exploration` | la constante d'exploration de la recherche, au plateau comme en campagne, un nombre d'au moins 0 | √2 | ce jeu |
+| `budgetMeasure.againstBaseline.playouts…` | combien de parties [la mesure du budget](search-budget.md) joue contre `baseline` à 50, 200, 1 000 et 5 000 tirages ; `0`, la série n'est pas jouée | 360, 360, 90, 36 ([ADR 0920](../../../../../docs/adr/0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md)) | `make cyberpunk-budget-play` |
+| `budgetMeasure.againstBudgetBelow.playouts…` | de même, à 200, 1 000 et 5 000 tirages, contre `mcts` au budget mesuré juste en dessous | 180, 90, 36 | `make cyberpunk-budget-play` |
+
+<a id="volume"></a>
+**Le service ne fait rien des volumes de la mesure** : il les vérifie et les rend comme le reste, et la commande lit le fichier elle-même, donc un volume changé
+vaut dès le lancement suivant, sans redémarrage. Un multiple de 18 joue chaque liste autant de fois de chaque côté
+([la répartition](search-budget.md#repartition)). Les quatre budgets ne se règlent pas : ils sont décidés
+([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)).
 
 <a id="sans-budget"></a>
 **Sans budget, `mcts` est refusé, jamais joué avec un nombre inventé** ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : une partie n'est pas créée (`422`, règle
 `ADR 0913`) ; une campagne se crée, puis échoue quand elle se joue, parce qu'aucune route de campagne n'interroge le service
-([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune des trois clefs.
+([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune clef de `search`.
 
-**Le service lit ces trois clefs et ne les applique pas de lui-même** : PHP les reprend de `GET /health` et les envoie avec chaque question
+**Le service lit les trois clefs de `search` et ne les applique pas de lui-même** : PHP les reprend de `GET /health` et les envoie avec chaque question
 ([`search`](http.md#search)). Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche).
 
 <a id="plafond"></a>
@@ -80,8 +92,8 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
 côte et la commande à lancer :
 
 ```json
-{"written": {"maxThreads": 5, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": 200}},
- "applied": {"serviceThreads": 1, "maxThreads": 12, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": null}},
+{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": 200}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": null}},
  "appliedError": null,
  "applyWith": "docker compose restart engine"}
 ```

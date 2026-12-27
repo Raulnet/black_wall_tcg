@@ -29,3 +29,25 @@
     <p class="form-text">How much the search tries the actions it has tried least; √2 by default.</p>
     <div data-refusals></div>
 </div>
+<fieldset class="mb-3">
+    <legend class="fs-6">Games of the budget measure</legend>
+    <p class="form-text">
+        How many games each series of <code>make cyberpunk-budget-play</code> plays; 0 leaves a series out. No game and no
+        campaign reads them.
+    </p>
+    {% for series in [
+        {group: 'againstBaseline', title: 'against baseline', budgets: [50, 200, 1000, 5000]},
+        {group: 'againstBudgetBelow', title: 'against the measured budget just below', budgets: [200, 1000, 5000]},
+    ] %}
+        {% for budget in series.budgets %}
+            {% set key = 'budgetMeasure.' ~ series.group ~ '.playouts' ~ budget %}
+            {% set id = 'measure-' ~ series.group ~ '-' ~ budget %}
+            <div class="mb-2" data-path="$.{{ key }}">
+                <label class="form-label" for="{{ id }}">{{ budget }} playouts {{ series.title }}</label>
+                <input type="number" class="form-control" id="{{ id }}" min="0" step="1" required
+                       data-setting="{{ key }}">
+                <div data-refusals></div>
+            </div>
+        {% endfor %}
+    {% endfor %}
+</fieldset>

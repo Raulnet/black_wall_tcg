@@ -46,6 +46,7 @@ pub(super) fn answer(state: &GameState, offer: &Offer, settings: SearchSettings)
         &reading.unmask(decision.action().id()),
         settings.playouts,
         scores.collect(),
+        decision.unfinished,
     ))
 }
 

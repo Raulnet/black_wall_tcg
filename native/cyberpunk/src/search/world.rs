@@ -18,8 +18,13 @@
 //! **Une demande faite à l'AUTRE siège doit tenir dans le monde tiré.** Elle vise parfois ce que lui seul voit (« choisis
 //! une Unit de ta main ») : le moteur ne la pose que s'il y a de quoi répondre, et refuse celle qui n'a aucune option. Qu'elle
 //! soit posée est public (ADR 0681) ; un monde où elle ne tient pas n'est donc pas possible, et il est retiré, jusqu'à
-//! [`MOST_REFUSED`] fois. Les mondes rendus restent équiprobables parmi ceux où elle tient. Une demande faite au siège qui
-//! cherche se lit de ce qu'il voit : elle tient dans tous.
+//! [`MOST_REFUSED`] fois. Les mondes rendus restent équiprobables parmi ceux où elle tient.
+//!
+//! <a id="la-demande-du-siege"></a>
+//! **Une demande faite au siège qui cherche doit offrir dans le monde les actions de l'entrée**, et il est retiré de même
+//! sinon. Presque toujours elle se lit de ce qu'il voit, et le premier monde tient. Un effet peut pourtant viser ses propres
+//! cartes face cachée par ce qu'elles sont (« ready up to 2 MERC Legends ») : son offre lui dit alors laquelle en est une, et un
+//! monde où une autre l'est n'est pas la partie qu'il voit (E15/4.1).
 
 use std::collections::HashMap;
 
@@ -33,8 +38,10 @@ use crate::state::{
     Attack, Binding, CardInstance, DelayedTrigger, DepartedThief, EffectInstance, EffectSource, Effects, FoughtFight,
     GameState, LastingEffect, RandomDraws, ReplacedMark, Resolution, SeatState, TurnMark, Zones,
 };
+use crate::turn;
+use crate::view::HiddenCards;
 use crate::view::mask::{
-    MaskedBinding, MaskedCard, MaskedDelayed, MaskedEffects, MaskedInstance, MaskedLasting, MaskedMark,
+    self, MaskedBinding, MaskedCard, MaskedDelayed, MaskedEffects, MaskedInstance, MaskedLasting, MaskedMark,
     MaskedReplaced, MaskedResolution, MaskedSeat, MaskedSource,
 };
 
@@ -53,7 +60,8 @@ pub struct Worlds<'a> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct World {
     pub state: GameState,
-    /// Combien ont été retirés avant lui ([pourquoi](self#la-demande-de-l-autre)).
+    /// Combien ont été retirés avant lui, pour [la demande de l'autre](self#la-demande-de-l-autre) ou pour
+    /// [celle du siège](self#la-demande-du-siege).
     pub refused: u32,
 }
 
@@ -63,7 +71,7 @@ impl<'a> Worlds<'a> {
         Worlds { input, seed, rank: 0 }
     }
 
-    /// Le monde suivant. `Err` : aucun n'a tenu la demande de l'autre siège en [`MOST_REFUSED`] retirages, avec le dernier
+    /// Le monde suivant. `Err` : aucun n'a tenu la demande ouverte en [`MOST_REFUSED`] retirages, avec le dernier
     /// refus du moteur.
     pub fn draw(&mut self) -> Result<World, Guard> {
         let key: [u8; 32] = Sha256::digest(format!("world:{}:{}", self.seed, self.rank)).into();
@@ -80,14 +88,26 @@ impl<'a> Worlds<'a> {
         }
     }
 
-    /// La demande de l'autre siège a de quoi répondre dans ce monde.
+    /// La demande ouverte tient dans ce monde : [celle de l'autre siège](self#la-demande-de-l-autre) y a de quoi répondre,
+    /// [celle du siège qui cherche](self#la-demande-du-siege) y offre les actions de l'entrée.
     fn holds(&self, world: &GameState) -> Result<(), Guard> {
-        let to_the_other = |seat: i64| seat != self.input.viewer();
-        if !world.request.as_ref().is_some_and(|request| to_the_other(request.seat)) {
+        let Some(offer) = Referee::new(Chance::Seeded).offer(world)? else {
+            return Ok(());
+        };
+        if offer.request().seat != self.input.viewer() || self.input.actions().is_empty() {
+            return Ok(());
+        }
+        let book = turn::cards().ok_or_else(Guard::unreadable_cards)?;
+        let named = mask::actions(&offer, &HiddenCards::of(world, self.input.viewer(), book)?)
+            .map_err(|error| Guard::invalid("inconsistent_action", error.to_string()))?;
+        if named.iter().map(|(action, _)| action).eq(self.input.actions()) {
             return Ok(());
         }
 
-        Referee::new(Chance::Seeded).offer(world).map(|_| ())
+        Err(Guard::invalid(
+            "another_root_offer",
+            "un monde tiré n'offre pas les actions de l'entrée",
+        ))
     }
 }
 

@@ -79,7 +79,7 @@ fn health_rend_les_reglages_du_jeu_que_le_service_a_lus() {
 
     assert_eq!(
         body,
-        r#"{"service":"engine","version":"0.1.0","contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":4,"settings":{"cyberpunk_tcg":{"maxThreads":16,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}"#
+        r#"{"service":"engine","version":"0.1.0","contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":4,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"maxThreads":16,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}"#
     );
 }
 

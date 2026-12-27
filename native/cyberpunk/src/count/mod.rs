@@ -48,6 +48,7 @@ use crate::cards::CardBook;
 use crate::cards::ast::CardType;
 use crate::effect::{ability, targets};
 use crate::fact::Fact;
+use crate::policy::PolicyAnswer;
 use crate::referee::{Guard, ImposedStep, InstructionBody, Revealed, StepTaken};
 use crate::request::{ActionKind, LegalAction, Offer, designation};
 use crate::setup::SetupStep;
@@ -61,8 +62,11 @@ pub(crate) trait Watch {
         Ok(())
     }
 
-    /// Un siège choisit `action` dans `offer`, l'état étant encore celui de la demande.
-    fn choosing(&mut self, _state: &GameState, _offer: &Offer, _action: &str) -> Result<(), Guard> {
+    /// Un siège va choisir : ce qui suit, jusqu'à [`Watch::choosing`], est le temps de sa réponse.
+    fn asked(&mut self) {}
+
+    /// Un siège choisit dans `offer` l'action de `answer`, l'état étant encore celui de la demande.
+    fn choosing(&mut self, _state: &GameState, _offer: &Offer, _answer: &PolicyAnswer) -> Result<(), Guard> {
         Ok(())
     }
 
@@ -84,9 +88,14 @@ impl<A: Watch, B: Watch> Watch for (A, B) {
         self.1.stepped(step)
     }
 
-    fn choosing(&mut self, state: &GameState, offer: &Offer, action: &str) -> Result<(), Guard> {
-        self.0.choosing(state, offer, action)?;
-        self.1.choosing(state, offer, action)
+    fn asked(&mut self) {
+        self.0.asked();
+        self.1.asked();
+    }
+
+    fn choosing(&mut self, state: &GameState, offer: &Offer, answer: &PolicyAnswer) -> Result<(), Guard> {
+        self.0.choosing(state, offer, answer)?;
+        self.1.choosing(state, offer, answer)
     }
 
     fn answered(&mut self, fact: &Fact, paid: &[String], after: &GameState) -> Result<(), Guard> {
@@ -261,7 +270,8 @@ impl Watch for Counter {
         Ok(())
     }
 
-    fn choosing(&mut self, state: &GameState, offer: &Offer, action: &str) -> Result<(), Guard> {
+    fn choosing(&mut self, state: &GameState, offer: &Offer, answer: &PolicyAnswer) -> Result<(), Guard> {
+        let action = answer.action_id.as_str();
         if offer.request().seat != self.deck {
             return Ok(());
         }

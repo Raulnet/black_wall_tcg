@@ -8,7 +8,8 @@
   "additionalProperties": false,
   "required": [
     "maxThreads",
-    "search"
+    "search",
+    "budgetMeasure"
   ],
   "properties": {
     "maxThreads": {
@@ -48,6 +49,84 @@
           "description": "La constante d'exploration d'UCB1, la même aux deux.",
           "type": "number",
           "minimum": 0
+        }
+      }
+    },
+    "budgetMeasure": {
+      "description": "Le volume de la mesure du budget (ADR 0920), en parties par série ; `0`, la série n'est pas jouée. `document/engine/search-budget.md`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "againstBaseline",
+        "againstBudgetBelow"
+      ],
+      "properties": {
+        "againstBaseline": {
+          "description": "`mcts` contre `baseline`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "playouts50",
+            "playouts200",
+            "playouts1000",
+            "playouts5000"
+          ],
+          "properties": {
+            "playouts50": {
+              "description": "À 50 tirages par décision.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "playouts200": {
+              "description": "À 200 tirages par décision.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "playouts1000": {
+              "description": "À 1 000 tirages par décision.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "playouts5000": {
+              "description": "À 5 000 tirages par décision.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
+        },
+        "againstBudgetBelow": {
+          "description": "`mcts` contre `mcts` au budget mesuré juste en dessous.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "playouts200",
+            "playouts1000",
+            "playouts5000"
+          ],
+          "properties": {
+            "playouts200": {
+              "description": "À 200 tirages contre 50.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "playouts1000": {
+              "description": "À 1 000 tirages contre 200.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "playouts5000": {
+              "description": "À 5 000 tirages contre 1 000.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          }
         }
       }
     }

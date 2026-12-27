@@ -33,6 +33,7 @@ use crate::cards::CardBook;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
 use crate::pay::Payment;
+use crate::policy::PolicyAnswer;
 use crate::referee::{Guard, ImposedStep, Revealed, StepTaken};
 use crate::request::Offer;
 use crate::state::{GameState, RequestKind};
@@ -259,7 +260,7 @@ impl Watch for Values {
         }
     }
 
-    fn choosing(&mut self, state: &GameState, offer: &Offer, _action: &str) -> Result<(), Guard> {
+    fn choosing(&mut self, state: &GameState, offer: &Offer, _answer: &PolicyAnswer) -> Result<(), Guard> {
         let request = offer.request();
         if request.kind != RequestKind::MainPhase {
             return Ok(());

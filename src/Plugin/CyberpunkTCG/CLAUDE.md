@@ -116,6 +116,8 @@ de la mise en place à la victoire.
 - **Sa vitesse se mesure** par `cyberpunk:game:measure --speed=N` : le moteur seul, le service seul et la partie vue de PHP
   (ADR 0889), `--no-fingerprint` comme une simulation (ADR 0894) — [le débit et ce qui le
   limite](document/engine/speed.md).
+- **Le budget de `mcts` se mesure** par `make cyberpunk-budget-play` (E15/4.1), aux volumes de `native_config.json` : le temps d'une décision et
+  les parties gagnées à 50, 200, 1 000 et 5 000 tirages — [le rapport](document/engine/search-budget.md). Aucun budget n'est retenu.
 - **Une campagne de simulations se décrit par un JSON à schéma** (`Simulation/CyberpunkSimulationCampaign`), se
   joue et se stocke par `cyberpunk:campaign:launch` ou par [ses routes](document/engine/campaign.md#api), et rend sa synthèse en comptes par signature adverse et par position, avec les
   relevés des values des deux sièges si elle les demande (`Simulation/CyberpunkCampaignSynthesis`) — [la

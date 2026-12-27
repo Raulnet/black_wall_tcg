@@ -94,7 +94,10 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
             $this->campaigns(),
         ));
         self::assertSame(4, $campaign->getGames());
-        self::assertSame(['serviceThreads', 'maxThreads', 'search'], array_keys($campaign->getSettings() ?? []));
+        self::assertSame(
+            ['serviceThreads', 'budgetMeasure', 'maxThreads', 'search'],
+            array_keys($campaign->getSettings() ?? []),
+        );
 
         self::assertSame(Command::SUCCESS, $this->replay($campaign));
         self::assertStringContainsString('se rejoue à l\'octet', $this->tester->getDisplay());

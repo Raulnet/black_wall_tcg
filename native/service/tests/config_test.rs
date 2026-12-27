@@ -8,6 +8,19 @@ use std::process::{Command, Output, Stdio};
 
 const DEFAULTS: &str = r#"{
   "cyberpunk_tcg": {
+    "budgetMeasure": {
+      "againstBaseline": {
+        "playouts1000": 90,
+        "playouts200": 360,
+        "playouts50": 360,
+        "playouts5000": 36
+      },
+      "againstBudgetBelow": {
+        "playouts1000": 90,
+        "playouts200": 180,
+        "playouts5000": 36
+      }
+    },
     "maxThreads": 12,
     "search": {
       "campaignPlayouts": null,

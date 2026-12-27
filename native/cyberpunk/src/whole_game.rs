@@ -177,6 +177,16 @@ pub fn play_unrecorded(
     )
 }
 
+/// La partie de [`play_unrecorded`], regardée par `watch` : la mesure du budget (cyberpunk E15/4.1) y chronomètre chaque décision.
+pub(crate) fn play_watched<W: Watch>(
+    origin: &GameState,
+    seats: CpuSeats,
+    watch: &mut W,
+    pair: &str,
+) -> Result<(Vec<Fact>, GameState), Interrupted> {
+    run(origin, Imposed::NOTHING, seats, None, watch, pair, MAX_TURNS)
+}
+
 /// Une partie sans empreinte ni trace, et les [comptes](crate::count) du deck que joue le siège `deck` (0 ou 1). C'est
 /// l'entrée d'une campagne : `imposed` est la variante qu'elle joue.
 pub fn play_counted(
@@ -215,7 +225,7 @@ pub fn play_valued(
     Ok((facts, end, count, values))
 }
 
-/// La boucle, une seule pour les quatre : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
+/// La boucle, une seule pour les cinq : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
 /// `watch` la regarde sans rien y changer ; elle est compilée une fois par observateur
 /// ([`crate::count`](crate::count#le-cout-nul)).
 fn run<W: Watch>(
@@ -288,9 +298,10 @@ fn answer<W: Watch>(
         answer.as_str().to_owned()
     } else {
         let respondent = if seat == 0 { &respondents[0] } else { &respondents[1] };
-        let action = respondent.answer(&state, &offer)?.action_id;
-        watch.choosing(&state, &offer, &action).map_err(Unserved::from)?;
-        action
+        watch.asked();
+        let answer = respondent.answer(&state, &offer)?;
+        watch.choosing(&state, &offer, &answer).map_err(Unserved::from)?;
+        answer.action_id
     };
     let answer = referee.answer_owned(state, seat, &action)?;
     let reason = answer.verdict.reason().unwrap_or_default().to_owned();

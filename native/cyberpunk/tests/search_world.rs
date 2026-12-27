@@ -9,11 +9,12 @@ mod played;
 
 use drawn::Drawn;
 use engine_cyberpunk::cards::CardBook;
+use engine_cyberpunk::deck;
 use engine_cyberpunk::policy::CpuBehaviour;
 use engine_cyberpunk::search::{SearchInput, Worlds};
 use engine_cyberpunk::state::{
-    DepartedThief, EffectDuration, EffectInstance, EffectSource, GameState, LastingEffect, PendingRequest,
-    RequestKind, TurnMark, ZoneKind,
+    self, CURRENT, DepartedThief, EffectDuration, EffectInstance, EffectSource, GameState, LastingEffect,
+    PendingRequest, RequestKind, TurnMark, ZoneKind,
 };
 use engine_cyberpunk::view::Reading;
 use engine_cyberpunk::whole_game::{self, MAX_TURNS};
@@ -181,6 +182,26 @@ fn un_monde_porte_les_faits_que_les_deux_joueurs_ont_vus() {
         assert_eq!(world.state.seats[1].zones.deck.last(), Some(&card));
         assert_eq!(world.state.effects, state.effects);
     }
+}
+
+/// *Pepe Najarro* demande au siège 1 quelles Legends MERC redresser, dont une face cachée : l'offre lui dit sa place. Les mondes où
+/// l'autre place la tient sont retirés, et chaque monde rendu offre ce que la partie offre.
+#[test]
+fn une_offre_qui_dit_une_carte_cachee_tient_dans_chaque_monde() {
+    let book = CardBook::shared().unwrap();
+    let state = state::read(CURRENT, include_str!("search-merc-legends.json").trim()).unwrap();
+    let [first, second] = deck::of_state(&state, book).unwrap();
+    let drawn = Drawn {
+        book,
+        decks: [&first, &second],
+        state: &state,
+        viewer: 1,
+    };
+    let worlds = drawn.worlds(3, 50).unwrap();
+
+    assert!(worlds.iter().any(|world| world.refused > 0));
+    let legends = |state: &GameState| state.seats[1].zones.legends.clone();
+    assert!(worlds.iter().all(|world| legends(&world.state) == legends(&state)));
 }
 
 /// Une demande que le siège 1 ne tient dans aucun monde : le tirage renonce avec le refus du moteur, il ne rend jamais un

@@ -537,7 +537,9 @@ fn l_ordre_des_effets_et_des_remplacements_nomme_la_source_de_chacun() {
             .collect();
         let offer = Offer::new(PendingRequest { seat: 0, kind }, actions, None).unwrap();
         let last = offer.actions().last().unwrap().id().to_owned();
-        seen.counter.choosing(&seen.state, &offer, &last).unwrap();
+        seen.counter
+            .choosing(&seen.state, &offer, &PolicyAnswer::only_legal_action(&last))
+            .unwrap();
     }
 
     seen.state.result = Some(GameResult {

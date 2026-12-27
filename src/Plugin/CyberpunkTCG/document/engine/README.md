@@ -862,6 +862,7 @@ même fin ([le contrôle](../../Native/Measure/NativeGameSpeed.php#sans-empreint
 avec leur machine, sont dans [`speed.md`](speed.md)** : le débit à un et à seize fils, ce qui
 le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le plafond se règle dans
 [`native_config.json`](native-config.md), propre à la machine. `speed.md` est écrit à la main, sans garde : une vitesse n'est jamais un seuil.
+[`search-budget.md`](search-budget.md) fait de même pour la recherche : ce qu'une décision et une partie prennent à quatre budgets, et ce que `mcts` y gagne.
 
 <a id="ce-que-la-recherche-lit"></a>
 ## Ce que la recherche lit — `search/`
@@ -936,8 +937,12 @@ partie telle que le siège la voit, ce qui lui est caché tiré.
 
 <a id="la-demande-de-l-autre-siege"></a>
 **Une demande faite à l'autre siège peut ne pas tenir dans un monde** : elle vise ce que lui seul voit, et le moteur refuse une demande sans
-option. Qu'elle soit posée est public ; un monde où elle ne tient pas est donc retiré, mille fois au plus, puis le refus du moteur est rendu. Une
-demande faite au siège qui cherche tient dans tous.
+option. Qu'elle soit posée est public ; un monde où elle ne tient pas est donc retiré, mille fois au plus, puis le refus du moteur est rendu.
+
+<a id="la-demande-du-siege-qui-cherche"></a>
+**Une demande faite au siège qui cherche doit y offrir les mêmes actions qu'à lui**, sinon le monde est retiré de même. Elle ne dépend presque jamais de ce qui lui est
+caché. L'exception : un effet qui vise ses propres Legends face cachée par ce qu'elles sont (*Pepe Najarro*, « ready up to 2 MERC Legends ») ; l'offre lui dit laquelle est MERC, et les
+mondes où c'est une autre ne sont pas la partie qu'il voit.
 
 **La preuve** est `make cyberpunk-rust-world-check` : chaque monde a les cartes des deux listes, tient [les invariants](../../../../../native/cyberpunk/src/invariants/mod.rs), ne
 diffère de la partie que par ce qui est caché, à l'octet, et redonne la même entrée et la même offre
@@ -952,7 +957,7 @@ offerte : victoires, nulles, défaites. C'est un MCTS sans plan ([ADR 0912](../.
 
 | Paramètre | Ce qu'il est |
 |---|---|
-| `playouts` | le budget : combien de tirages, au moins un, jamais un temps |
+| `playouts` | le budget : combien de tirages, au moins un, jamais un temps ([mesuré à quatre valeurs](search-budget.md), aucune retenue) |
 | `exploration` | la constante d'UCB1, un nombre fini d'au moins 0 ; √2 par défaut |
 | la graine | celle de la recherche ; aucune source de hasard de la partie n'est lue ni avancée |
 

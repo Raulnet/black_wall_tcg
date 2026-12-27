@@ -96,7 +96,9 @@ impl Table {
             let offer = self.referee.offer(&state).unwrap().unwrap();
             let offered: Vec<&str> = offer.actions().iter().map(LegalAction::id).collect();
             assert!(offered.contains(answer), "{answer} n'est pas dans {offered:?}");
-            self.values.choosing(&state, &offer, answer).unwrap();
+            self.values
+                .choosing(&state, &offer, &PolicyAnswer::only_legal_action(answer))
+                .unwrap();
             let given = self.referee.answer_owned(state, offer.request().seat, answer).unwrap();
             self.values
                 .answered(&given.fact.unwrap(), &given.paid, &given.state)

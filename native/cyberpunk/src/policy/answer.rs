@@ -24,6 +24,8 @@ pub struct PolicyAnswer {
     pub decided_by: String,
     /// Une note par action offerte, dans l'ordre où la recherche les range ; `None` quand rien n'a été noté.
     pub scores: Option<Vec<Score>>,
+    /// Combien de tirages [n'ont pas fini](crate::search::mcts#sans-fin) ; zéro quand rien n'a été cherché.
+    pub unfinished: u32,
 }
 
 /// Ce que les tirages d'une recherche ont donné à une action de l'offre.
@@ -40,6 +42,7 @@ impl PolicyAnswer {
             action_id: action_id.to_owned(),
             decided_by: policy.as_str().to_owned(),
             scores: None,
+            unfinished: 0,
         }
     }
 
@@ -49,6 +52,7 @@ impl PolicyAnswer {
             action_id: action_id.to_owned(),
             decided_by: RANDOM_LEGAL_ACTION.to_owned(),
             scores: None,
+            unfinished: 0,
         }
     }
 
@@ -58,15 +62,17 @@ impl PolicyAnswer {
             action_id: action_id.to_owned(),
             decided_by: ONLY_LEGAL_ACTION.to_owned(),
             scores: None,
+            unfinished: 0,
         }
     }
 
     /// `mcts` a cherché parmi deux actions ou plus : `mcts:{budget}`, et le compte de chacune (cyberpunk E15/3.1).
-    pub fn searched(action_id: &str, playouts: NonZeroU32, scores: Vec<Score>) -> PolicyAnswer {
+    pub fn searched(action_id: &str, playouts: NonZeroU32, scores: Vec<Score>, unfinished: u32) -> PolicyAnswer {
         PolicyAnswer {
             action_id: action_id.to_owned(),
             decided_by: format!("{MCTS}:{playouts}"),
             scores: Some(scores),
+            unfinished,
         }
     }
 

@@ -12,8 +12,10 @@
 //! ([`routes`]) et répondent `200`, `422`, ou `400` avec la garde rencontrée ([`referee::Guard`], E12/3.3). E12 ajoute `origin` (fiche 2.1), `decide` (2.2), `view`, ce qu'un
 //! siège voit d'un état ([`view`], 2.4), `step`, ce qu'un rang a fait ([`step`], 2.7), et `journal`, les lignes d'une
 //! partie pour un siège ([`journal`], 2.8). E14 ajoute `campaign`, une campagne de simulations et sa synthèse ([`campaign`], 3.1). E15 ajoute
-//! [`search`], ce que la recherche d'un siège lit d'une partie (1.1), les mondes qu'elle en tire (2.1) et comment elle décide (2.2).
+//! [`search`], ce que la recherche d'un siège lit d'une partie (1.1), les mondes qu'elle en tire (2.1) et comment elle décide (2.2), et
+//! [`budget`], la mesure de ce que chaque budget lui coûte et lui fait gagner (4.1).
 
+pub mod budget;
 pub mod campaign;
 pub mod cards;
 pub mod chance;

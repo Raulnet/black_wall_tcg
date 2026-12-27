@@ -221,7 +221,7 @@ Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":1,"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}
+{"service":"engine","version":"0.1.0","contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":1,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
