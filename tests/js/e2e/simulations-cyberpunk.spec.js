@@ -79,6 +79,8 @@ test('deux campagnes sont créées, lancées, lues, puis comparées', async ({ p
         const row = page.locator('tr', { has: page.locator(`[data-campaign-id="${other}"]`) });
         await row.locator('[data-launch]').click();
         await expect(row.locator('[data-status]')).toHaveText('finished', PLAYED);
+        // Une campagne finie s'ouvre seule depuis sa ligne, sans en cocher une seconde.
+        await expect(row.locator('[data-results]')).toHaveAttribute('href', new RegExp(`/simulations/${other}$`));
 
         // Les deux, choisies dans la liste ; la partie que la seconde n'a pas comptée est nommée.
         await expect(page.locator('[data-compare]')).toBeDisabled();

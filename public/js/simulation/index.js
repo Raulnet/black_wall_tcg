@@ -61,7 +61,7 @@ function draw(campaigns) {
             el('p', { class: 'rb-empty__text' }, 'Create one: it plays when you launch it.'))
         : table(
             'The simulation campaigns, the most recent first',
-            ['Campaign', 'Configuration', 'State', { text: 'Games', num: true }, { text: 'Seed', num: true }, 'Created', 'Compare'],
+            ['Campaign', 'Configuration', 'State', { text: 'Games', num: true }, { text: 'Seed', num: true }, 'Created', 'Results', 'Compare'],
             campaigns.map(row),
         ));
     tick();
@@ -81,6 +81,7 @@ function row(campaign) {
         campaign.games === null ? '—' : number(campaign.games),
         String(campaign.seed),
         moment(campaign.createdAt),
+        campaign.status === 'finished' ? results(campaign) : '—',
         campaign.status === 'finished' ? box(campaign) : '—',
     ];
 }
@@ -102,6 +103,14 @@ function launcher({ id }) {
     });
 
     return button;
+}
+
+/** Une campagne se lit seule, contre ses propres références : la comparer à une autre est un second geste. */
+function results({ id }) {
+    return el('a', {
+        class: 'btn btn-secondary btn-sm', href: page.page(id), 'data-results': id,
+        'aria-label': `Open the results of campaign #${id}`,
+    }, 'Open');
 }
 
 function box({ id }) {
