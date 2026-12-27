@@ -68,6 +68,8 @@ Dix tasks, cadrées le 2026-12-26. Elles reprennent les neuf fiches de [la propo
 
 **Tranché par Raulnet le 2026-12-27** ([ADR 0919](../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)) : la value d'une combo se compte en points d'avance, 5 par €$, carte et Gig, 1 par Power, l'adversaire relevé après sa réponse.
 
+**Tranché par Raulnet le 2026-12-27** ([ADR 0921](../../../adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md)) : 1 000 tirages au plateau, 200 en campagne, les exemplaires d'une même carte en main réunis, et une Legend face cachée sans classification.
+
 **Restent ouverts** : les volumes de la mesure (4.1) et de l'étude (5.1), les deux budgets à retenir sur la mesure (4.1).
 
 ## Hors périmètre

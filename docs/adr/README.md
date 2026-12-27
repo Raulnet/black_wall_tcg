@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**844 ADR.**
+**845 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -850,3 +850,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0918](0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md) | 2026-12-26 | acceptée ; amende le point 10 de l'[ADR 0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) et le point 2 de l'[ADR 0914](0914-une-suite-de-combo-ecrit-le-tour-entier-et-les-suites-du-graphe-ont-la-meme-limite-que-les-autres.md) | Une combo se classe par la value qu'elle creuse, et deux cartes du même tour en font une |
 | [0919](0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) | 2026-12-27 | acceptée | La value d'une combo se compte en points d'avance, l'adversaire relevé après sa réponse |
 | [0920](0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md) | 2026-12-27 | acceptée | Le volume de la mesure du budget est un réglage de `native_config.json`, moyen par défaut |
+| [0921](0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md) | 2026-12-27 | acceptée | `mcts` cherche à 1 000 tirages au plateau et 200 en campagne, réunit les exemplaires en main, et une Legend face cachée n'a pas de classification |
