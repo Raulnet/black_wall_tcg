@@ -10,6 +10,8 @@ const DEFAULTS: &str = r#"{
   "cyberpunk_tcg": {
     "maxThreads": 12,
     "search": {
+      "campaignPlayouts": null,
+      "exploration": 1.4142135623730951,
       "playouts": null
     }
   }

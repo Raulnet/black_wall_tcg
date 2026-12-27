@@ -58,7 +58,7 @@ Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : l
 | `--seed` | la graine de la campagne, de 0 à 2 147 483 647 ; sans elle, tirée au hasard, affichée et stockée |
 | `--scenario` | [le scénario](#scenario) dont elle fait partie ; sans lui, elle est le sien |
 | `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
-| `--replay=ID` | rejoue une campagne finie, avec sa configuration et sa graine, et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
+| `--replay=ID` | rejoue une campagne finie, avec sa configuration, sa graine et [les réglages de recherche qu'elle a recopiés](#recherche), et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
 | `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
 
 **Codes de sortie** : `0` ; `1` quand la campagne est refusée (une ligne par clef en cause), échoue, ou se rejoue autrement ; `2` pour des
@@ -66,7 +66,7 @@ options qui ne vont pas ensemble.
 
 **Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le scénario, le nombre de parties, la synthèse une fois
 tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
-`{"serviceThreads":1,"maxThreads":12,"search":{"playouts":null}}`, le premier étant ses propres fils et le reste sa section de
+`{"serviceThreads":1,"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}`, le premier étant ses propres fils et le reste sa section de
 [`native_config.json`](native-config.md).
 
 | État | Quand |
@@ -161,13 +161,25 @@ Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que p
 | `format` | `1.0` |
 | `deck` | le deck étudié : le nom d'un fichier de `Resources/Decks/`, sans son extension ; `community/…` pour une liste de la communauté |
 | `opponents` | l'un ou l'autre, jamais les deux : `lists`, des listes nommées comme `deck`, au moins une et chacune une fois ; `signature`, un code de domaines, pour toutes les listes qui le portent, celles de `community/` comprises |
-| `behaviours` | le comportement du deck étudié (`deck`) et celui de l'adversaire (`opponent`) : `baseline` ou `random` |
+| `behaviours` | le comportement du deck étudié (`deck`) et celui de l'adversaire (`opponent`) : `baseline`, `random` ou [`mcts`](#recherche) |
 | `seeds` | le nombre de graines jouées contre chaque liste adverse, au moins 1 |
 | `variants` | [ce que la campagne impose](#variantes), au moins une et chacune une fois |
 | `synthesis` | [ce que la synthèse compte](#synthese), chacun une fois ; peut être vide |
 | `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine, et se règle dans [`native_config.json`](native-config.md). La synthèse ne dépend pas de ce nombre |
 
 [La signature](#signature) d'un deck se calcule depuis sa liste.
+
+<a id="recherche"></a>
+## Une campagne de `mcts`
+
+[`mcts`](README.md#mcts) se nomme pour le deck étudié, pour l'adversaire ou pour les deux, qui cherchent alors avec le même budget. **Le budget n'est pas dans la configuration** : c'est
+[`search.campaignPlayouts`](native-config.md#clefs), que la campagne recopie dans ses réglages avec la constante d'exploration, et qu'elle garde. Un réglage changé depuis ne change pas une
+campagne rejouée.
+
+**Sans budget, elle se crée, puis échoue en se jouant**, refusée à `$.behaviours.deck` ou `$.behaviours.opponent` : la créer n'interroge pas le service. La commande le dit
+tout de suite ; lancée par l'API, la cause est [là où sont les autres](#api).
+
+`make cyberpunk-campaign-game` rejoue une partie de `mcts` comme une autre : la requête de sa campagne porte `search`.
 
 <a id="signature"></a>
 ## La signature d'un deck
@@ -269,4 +281,4 @@ l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
 Il tient la forme seule. Qu'une liste nommée existe, ou qu'une signature ait au moins une liste, se demande après lui, par la même
 validation (`Simulation/CyberpunkCampaignLists`), au chemin de la clef. Qu'une liste soit légale, c'est le moteur qui le dit.
-E15 y ajoutera le comportement de recherche et son budget, par une version du format.
+Que `mcts` ait un budget, c'est [au moment de jouer](#recherche) que cela se dit.

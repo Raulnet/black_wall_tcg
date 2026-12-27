@@ -86,14 +86,20 @@ final readonly class SimulationCampaignService
      * Joue la campagne et n'écrit rien : la stocker est à {@see SimulationCampaignLauncher}.
      *
      * @param array<string, mixed> $configuration
+     * @param array<string, mixed> $settings
      *
      * @throws SimulationCampaignRefused
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
      */
-    public function play(Game $game, array $configuration, int $seed, float $timeout): ?PlayedCampaign
-    {
-        return $this->resolve($game)?->play($configuration, $seed, $timeout);
+    public function play(
+        Game $game,
+        array $configuration,
+        int $seed,
+        array $settings,
+        float $timeout,
+    ): ?PlayedCampaign {
+        return $this->resolve($game)?->play($configuration, $seed, $settings, $timeout);
     }
 
     private function resolve(Game $game): ?SimulationCampaignInterface

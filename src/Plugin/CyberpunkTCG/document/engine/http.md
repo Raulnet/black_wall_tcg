@@ -1,11 +1,13 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.8`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `1.9`
 
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des onze routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.8`** compte
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `1.9`** ajoute
+le comportement `mcts`, la clef optionnelle [`search`](#search) de `decide`, `play` et `campaign`, et `decision.scores` ([E15/3.1](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.1-le-comportement-mcts.md#livree)) ; toute
+requête d'avant reçoit la même réponse. Le contenu `1.8` comptait déjà
 dans `attackPower` le bonus de Power que l'{Attack} d'une Unit lui donne, tant que sa condition tient ([E16/2.4](../../../../../docs/tasks/cyberpunk/E16-values/2.4-la-power-d-un-bonus-declenche-par-l-attaque.md#livree)).
 Le contenu `1.7` y comptait déjà toute Unit que rien n'empêche d'attaquer, avec la Power de son attaque
 ([E16/2.3](../../../../../docs/tasks/cyberpunk/E16-values/2.3-la-power-d-une-unit-sans-cible.md#livree)).
@@ -61,7 +63,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 **un objet vide s'écrit `[]`** (`revealed` d'un pas qui ne montre rien).
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
-`{"contract":"1.3","content":"1.8","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
+`{"contract":"1.3","content":"1.9","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
 d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
 
 <a id="l-etat"></a>
@@ -89,6 +91,24 @@ de `setup/declaration.rs` : deux par jet, puis quatre mélanges et deux mulligan
 cartes (`PileOrder`). Sur un état du tour, aucun rang n'est déclaré : la Roll In se lit à l'état (E11/3.4). Un tirage que la déclaration ne donne pas à l'état reçu 
 est aussi `400 bad_request`, `UndeclaredDraw` ou `RefusedDraw` le disant dans son message : l'état et la déclaration ne sont pas ceux d'une
 même partie.
+
+<a id="search"></a>
+**`search`** — les réglages de la recherche du comportement [`mcts`](README.md#mcts), sur `decide`, `play` et `campaign` :
+
+```json
+{"playouts": 200, "exploration": 1.4142135623730951}
+```
+
+| Clef | Valeur |
+|---|---|
+| `playouts` | le budget d'une décision, un entier de 1 à 4 294 967 295 |
+| `exploration` | la constante d'UCB1, un nombre d'au moins 0 |
+
+- **Exigée par `mcts`, refusée sans lui** : sans budget, `400 bad_request`, « The behaviour `mcts` searches within a budget of playouts, and none is given
+  (ADR 0913). » ; donnée là où rien ne cherche, elle est refusée aussi, jamais ignorée. `null` n'est pas une façon de la taire.
+- **Un seul réglage par requête** : deux sièges `mcts` cherchent avec le même.
+- **Le moteur n'en invente pas** : l'appelant la prend des [réglages de la machine](native-config.md#clefs), que `GET /health` rend. La requête dit donc
+  tout ce qui se joue, et se rejoue seule.
 
 <a id="advance"></a>
 ## `POST /cyberpunk_tcg/advance` — avancer d'un pas imposé
@@ -147,7 +167,8 @@ servi), ou `{"offer": null}` quand aucune demande n'est ouverte.
 |---|---|
 | `decks` | deux listes, siège 0 puis siège 1, chacune `{"name", "list"}` : son nom (celui du fichier `Resources/Decks/*.txt` sans `.txt`) et son texte, lu par `deck/list.rs` |
 | `seed` | la graine, un entier : l'origine est `setup/origin.rs::of()` |
-| `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`, `random`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
+| `behaviours` | le comportement de chaque siège, dans la liste fermée de `CpuBehaviour` (`baseline`, `random`, `mcts`) ; un autre est refusé avec le message de `UnknownCpuBehaviour` (`400 bad_request`) |
+| `search` | **optionnelle** : [les réglages de la recherche](#search), exigés dès qu'un des deux sièges est `mcts` |
 | `trace` | `true` pour recevoir chaque entrée de la trace, `false` pour l'empreinte seule |
 | `fingerprint` | **optionnelle** : `false` pour une partie sans empreinte ni trace ; absente ou `true`, la réponse d'avant à l'octet ([sans empreinte](#play-sans-empreinte)) |
 
@@ -195,7 +216,7 @@ réponses des comportements et la liste des faits, **le temps de l'empreinte et 
 **Ce qui vaut pour les six** :
 
 - `state` s'écrit comme [plus haut](#l-etat), `declared` aussi ([la déclaration](#declared)). Toutes les clefs d'une requête
-  sont obligatoires ; une clef sans objet vaut `null`. Une clef manquante, en trop ou d'un mauvais type est `400 bad_request`,
+  sont obligatoires, [`search`](#search) de `decide` exceptée ; une clef sans objet vaut `null`. Une clef manquante, en trop ou d'un mauvais type est `400 bad_request`,
   un état refusé `400 unreadable_state`.
 - **`seat`** est le siège qui lit, `0` ou `1`, ou `null` là où la route l'accepte : l'appelant lit alors tout, sans masque,
   comme `$forSeat` `null` du contrat du Core. Autre chose est `400 bad_request`, `A seat is 0 or 1, not 2.`.
@@ -244,7 +265,7 @@ déclaration (`Declaration::fromArray()`) ; la liste du siège 0, puis celle du 
 déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 
 ```json
-{"contract":"1.3","content":"1.8","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
+{"contract":"1.3","content":"1.9","decks":[{"name":"gig_control_ggy","list":"…"},{"name":"hanako_control_bbg","list":"…"}],"seed":1,"declared":null}
 ```
 
 ```json
@@ -269,7 +290,7 @@ déclaration vide s'écrit `{}`, et non le `[]` de `json_encode()`.
 | Clef | Valeur | Écrite par |
 |---|---|---|
 | `decision.actionId` | l'action, à remettre telle quelle à [`answer`](#answer) | `PolicyAnswer::$actionId`, `DeclaredAnswers::at()` |
-| `decision.decidedBy` | ce qui a répondu : la politique du genre de demande, `random_legal_action`, `only_legal_action`, ou `declared` | `PolicyAnswer::$decidedBy`, `DeclaredAnswers::DECIDED_BY` |
+| `decision.decidedBy` | ce qui a répondu : la politique du genre de demande, `random_legal_action`, `mcts:{budget}`, `only_legal_action`, ou `declared` | `PolicyAnswer::$decidedBy`, `DeclaredAnswers::DECIDED_BY` |
 
 `decision` vaut `null` quand la déclaration n'a plus de réponse pour ce siège : le point est atteint. La route **choisit et n'applique
 rien** ; une réponse déclarée hors de l'offre est rendue, et c'est `answer` qui la refuse.
@@ -290,13 +311,24 @@ actions, sur un `Xoshiro256StarStar` amorcé par les 32 octets bruts de
 `sha256("random:{seed}:{empreinte}")` ; l'empreinte est le SHA-256 hexadécimal du JSON de l'état, sans sa version. Il ne touche ni à
 `randomDraws` ni aux tirages de la partie, et ne demande aucune clef de plus. Les politiques de `baseline` ne lisent que l'offre.
 
+<a id="decide-mcts"></a>
+**`mcts` cherche, et rend ses notes** : `decision.scores`, une entrée par action offerte sous son identifiant. La clef est **absente** de toute autre réponse, une
+demande à une seule action comprise.
+
+```json
+{"decision":{"actionId":"pass_turn","decidedBy":"mcts:50","scores":{"pass_turn":{"score":31,"decisive":null,"wins":17,"draws":0,"losses":14},"…":{"…":"…"}}}}
+```
+
+`score` est le nombre de tirages qui ont essayé l'action : l'action rendue a le plus haut, et leur somme est le budget. `wins`, `draws` et `losses` sont ce qu'ils ont
+donné au siège. `decisive` vaut `null` : la recherche ne pondère aucune lecture. **Ces identifiants disent la main du siège**, comme son offre.
+
 <a id="decide-ordre"></a>
 **Un seul refus est rendu, le premier dans cet ordre** : les clefs ; l'état ; la graine OU la déclaration, puis ce qu'elle porte ; le
 siège, `0` ou `1` ; `behaviour` et `answered` ; l'offre de l'état, comme pour [`legal-actions`](#legal-actions), même quand la
 déclaration répondrait ; la demande et son siège.
 
 ```json
-{"contract":"1.3","content":"1.8","state":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
+{"contract":"1.3","content":"1.9","state":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"behaviour":"baseline","answered":null}
 ```
 
 ```json
@@ -378,7 +410,7 @@ l'attaque nomme une carte qu'aucune zone ne tient, ou un Program, n'a pas de vue
 L'état `setup-first-or-second` lu par le siège 0, `board` et les sièges abrégés :
 
 ```json
-{"contract":"1.3","content":"1.8","state":{"version":"1.17","payload":{"…":"…"}},"seat":0,"action":"go_first"}
+{"contract":"1.3","content":"1.9","state":{"version":"1.17","payload":{"…":"…"}},"seat":0,"action":"go_first"}
 ```
 
 ```json
@@ -430,7 +462,7 @@ formée, un tirage que la déclaration ne donne pas, et un état qui ne se rejou
 La mise en place de la partie de graine 1, lue par le siège 0 : sa main par identités, l'autre par places.
 
 ```json
-{"contract":"1.3","content":"1.8","before":{"version":"1.17","payload":{"…":"…"}},"after":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
+{"contract":"1.3","content":"1.9","before":{"version":"1.17","payload":{"…":"…"}},"after":{"version":"1.17","payload":{"…":"…"}},"declared":null,"seat":0,"by":{"kind":"imposed"}}
 ```
 
 ```json
@@ -498,12 +530,16 @@ ligne d'une autre forme aussi.
 La vente du rang 14 de la même partie, et sa mise en place, lues par le siège 0 (`states` porte les rangs 2, 3, 13 et 14) :
 
 ```json
-{"contract":"1.3","content":"1.8","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
+{"contract":"1.3","content":"1.9","states":[{"sequence":2,"state":{"…":"…"}},"…"],"rows":[{"sequence":14,"seat":1,"kind":"main_phase","rule":"8.10","actionId":"sell_for_turn:s1-m13","alternatives":["…"],"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"outcome":"accepted"}],"steps":[3],"declared":null,"seat":0}
 ```
 
 ```json
 {"rows":[{"sequence":14,"actionId":"sell_for_turn:s1-m13","alternatives":null,"detail":{"fact":{"seat":1,"kind":"main_phase","option":"sell_for_turn","designates":["s1-m13"],"actionId":"sell_for_turn:s1-m13"}},"publicBy":"8.11.1","masked":true,"turn":1,"pieces":[{"id":"s1-m13","hidden":false,"card":"floor-it","seat":1,"zone":"eddies","die":null}],"hand":7}],"steps":[{"sequence":3,"seat":null,"turn":0,"step":"shuffle_and_draw","text":"Decks et Legends m\u00e9lang\u00e9s"},{"sequence":3,"seat":0,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"},{"sequence":3,"seat":1,"turn":0,"step":"shuffle_and_draw","text":"Pioche 6"}]}
 ```
+
+<a id="journal-scores"></a>
+**`detail.scores`**, [les notes d'une recherche](#decide-mcts), suit l'offre : `null` au siège à qui l'offre est tue, ses clefs nommées comme elle au siège qui l'a
+reçue, tel quel à un appelant du serveur.
 
 <a id="concede"></a>
 ### `POST /cyberpunk_tcg/concede` — un siège concède
@@ -528,7 +564,7 @@ La règle est donc `1.10`, `1.11` ou `1.14` pour une partie gagnée ou perdue en
 La route n'a aucune garde : tout état qui se lit reçoit sa concession ou son refus.
 
 ```json
-{"contract":"1.3","content":"1.8","state":{"version":"1.17","payload":{"…":"…"}},"seat":1}
+{"contract":"1.3","content":"1.9","state":{"version":"1.17","payload":{"…":"…"}},"seat":1}
 ```
 
 ```json
@@ -552,6 +588,7 @@ Une [configuration](campaign.md), une graine et les listes → [la synthèse](sy
 | `seed` | la graine de la campagne, un entier ; [celle de chaque partie](campaign.md#la-graine) en vient |
 | `deck` | le deck étudié, `{"name", "list", "signature"}` : son nom est `configuration.deck`, `list` est son texte comme pour [`play`](#play), `signature` [son code de domaines](campaign.md#signature), reçu et jamais calculé |
 | `opponents` | les listes adverses, de la même forme, dans n'importe quel ordre : celles que nomme `opponents.lists`, ni plus ni moins, ou toutes celles de `opponents.signature` |
+| `search` | **optionnelle** : [les réglages de la recherche](#search), exigés dès que `configuration.behaviours` nomme `mcts` |
 
 **`200 result`** : la synthèse, écrite dans [l'ordre de ses lignes](synthesis.md#comparer). Elle ne dépend ni du nombre de fils, ni de l'ordre des
 listes et des variantes de la requête ; la durée `engine` est le temps passé à la jouer. **Les fils** :
@@ -560,7 +597,7 @@ listes et des variantes de la requête ; la durée `engine` est le temps passé 
 | Refus | Quand |
 |---|---|
 | `422 deck_refused` | une liste que la règle 7.3 refuse, comme pour `play` |
-| `400 bad_request` | une configuration qui n'a pas sa forme, une valeur en double, des listes qui ne sont pas celles qu'elle demande |
+| `400 bad_request` | une configuration qui n'a pas sa forme, une valeur en double, des listes qui ne sont pas celles qu'elle demande, `mcts` sans `search` ou `search` sans `mcts` |
 | `400 invalid_state`, `400 unserved_form` | une partie qu'une garde arrête : la campagne n'a pas de synthèse, le message dit `partie de rang N` |
 | `500 engine_failure` | un défaut du moteur, le rang de la partie au journal du service |
 
@@ -569,10 +606,10 @@ listes et des variantes de la requête ; la durée `engine` est le temps passé 
 Quand plusieurs parties échouent, c'est la première dans l'ordre joué qui est nommée, quel que soit le nombre de fils.
 
 ```json
-{"contract":"1.3","content":"1.8","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
+{"contract":"1.3","content":"1.9","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
 ```
 
-→ `200 {"contract":"1.3","content":"1.8","result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
+→ `200 {"contract":"1.3","content":"1.9","result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
 
 <a id="erreurs-nommees"></a>
 ## Les deux erreurs nommées
@@ -615,7 +652,7 @@ par `native/cyberpunk/tests/http_routes.rs`. `ÉTAT(nom)` est `{"version":"1.17"
 fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est la déclaration de la fixture e2e
 `cyberpunk-setup`, `{"rolls":[[14,9]],"decks":[[…6 cartes…],[]],"legends":[[],[]],"mulligans":[[],[]],"answers":[["go_first","keep_hand"],["keep_hand"]],"gigs":[[],[]]}`.
 
-| Route | Corps envoyé (après `"contract":"1.3","content":"1.8"`) | Statut |
+| Route | Corps envoyé (après `"contract":"1.3","content":"1.9"`) | Statut |
 |---|---|---|
 | `advance` | `"state":ÉTAT(delayed-trigger),"declared":null` | `200` (`finish_effect`, le Program tenu rendu au trash) |
 | `answer` | `"state":ÉTAT(setup-first-or-second),"declared":DÉCLARATION,"seat":0,"action":"go_first"` | `200` |
@@ -630,7 +667,7 @@ fichier `native/cyberpunk/tests/states/{nom}.json` tel quel ; `DÉCLARATION` est
 | `concede` | `"state":ÉTAT(setup-mulligan),"seat":1` | `200` (acceptée pendant la mise en place, le siège 0 gagnant) |
 | `concede` | `"state":ÉTAT(overtime-won),"seat":0` | `422` (`game_over`, règle `1.11`) |
 
-Le `200` est `{"contract":"1.3","content":"1.8","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
+Le `200` est `{"contract":"1.3","content":"1.9","result":{"fact":{"seat":0,"kind":"first_or_second","option":"go_first","designates":[],"actionId":"go_first"},"paid":[],"skipped":[],"state":{…}}}`,
 le `422` porte le refus de [l'exemple d'une partie](#exemples-du-php) (code `action_refused`, règle `7.5.2`) ;
 les routes de la mise en place sont tenues en détail par `native/cyberpunk/tests/setup_contract.rs`. Les erreurs que ce contenu ajoute :
 
@@ -638,7 +675,7 @@ les routes de la mise en place sont tenues en détail par `native/cyberpunk/test
 |---|---|
 | `legal-actions`, l'état en version `0.9` | `400 {"contract":"1.3","error":{"code":"unreadable_state","message":"State contract version \"0.9\" is unknown: this engine reads 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16, 1.17."}}` |
 | `advance`, `ÉTAT(delayed-trigger)` (graine 15) et `DÉCLARATION` | `400 {"contract":"1.3","error":{"code":"bad_request","message":"A game with the seed 15 draws from it; it takes no declaration (ADR 0665)."}}` |
-| `play`, un comportement `aggro` | `400 {"contract":"1.3","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random."}}` |
+| `play`, un comportement `aggro` | `400 {"contract":"1.3","error":{"code":"bad_request","message":"Unknown CPU behaviour \"aggro\": expected baseline, random, mcts."}}` |
 
 <a id="exemples-du-php"></a>
 ### Ce que les routes rendent sur une partie

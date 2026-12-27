@@ -1,8 +1,9 @@
 //! Les politiques d'un siège CPU (cyberpunk E11/3.17) : le comportement `baseline` porté à l'identique du PHP
 //! (`Game/Policy/` du moteur PHP retiré, ADR 0816). Une politique lit une VUE — la demande ouverte et la liste de
 //! ses actions légales, [`Offer`] — et rend l'identifiant de l'une d'elles avec son propre nom. Elle ne lit jamais
-//! l'état : aucune zone, aucune main, aucune graine (ADR 0065). **Une seule exception**, `random` (E12/2.3), qui n'est pas
-//! une politique de cette table : il reçoit l'état pour en tirer son hasard, et n'y lit que la graine.
+//! l'état : aucune zone, aucune main, aucune graine (ADR 0065). **Deux exceptions**, qui ne sont pas des politiques de cette
+//! table : `random` (E12/2.3) reçoit l'état pour en tirer son hasard, et n'y lit que la graine ; `mcts` (E15/3.1) en bâtit la
+//! vue de son siège et les deux listes, et ne lit qu'elles.
 //!
 //! | Rust | PHP |
 //! |---|---|
@@ -17,7 +18,9 @@
 //! | [`GivesAnswer`] | `GivesAnswer` : l'aveu qui rend toujours la même réponse |
 //! | [`SeatProfile`] | `SeatProfile` : un profil COMPLET, une politique par genre de demande |
 //! | [`CpuBehaviour`] | `CpuBehaviour` : la liste fermée des comportements (`baseline` par défaut) |
-//! | [`Respondent`] | `CpuBehaviour::answer()` : ce qui répond pour un siège, son profil ou le tirage de `random` |
+//! | [`Respondent`] | `CpuBehaviour::answer()` : ce qui répond pour un siège, son profil, le tirage de `random` ou la recherche de `mcts` |
+//! | [`CpuSeats`] | aucun : les comportements des deux sièges d'une partie et la recherche de ceux qui cherchent (E15/3.1) |
+//! | `searched` (module privé) | aucun : la réponse de `mcts` (E15/3.1) |
 //! | `random_legal_action` (module privé) | `RandomLegalAction` : une action légale tirée par la graine et l'état |
 //! | [`NoPolicyForRequest`] | `NoPolicyForRequest` : un comportement interrogé sur une demande sans politique |
 //! | [`UnknownCpuBehaviour`] | `UnknownCpuBehaviour` : un nom hors de la liste fermée |
@@ -31,11 +34,13 @@ mod highest_number;
 mod ordered;
 mod profile;
 mod random_legal_action;
+mod searched;
+mod seats;
 mod sell_call_play_activate_attack_pass;
 
 use std::fmt;
 
-pub use answer::{ONLY_LEGAL_ACTION, PolicyAnswer, RANDOM_LEGAL_ACTION};
+pub use answer::{MCTS, ONLY_LEGAL_ACTION, PolicyAnswer, RANDOM_LEGAL_ACTION, Score};
 pub use behaviour::{CpuBehaviour, NoPolicyForRequest, Respondent, UnknownCpuBehaviour};
 pub use first_die::FirstDie;
 pub use first_served::FirstServed;
@@ -44,6 +49,8 @@ pub use highest_number::HighestNumber;
 pub use ordered::RankKey;
 pub use profile::SeatProfile;
 pub(crate) use random_legal_action::random_place;
+pub use searched::seed as search_seed;
+pub use seats::CpuSeats;
 pub use sell_call_play_activate_attack_pass::SellCallPlayActivateAttackPass;
 
 use super::request::{ActionKind, Offer, RequestKind};

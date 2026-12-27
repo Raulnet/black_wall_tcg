@@ -12,7 +12,7 @@ mod concede;
 mod decide;
 mod journal;
 
-use std::num::NonZeroUsize;
+use std::num::{NonZeroU32, NonZeroUsize};
 use std::time::Instant;
 
 use engine_core::{EngineRequest, GameRoute, Outcome, RawJson, Refusal};
@@ -21,8 +21,9 @@ use serde_json::{Map, Value};
 use crate::cards::CardBook;
 use crate::chance::{Chance, DrawList};
 use crate::deck::{self, GameDeck};
-use crate::policy::CpuBehaviour;
+use crate::policy::{CpuBehaviour, CpuSeats};
 use crate::referee::{Guard, Referee, write_rest, write_state};
+use crate::search::SearchSettings;
 use crate::setup;
 use crate::state::{self, GameState, to_php_json};
 use crate::step::{self, By};
@@ -31,7 +32,7 @@ use crate::view::Reading;
 use crate::whole_game::{self, Interrupted, MAX_TURNS};
 
 /// La version du contenu des routes de Cyberpunk, `MAJEUR.MINEUR` — celle du document `http.md`.
-pub const CONTENT: &str = "1.8";
+pub const CONTENT: &str = "1.9";
 
 /// `advance` : l'état d'où avancer d'un pas, et la déclaration d'une partie sans graine.
 #[derive(Debug, Clone, PartialEq)]
@@ -88,13 +89,13 @@ pub struct OriginRequest {
     pub declared: Option<Map<String, Value>>,
 }
 
-/// `play` : les deux listes (siège 0 puis siège 1), la graine, le comportement de chaque siège, l'empreinte et la
+/// `play` : les deux listes (siège 0 puis siège 1), la graine, qui joue chaque siège, l'empreinte et la
 /// trace demandées.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayRequest {
     pub decks: [DeckList; 2],
     pub seed: i64,
-    pub behaviours: [CpuBehaviour; 2],
+    pub seats: CpuSeats,
     pub trace: bool,
     /// Vrai quand la requête n'en dit rien ; faux, aucun état n'est écrit ni haché en route (fiche E13/1.2).
     pub fingerprint: bool,
@@ -252,7 +253,7 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
         whole_game::play(
             origin,
             setup::Imposed::NOTHING,
-            read.behaviours,
+            read.seats,
             read.trace,
             &pair,
             MAX_TURNS,
@@ -260,7 +261,7 @@ fn serve_play(read: &PlayRequest) -> Read<Outcome> {
         .map(|game| (game.write(), game.engine))
     } else {
         let started = Instant::now();
-        whole_game::play_unrecorded(&origin, read.behaviours, &pair, MAX_TURNS).map(|(facts, end)| {
+        whole_game::play_unrecorded(&origin, read.seats, &pair, MAX_TURNS).map(|(facts, end)| {
             let engine = started.elapsed();
             (whole_game::write_unrecorded(&origin, &facts, &end), engine)
         })
@@ -402,11 +403,16 @@ fn by(value: &Value) -> Read<By> {
 }
 
 pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
-    keys(body, &["decks", "seed", "behaviours", "trace"], &["fingerprint"])?;
+    keys(
+        body,
+        &["decks", "seed", "behaviours", "trace"],
+        &["fingerprint", "search"],
+    )?;
     let decks = deck_lists(body)?;
     let seed = integer(body, "seed")?;
     let [first, second] = pair(&body["behaviours"], "behaviours")?;
     let behaviours = [behaviour(first)?, behaviour(second)?];
+    let seats = CpuSeats::new(behaviours, search(body)?).map_err(|error| bad_request(error.message))?;
     let Value::Bool(trace) = body["trace"] else {
         return Err(bad_request("« trace » est un booléen".to_owned()));
     };
@@ -424,7 +430,7 @@ pub fn play(body: &Map<String, Value>) -> Read<PlayRequest> {
     Ok(PlayRequest {
         decks,
         seed,
-        behaviours,
+        seats,
         trace,
         fingerprint,
     })
@@ -577,4 +583,30 @@ fn behaviour(value: &Value) -> Read<CpuBehaviour> {
     let name = string(value, "behaviours[]")?;
 
     CpuBehaviour::from_name(&name).map_err(|unknown| bad_request(unknown.message))
+}
+
+/// <a id="search"></a>
+/// La clef `search` : les réglages de la recherche, `{"playouts": …, "exploration": …}`, que seul `mcts` lit. Elle se tait quand
+/// aucun siège ne cherche. L'appelant les prend de `native_config.json` : le moteur n'a aucun budget à lui (ADR 0913).
+fn search(body: &Map<String, Value>) -> Read<Option<SearchSettings>> {
+    let Some(search) = body.get("search") else {
+        return Ok(None);
+    };
+    let Value::Object(search) = search else {
+        return Err(bad_request(
+            "« search » est un objet {playouts, exploration}".to_owned(),
+        ));
+    };
+    exact_keys(search, &["playouts", "exploration"])?;
+    let playouts = search["playouts"]
+        .as_u64()
+        .and_then(|playouts| u32::try_from(playouts).ok());
+    let playouts = playouts
+        .and_then(NonZeroU32::new)
+        .ok_or_else(|| bad_request(format!("« search.playouts » est un entier de 1 à {}", u32::MAX)))?;
+    let exploration = search["exploration"].as_f64().filter(|exploration| *exploration >= 0.0);
+    let exploration =
+        exploration.ok_or_else(|| bad_request("« search.exploration » est un nombre d'au moins 0".to_owned()))?;
+
+    Ok(Some(SearchSettings { playouts, exploration }))
 }

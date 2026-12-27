@@ -74,14 +74,16 @@ interface SimulationCampaignInterface
 
     /**
      * Joue la campagne entière et rend sa synthèse, que le plugin a vérifiée. N'écrit rien : la même configuration et
-     * la même graine rendent la même synthèse, à l'octet.
+     * la même graine rendent la même synthèse, à l'octet, sous les mêmes réglages.
      *
      * @param array<string, mixed> $configuration
+     * @param array<string, mixed> $settings      ceux que la campagne a recopiés ({@see settings()}) : jamais relus ici, un
+     *                                            réglage changé depuis ne change pas une campagne rejouée
      * @param float                $timeout       l'attente acceptée, en secondes : la réponse n'arrive qu'à la fin
      *
      * @throws SimulationCampaignRefused   la configuration ou une liste est refusée
      * @throws NativeGameEngineUnavailable le moteur ne répond pas, ou pas à temps
      * @throws NativeGameEngineFailed      il a échoué, ou sa synthèse ne tient pas
      */
-    public function play(array $configuration, int $seed, float $timeout): PlayedCampaign;
+    public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign;
 }

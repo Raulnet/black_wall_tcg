@@ -14,14 +14,21 @@ use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Native\CyberpunkNativeGameEngine;
+use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
+use App\Plugin\CyberpunkTCG\Service\GameSetup\CyberpunkCpuBehaviour;
 
 /**
  * The simulation campaigns of Cyberpunk TCG (cyberpunk E14/1.1, 3.3): their configuration checked — its form,
  * `Resources/Schema/CampaignConfiguration.schema.json`, then the lists it names ({@see CyberpunkCampaignLists}) —, the
  * campaign played by the Rust service, and its synthesis held to its guard ({@see CyberpunkCampaignSynthesis}) before
  * anybody stores it. The document is `document/engine/campaign.md`.
+ *
+ * <a id="mcts"></a>
+ * **A campaign that searches needs a budget** (cyberpunk E15/3.1, ADR 0913): `search.campaignPlayouts` of the settings it
+ * copied, never of the machine as it is now. Without one it is refused when it is played, not when it is created: a
+ * configuration is judged without asking the service.
  */
 final readonly class CyberpunkSimulationCampaign implements SimulationCampaignInterface
 {
@@ -75,17 +82,19 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         return SynthesisComparison::of($one, $other);
     }
 
-    public function play(array $configuration, int $seed, float $timeout): PlayedCampaign
+    public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign
     {
         $refused = $this->violations($configuration);
         if ([] !== $refused) {
             throw new SimulationCampaignRefused($refused);
         }
+        $search = self::search($configuration, $settings);
         $synthesis = self::served($this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,
             'seed' => $seed,
             'deck' => $this->lists->deck($configuration),
             'opponents' => $this->lists->opponents($configuration),
+            ...(null === $search ? [] : ['search' => $search]),
         ], $timeout));
         $faults = $this->guard->violations($synthesis, $configuration);
         if ([] !== $faults) {
@@ -100,6 +109,31 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         }
 
         return new PlayedCampaign($synthesis['games'], $synthesis);
+    }
+
+    /**
+     * What its searches are given, `null` when no player of it searches.
+     *
+     * @param array<string, mixed> $configuration
+     * @param array<string, mixed> $settings
+     *
+     * @return array{playouts: int, exploration: float}|null
+     *
+     * @throws SimulationCampaignRefused [no budget](#mcts)
+     */
+    private static function search(array $configuration, array $settings): ?array
+    {
+        $searching = array_search(CyberpunkCpuBehaviour::Mcts->value, $configuration['behaviours'], true);
+        if (false === $searching) {
+            return null;
+        }
+
+        return CyberpunkSearchSettings::of($settings, CyberpunkSearchSettings::CAMPAIGN)
+            ?? throw new SimulationCampaignRefused([self::violation(
+                '$.behaviours.' . $searching,
+                'The behaviour "mcts" needs a budget, and this campaign has none: `search.campaignPlayouts` is null in '
+                    . 'its settings (native_config.json).',
+            )]);
     }
 
     /** @return array<string, mixed> the schema, decoded */

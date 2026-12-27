@@ -6,6 +6,7 @@
 //! | [`read`] | `Game\Deck\GameDeckReader::read()` |
 //! | [`list`] | `Deck\CyberpunkDeckListParser` : le format de la liste |
 //! | [`requirements`] | `Game\Deck\DeckRequirements`, `Deck\CyberpunkCopyLimit`, `Deck\CyberpunkRamLimits` : 7.3 |
+//! | [`of_state()`] | aucun : les listes relues d'une partie en cours (E15/3.1) |
 //! | [`DeckFault`], [`DeckRefused`] | `Game\Deck\DeckFault`, `Game\Deck\DeckRefused` |
 //!
 //! Trois étages, chacun n'étant lu que si le précédent n'a rien refusé : le format de la liste, les noms, puis 7.3. Un
@@ -13,9 +14,12 @@
 //! ADR 0676) : aucune de ses cartes n'entre dans le deck.
 
 pub mod list;
+mod of_state;
 pub mod requirements;
 
 use std::fmt;
+
+pub use of_state::of_state;
 
 use crate::cards::{Card, CardBook};
 

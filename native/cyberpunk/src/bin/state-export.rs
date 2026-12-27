@@ -214,7 +214,7 @@ impl<'a> Corpus<'a> {
                 path,
                 referee: Referee::new(Chance::for_game(Some(seed), None).map_err(|error| error.to_string())?),
                 origin,
-                answerer: Answerer::Behaviour(CpuBehaviour::Baseline.respondent().map_err(|error| error.message)?),
+                answerer: Answerer::Behaviour(CpuBehaviour::Baseline.respondent(None).map_err(|error| error.message)?),
             };
             let track = self.play(&game, None)?;
             if track.facts != whole.facts || track.states.last() != Some(&whole.end) {

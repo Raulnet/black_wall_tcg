@@ -9,15 +9,16 @@ use std::time::Instant;
 use engine_core::{Outcome, RawJson};
 use serde_json::{Map, Value};
 
-use super::{DeckList, Read, bad_request, exact_keys, integer, read_deck, string};
+use super::{DeckList, Read, bad_request, integer, keys, read_deck, search, string};
 use crate::campaign::{Broken, Campaign, Configuration, Listed};
 use crate::referee::Guard;
 use crate::whole_game::Interrupted;
 
 /// Le corps, jugé dans cet ordre : les clefs, la configuration, la graine, les listes (le deck étudié, puis les adversaires
-/// comme ils sont donnés), enfin leur accord avec la configuration. Une liste que 7.3 refuse → `422 deck_refused`.
+/// comme ils sont donnés), leur accord avec la
+/// configuration, enfin `search`, ce que `mcts` lit ([`super::search`]). Une liste que 7.3 refuse → `422 deck_refused`.
 pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
-    exact_keys(body, &["configuration", "seed", "deck", "opponents"])?;
+    keys(body, &["configuration", "seed", "deck", "opponents"], &["search"])?;
     let configuration = Configuration::read(&body["configuration"])
         .map_err(|why| bad_request(format!("« configuration » : {why}")))?;
     let seed = integer(body, "seed")?;
@@ -30,7 +31,7 @@ pub fn read(body: &Map<String, Value>) -> Read<Campaign> {
         .map(|list| listed(list, "opponents[]"))
         .collect::<Read<Vec<_>>>()?;
 
-    Campaign::new(configuration, seed, deck, opponents).map_err(bad_request)
+    Campaign::new(configuration, seed, deck, opponents, search(body)?).map_err(bad_request)
 }
 
 /// `200`, la synthèse, et le temps passé à la jouer à côté. Une partie qu'une garde arrête → son erreur nommée, le rang de la
@@ -71,7 +72,7 @@ fn listed(value: &Value, key: &str) -> Read<Listed> {
     let Value::Object(object) = value else {
         return Err(bad_request(format!("« {key} » est un objet {{name, list, signature}}")));
     };
-    exact_keys(object, &["name", "list", "signature"])?;
+    super::exact_keys(object, &["name", "list", "signature"])?;
     let list = DeckList {
         name: string(&object["name"], &format!("{key}.name"))?,
         list: string(&object["list"], &format!("{key}.list"))?,

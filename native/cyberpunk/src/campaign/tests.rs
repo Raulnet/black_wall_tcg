@@ -432,9 +432,9 @@ fn les_values_d_une_campagne_sont_la_somme_de_celles_de_ses_parties() {
 }
 
 fn valued(campaign: &Campaign, game: &CampaignGame<'_>) -> (bool, ValueCount) {
-    let (imposed, behaviours) = (game.variant.imposed(), campaign.behaviours());
+    let (imposed, seats) = (game.variant.imposed(), campaign.seats);
     let (_, _, count, values) =
-        whole_game::play_valued(&campaign.origin(game), imposed, behaviours, 0, "", MAX_TURNS).unwrap();
+        whole_game::play_valued(&campaign.origin(game), imposed, seats, 0, "", MAX_TURNS).unwrap();
 
     (count.first, values)
 }

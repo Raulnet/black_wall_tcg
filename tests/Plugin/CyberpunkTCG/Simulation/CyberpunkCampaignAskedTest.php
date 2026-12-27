@@ -31,7 +31,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
             },
         ));
 
-        $played = $campaigns->play($configuration, 11, 900);
+        $played = $campaigns->play($configuration, 11, [], 900);
 
         self::assertSame($synthesis['games'], $played->games);
         self::assertTrue($played->gives($synthesis));
@@ -60,7 +60,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
             },
         ));
         try {
-            $campaigns->play([...self::vector()['configuration'], 'opponents' => ['signature' => 'yyy']], 11, 1);
+            $campaigns->play([...self::vector()['configuration'], 'opponents' => ['signature' => 'yyy']], 11, [], 1);
         } catch (NativeGameEngineFailed) {
         }
 
@@ -77,7 +77,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $this->expectException(NativeGameEngineFailed::class);
         $this->expectExceptionMessageMatches('/ne tient pas.+\n\$\.opponents/');
 
-        CampaignProvider::on(new MockHttpClient(self::served($synthesis)))->play($configuration, 11, 1);
+        CampaignProvider::on(new MockHttpClient(self::served($synthesis)))->play($configuration, 11, [], 1);
     }
 
     public function test_a_list_the_engine_refuses_refuses_the_campaign(): void
@@ -88,23 +88,63 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $this->expectExceptionMessage('The deck is refused');
 
         CampaignProvider::on(new MockHttpClient(new MockResponse($refusal, ['http_code' => 422])))
-            ->play(self::vector()['configuration'], 11, 1);
+            ->play(self::vector()['configuration'], 11, [], 1);
     }
 
     public function test_an_invalid_configuration_is_refused_before_the_service_is_asked(): void
     {
         $this->expectException(SimulationCampaignRefused::class);
 
-        CampaignProvider::on(new MockHttpClient(static fn () => self::fail('Nothing to ask.')))->play([], 11, 1);
+        CampaignProvider::on(new MockHttpClient(static fn () => self::fail('Nothing to ask.')))->play([], 11, [], 1);
+    }
+
+    /** Cyberpunk E15/3.1 — the budget of a campaign, never the board's, from the settings it copied. */
+    public function test_a_campaign_that_searches_is_sent_its_own_budget_and_the_constant(): void
+    {
+        $sent = [];
+        $campaigns = CampaignProvider::on(new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$sent): MockResponse {
+                $sent[] = json_decode($options['body'], true)['search'] ?? null;
+
+                return self::served(self::vector()['synthesis']);
+            },
+        ));
+        $settings = ['search' => ['playouts' => 200, 'campaignPlayouts' => 50, 'exploration' => \M_SQRT2]];
+        $pairs = [['mcts', 'baseline'], ['random', 'mcts'], ['mcts', 'mcts'], ['baseline', 'random']];
+        foreach ($pairs as [$deck, $opponent]) {
+            $campaigns->play(self::searching($deck, $opponent), 11, $settings, 1);
+        }
+
+        $search = ['playouts' => 50, 'exploration' => \M_SQRT2];
+        self::assertSame([$search, $search, $search, null], $sent, 'a campaign that does not search is asked as before');
+    }
+
+    public function test_a_campaign_that_searches_without_a_budget_is_refused_before_the_service_is_asked(): void
+    {
+        $campaigns = CampaignProvider::on(new MockHttpClient(static fn () => self::fail('Nothing to ask.')));
+        $unset = ['search' => ['playouts' => 200, 'campaignPlayouts' => null, 'exploration' => 1.5]];
+        foreach ([$unset, []] as $settings) {
+            try {
+                $campaigns->play(self::searching('baseline', 'mcts'), 11, $settings, 1);
+                self::fail('Refused.');
+            } catch (SimulationCampaignRefused $refused) {
+                self::assertSame(['$.behaviours.opponent'], array_column($refused->violations, 'path'));
+                self::assertStringContainsString('`search.campaignPlayouts` is null', $refused->getMessage());
+            }
+        }
     }
 
     public function test_the_settings_are_those_the_service_says_it_read(): void
     {
-        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.8"},"threads":2,'
-            . '"settings":{"cyberpunk_tcg":{"maxThreads":8,"search":{"playouts":null}}}}';
+        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":2,'
+            . '"settings":{"cyberpunk_tcg":{"maxThreads":8,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}';
 
         self::assertSame(
-            ['serviceThreads' => 2, 'maxThreads' => 8, 'search' => ['playouts' => null]],
+            ['serviceThreads' => 2, 'maxThreads' => 8, 'search' => [
+                'campaignPlayouts' => null,
+                'exploration' => \M_SQRT2,
+                'playouts' => null,
+            ]],
             CampaignProvider::on(new MockHttpClient(new MockResponse($health)))->settings(1),
         );
     }
@@ -115,15 +155,21 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $this->expectExceptionMessage('ne dit pas ses réglages');
 
         CampaignProvider::on(new MockHttpClient(
-            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.8"}}'),
+            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.9"}}'),
         ))->settings(1);
+    }
+
+    /** @return array<string, mixed> */
+    private static function searching(string $deck, string $opponent): array
+    {
+        return [...self::vector()['configuration'], 'behaviours' => ['deck' => $deck, 'opponent' => $opponent]];
     }
 
     /** @param array<string, mixed> $synthesis */
     private static function served(array $synthesis): MockResponse
     {
         return new MockResponse(
-            '{"contract":"1.3","content":"1.8","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
+            '{"contract":"1.3","content":"1.9","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
         );
     }
 

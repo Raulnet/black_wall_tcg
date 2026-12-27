@@ -260,12 +260,12 @@ commité avec elle ; un vecteur ou un cas figé qu'elle contredit se corrige à 
 
 La décision est découplée de la mécanique ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
 une politique lit une **vue**, l'offre de `request/` (la demande et la liste de ses actions légales), jamais
-l'état — [`random`](#random) excepté —, et rend l'identifiant d'une de ces actions avec le nom de ce qui a répondu (`PolicyAnswer`). Elle choisit par
+l'état — [`random`](#random) et [`mcts`](#mcts) exceptés —, et rend l'identifiant d'une de ces actions avec le nom de ce qui a répondu (`PolicyAnswer`). Elle choisit par
 le **genre** de l'action, jamais par sa place dans la liste.
 
 | Objet | Ce qu'il fait | Règles |
 |---|---|---|
-| `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline`, le défaut, et `random` ; `answer()` rend ce qu'un siège répond à une offre faite dans un état ; un nom inconnu lève `UnknownCpuBehaviour` | — |
+| `CpuBehaviour` | la liste fermée des comportements d'un siège CPU, `baseline`, le défaut, `random` et `mcts` ; `answer()` rend ce qu'un siège répond à une offre faite dans un état ; un nom inconnu lève `UnknownCpuBehaviour` | — |
 | `SeatProfile` | le profil complet qu'un comportement désigne, une politique par genre de demande ([ADR 0087](../../../../../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)) ; un genre sans politique lève `NoPolicyForRequest` avec son nom | — |
 | `PolicyName` | les onze aveux nommés de `baseline`, un par genre de demande | — |
 | `GivesAnswer` | l'aveu qui donne toujours la réponse de son nom : `go_first`, `keep_hand`, `end_react_step`, `apply_effect` | 7.5.2, 7.9.2, 9.12, 2.1.1 |
@@ -275,16 +275,30 @@ le **genre** de l'action, jamais par sa place dans la liste.
 | `HighestNumber` | `highest_number`, le plus haut nombre offert, lu de sa désignation : « up to N » à N | 10.31.3 |
 | `policy/ordered.rs` | ce que partagent les politiques à ordre : l'offre de leur demande, et le dernier départage par identifiant | — |
 | `RandomLegalAction` | `random_legal_action`, la réponse de `random` à toute demande : une action légale tirée par la graine et l'état ([`random`](#random)) | — |
-| `PolicyAnswer` | l'action choisie et ce qui a répondu — le nom d'une politique, `random_legal_action`, ou `only_legal_action` | — |
+| `policy/searched.rs` | `mcts:{budget}`, la réponse de `mcts` à toute demande : l'action que la recherche a le plus essayée ([`mcts`](#mcts)) | — |
+| `CpuSeats` | les comportements des deux sièges d'une partie et la recherche de ceux qui cherchent ; un `mcts` sans budget est refusé, un budget sans `mcts` aussi | — |
+| `PolicyAnswer` | l'action choisie, ce qui a répondu — le nom d'une politique, `random_legal_action`, `mcts:{budget}`, ou `only_legal_action` — et les notes d'une recherche | — |
 
 <a id="random"></a>
 **`random` tire une action légale à toute demande**, chacune de même chance
 ([E12/2.3](../../../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/2.3-le-comportement-qui-joue-au-hasard-en-php-et-en-rust.md#livree)) :
-il bloque, réagit, refuse un effet et prend un mulligan, ce que `baseline` ne fait jamais. Il est le seul à recevoir l'état, dont
+il bloque, réagit, refuse un effet et prend un mulligan, ce que `baseline` ne fait jamais. Il reçoit l'état, dont
 il ne lit que la graine et l'empreinte ; son tirage est
 [à lui](../../../../../native/cyberpunk/src/policy/random_legal_action.rs), jamais un de ceux de la partie, et rien ne s'ajoute à l'état. Une partie
 sans graine le refuse. Il est offert avec `baseline` là où le plugin liste ses comportements, écran de création compris
 ([ADR 0105](../../../../../docs/adr/0105-le-comportement-du-cpu-se-choisit-a-la-creation.md)).
+
+<a id="mcts"></a>
+**`mcts` cherche à toute demande** ([E15/3.1](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.1-le-comportement-mcts.md#livree)) : l'action que [la recherche](#la-decision) a le plus essayée,
+dans le budget qu'on lui donne, et ses comptes pour chacune.
+
+- **Il ne lit que la vue de son siège et les deux listes.** Celles-ci se relisent de l'état ([`deck/of_state.rs`](../../../../../native/cyberpunk/src/deck/of_state.rs)) : l'identité d'une
+  carte dit sa place dans sa liste, donc l'état ne porte rien de plus.
+- **Sa graine change à chaque décision et vient de celle de la partie** : `sha256("search:{graine}:{ce que le siège lit}")`
+  ([`policy/searched.rs`](../../../../../native/cyberpunk/src/policy/searched.rs)). La même graine de partie rend la même partie, recherche comprise ; aucune source de la partie n'avance.
+- **Il n'a pas de budget par défaut** : la requête le porte ([`search`](http.md#search)), et sans lui il est refusé
+  ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)). D'où il vient est dans [les réglages de la machine](native-config.md#sans-budget).
+- Une partie sans graine le refuse, comme `random`.
 
 **`baseline` commence, garde sa main, puis joue la première action légale dans un ordre écrit dans chaque politique**
 ([ADR 0663](../../../../../docs/adr/0663-qui-commence-et-le-mulligan-cyberpunk-sont-deux-decisions-de-siege.md),
@@ -533,8 +547,9 @@ liste des comportements, `baseline` en défaut.
 - **Un deck en base se lit par le moteur lui-même** : `CyberpunkDeckText` le réécrit en liste (ses lignes dans l'ordre
   de leurs identifiants, le main deck sous un seul titre) et `deck/list.rs` la lit, tenue à 7.3 — une seule lecture
   d'un deck pour le moteur ([la raison](../../Service/GameSetup/CyberpunkDeckText.php#le-pont)).
-- **Deux refus, en `422`** ([les refus](../../Service/GameSetup/CyberpunkSessionSetup.php#les-refus)) : un deck refusé,
-  chaque faute avec sa règle, son code et ses lignes de la liste réécrite ; un comportement hors de `CyberpunkCpuBehaviour`.
+- **Trois refus, en `422`** ([les refus](../../Service/GameSetup/CyberpunkSessionSetup.php#les-refus)) : un deck refusé,
+  chaque faute avec sa règle, son code et ses lignes de la liste réécrite ; un comportement hors de `CyberpunkCpuBehaviour` ;
+  [`mcts` sans budget](native-config.md#sans-budget).
   Qui tient quel siège n'est pas refusé : le Core permet un humain au plus, à l'une ou l'autre place.
 
 <a id="cyberpunk-game-init"></a>
@@ -568,7 +583,8 @@ réponse au moteur pur, sans rien décider.
   à un siège CPU reçoit ce que la route `decide` rend, jugée par
   `Referee::answer()` — un fait, un snapshot, une ligne (`controller: cpu`, `decided_by` `go_first`, `keep_hand`,
   `roll_smallest_gig`, `sell_call_play_activate_attack_pass`, `end_react_step`, `steal_first_gig`, une politique des
-  effets ou `only_legal_action`) — un siège
+  effets, `only_legal_action`, ou `mcts:50` avec une note par action offerte dans
+  [`detail.scores`](../../Service/GameSetup/CyberpunkRustDecisionRow.php#forme)) — un siège
   CPU joue ainsi son tour, une réponse par appel, `pass_turn` en dernier ; une demande à un humain, ou la partie
   finie, ne fait rien.
 - **`apply()` est la réponse d'un humain** ([`CyberpunkRustAnswer`](../../Service/GameSetup/CyberpunkRustAnswer.php#une-reponse)) :
@@ -853,7 +869,7 @@ le limite, la mesure du plafond de fils et ce qu'il donne pour une campagne. Le 
 La recherche d'un siège ([E15](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/README.md)) ne reçoit d'une partie qu'une
 `SearchInput` ([`search/input.rs`](../../../../../native/cyberpunk/src/search/input.rs)), bâtie de [la vue de ce siège](state.md#projection) et
 des deux listes ([ADR 0896](../../../../../docs/adr/0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md)). L'état complet n'y
-entre pas. [Les mondes](#les-mondes-tires) s'en tirent, et [la décision](#la-decision) se prend sur eux. Aucun comportement n'appelle encore la recherche.
+entre pas. [Les mondes](#les-mondes-tires) s'en tirent, et [la décision](#la-decision) se prend sur eux. Le comportement [`mcts`](#mcts) l'appelle.
 
 | Champ | Ce qu'il porte |
 |---|---|

@@ -7,9 +7,25 @@
 </div>
 <div class="mb-3" data-path="$.search.playouts">
     <label class="form-label" for="playouts">
-        Playouts per decision <span class="text-body-secondary">(optional)</span>
+        Playouts per decision on the board <span class="text-body-secondary">(optional)</span>
     </label>
     <input type="number" class="form-control" id="playouts" min="1" step="1" data-setting="search.playouts">
-    <p class="form-text">The budget of the search. Read and checked by the engine, used by nothing yet.</p>
+    <p class="form-text">The budget of a CPU seat that plays <code>mcts</code>. Without one, such a game is refused.</p>
+    <div data-refusals></div>
+</div>
+<div class="mb-3" data-path="$.search.campaignPlayouts">
+    <label class="form-label" for="campaign-playouts">
+        Playouts per decision in a campaign <span class="text-body-secondary">(optional)</span>
+    </label>
+    <input type="number" class="form-control" id="campaign-playouts" min="1" step="1"
+           data-setting="search.campaignPlayouts">
+    <p class="form-text">The same for a campaign, which copies it when it starts.</p>
+    <div data-refusals></div>
+</div>
+<div class="mb-3" data-path="$.search.exploration">
+    <label class="form-label" for="exploration">Exploration constant</label>
+    <input type="number" class="form-control" id="exploration" min="0" step="any" required
+           data-setting="search.exploration">
+    <p class="form-text">How much the search tries the actions it has tried least; √2 by default.</p>
     <div data-refusals></div>
 </div>

@@ -118,7 +118,13 @@ final readonly class CyberpunkRustAdvance
             $this->refused($session, $offer, $decision, $answered, null !== $declared);
         }
         $snapshot = $this->states->store($session, $answered->state);
-        $row = CyberpunkRustDecisionRow::accepted($offer, $answered->fact, SeatController::Cpu, $decision['decidedBy']);
+        $row = CyberpunkRustDecisionRow::accepted(
+            $offer,
+            $answered->fact,
+            SeatController::Cpu,
+            $decision['decidedBy'],
+            $decision['scores'] ?? null,
+        );
         $this->journal->record($session, $snapshot, $row);
         $this->states->settle($session, $answered->state);
 

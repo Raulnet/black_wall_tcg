@@ -85,7 +85,7 @@ pub fn line(row: &Row, sight: &Sight, viewer: Option<i64>) -> Served {
         Some(viewer) => (
             LegalAction::rename(&row.action_id, |piece| sight.name(piece)),
             (asked(row) == Some(viewer)).then(|| offer(row, sight)),
-            detail(row, sight),
+            detail(row, sight, asked(row) == Some(viewer)),
         ),
     };
 
@@ -141,8 +141,14 @@ fn offer(row: &Row, sight: &Sight) -> Vec<Ordered> {
 }
 
 /// `detail` pour le siège : l'identifiant du fait recomposé, la carte et le texte d'un effet dont la source est cachée
-/// tus, puis toute chaîne qui est l'identité d'une carte cachée nommée par sa place.
-fn detail(row: &Row, sight: &Sight) -> Ordered {
+/// tus, les notes d'une recherche [comme l'offre](offer), puis toute chaîne qui est l'identité d'une carte cachée nommée par
+/// sa place. `offered` : l'offre est servie à ce siège.
+///
+/// <a id="les-notes"></a>
+/// **Les notes disent la main de qui a cherché** : leurs clefs sont les actions offertes, identités comprises. Un siège à qui
+/// l'offre est tue lit `scores: null` ; celui qui l'a reçue en lit les clefs nommées comme elle, triées après avoir été
+/// renommées : dans l'ordre des identités, elles diraient laquelle de ses Legends face cachée est à quelle place.
+fn detail(row: &Row, sight: &Sight, offered: bool) -> Ordered {
     let mut detail = row.detail.clone();
     if let Some(Ordered::Text(id)) = detail.get_mut("fact").and_then(|fact| fact.get_mut("actionId")) {
         *id = LegalAction::rename(id, |piece| sight.name(piece));
@@ -154,9 +160,26 @@ fn detail(row: &Row, sight: &Sight) -> Ordered {
             effect.set("text", Ordered::Null);
         }
     }
+    if let Some(scores) = detail.get_mut("scores") {
+        *scores = if offered { noted(scores, sight) } else { Ordered::Null };
+    }
     floor(&mut detail, sight);
 
     detail
+}
+
+fn noted(scores: &Ordered, sight: &Sight) -> Ordered {
+    let mut named = Ordered::Object(Vec::new());
+    if let Ordered::Object(entries) = scores {
+        for (id, score) in entries {
+            named.set(&LegalAction::rename(id, |piece| sight.offer_name(piece)), score.clone());
+        }
+    }
+    if let Ordered::Object(entries) = &mut named {
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+    }
+
+    named
 }
 
 fn floor(view: &mut Ordered, sight: &Sight) {

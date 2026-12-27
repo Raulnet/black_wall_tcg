@@ -131,6 +131,10 @@ final readonly class SimulationCampaignLauncher
      * La même configuration et la même graine, jouées de nouveau : **rien n'est écrit**, et la campagne stockée ne
      * change pas. À l'appelant de comparer ({@see PlayedCampaign::gives()}).
      *
+     * <a id="reglages"></a>
+     * **Elle se joue sous les réglages qu'elle a recopiés**, même si la machine en a changé ; une campagne qui n'en a pas,
+     * jamais lancée, prend ceux du moment.
+     *
      * @throws SimulationCampaignRefused la configuration stockée ne se joue plus
      * @throws NativeGameEngineUnavailable
      * @throws NativeGameEngineFailed
@@ -138,9 +142,17 @@ final readonly class SimulationCampaignLauncher
     public function play(SimulationCampaign $campaign, float $timeout): PlayedCampaign
     {
         $game = $campaign->getGame();
-
-        return $this->campaigns->play($game, $campaign->getConfiguration(), $campaign->getSeed(), $timeout)
+        $settings = $campaign->getSettings()
+            ?? $this->campaigns->settings($game, $timeout)
             ?? throw self::without($game);
+
+        return $this->campaigns->play(
+            $game,
+            $campaign->getConfiguration(),
+            $campaign->getSeed(),
+            $settings,
+            $timeout,
+        ) ?? throw self::without($game);
     }
 
     private static function without(Game $game): \InvalidArgumentException

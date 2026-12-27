@@ -11,7 +11,7 @@ use App\Core\Simulation\PlayedCampaign;
 /** Les campagnes d'un jeu qui n'existe pas : `refusée` dans une configuration la refuse, `$play` la joue. */
 final readonly class CampaignsOfOneGame implements SimulationCampaignInterface
 {
-    /** @param (\Closure(array<string, mixed>, int, float): PlayedCampaign)|null $play */
+    /** @param (\Closure(array<string, mixed>, int, array<string, mixed>, float): PlayedCampaign)|null $play */
     public function __construct(private string $slug, private ?\Closure $play = null)
     {
     }
@@ -43,8 +43,10 @@ final readonly class CampaignsOfOneGame implements SimulationCampaignInterface
         return ['côte à côte' => [$one, $other]];
     }
 
-    public function play(array $configuration, int $seed, float $timeout): PlayedCampaign
+    public function play(array $configuration, int $seed, array $settings, float $timeout): PlayedCampaign
     {
-        return null === $this->play ? new PlayedCampaign(0, []) : ($this->play)($configuration, $seed, $timeout);
+        return null === $this->play
+            ? new PlayedCampaign(0, [])
+            : ($this->play)($configuration, $seed, $settings, $timeout);
     }
 }

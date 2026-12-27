@@ -12,12 +12,14 @@ namespace App\Plugin\CyberpunkTCG\Service\GameSetup;
  * <a id="qui-repond"></a>
  * **What a behaviour answers is the Rust engine's** (`native/cyberpunk/src/policy/behaviour.rs`, the route `decide`): the
  * same names, no rule here. `baseline` is the default (ADR 0663, ADR 0693), a complete profile (ADR 0087) of one named
- * policy per request; `random` draws a legal action from the seed of the game and the state (ADR 0898).
+ * policy per request; `random` draws a legal action from the seed of the game and the state (ADR 0898);
+ * `mcts` searches from what its seat sees, within the budget of the machine, and is refused without one (ADR 0913).
  */
 enum CyberpunkCpuBehaviour: string
 {
     case Baseline = 'baseline';
     case Random = 'random';
+    case Mcts = 'mcts';
 
     /** The behaviour a CPU seat receives when none is named. */
     public static function default(): self
@@ -39,6 +41,7 @@ enum CyberpunkCpuBehaviour: string
         return match ($this) {
             self::Baseline => 'Baseline',
             self::Random => 'Random',
+            self::Mcts => 'MCTS',
         };
     }
 
@@ -49,6 +52,8 @@ enum CyberpunkCpuBehaviour: string
                 . 'applique tout effet et prend le premier choix servi : un aveu nommé, sans score ni seuil.',
             self::Random => 'Tire au hasard une action légale à chaque demande, par la graine de la partie : il '
                 . 'bloque, réagit, refuse un effet et prend un mulligan, sans préférence.',
+            self::Mcts => 'Cherche : à chaque demande, joue des parties imaginées jusqu\'à leur fin, depuis ce que '
+                . 'son siège voit, et prend l\'action la plus essayée. Il lui faut un budget de tirages.',
         };
     }
 }

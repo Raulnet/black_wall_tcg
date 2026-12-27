@@ -67,7 +67,7 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
         yield 'a signature out of order' => [['opponents' => ['signature' => 'ryy']], '$.opponents'];
         yield 'a list that leaves its folder' => [['deck' => '../yyr'], '$.deck'];
         yield 'an unknown behaviour' => [
-            ['behaviours' => ['deck' => 'baseline', 'opponent' => 'mcts']],
+            ['behaviours' => ['deck' => 'baseline', 'opponent' => 'aggro']],
             '$.behaviours.opponent',
         ];
         yield 'no seed' => [['seeds' => 0], '$.seeds'];
@@ -91,6 +91,14 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
     public function test_an_invalid_configuration_is_refused_at_its_path(array $change, string $path): void
     {
         self::assertSame([$path], array_column(self::violations([...self::documented(), ...$change]), 'path'));
+    }
+
+    public function test_a_campaign_names_the_search_for_either_seat_or_both(): void
+    {
+        foreach ([['mcts', 'baseline'], ['baseline', 'mcts'], ['mcts', 'mcts']] as [$deck, $opponent]) {
+            $behaviours = ['behaviours' => ['deck' => $deck, 'opponent' => $opponent]];
+            self::assertSame([], self::violations([...self::documented(), ...$behaviours]), $deck . ' × ' . $opponent);
+        }
     }
 
     public function test_every_key_is_required(): void

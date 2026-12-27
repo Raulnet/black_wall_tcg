@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * as text. What `measure.md` holds of the engine's games (`cyberpunk:game:measure --check`) so holds for a session's.
  *
  * <a id="deux-chemins"></a>
- * **One game goes through the routes, two through the service the routes call** (`GameSessionPlayService::advance()`):
+ * **One game goes through the routes, three through the service the routes call** (`GameSessionPlayService::advance()`):
  * `/advance` also answers a projection, which takes nearly all of the time.
  */
 final class GameSessionCyberpunkWholeGameTest extends WebTestCase
@@ -42,25 +42,27 @@ final class GameSessionCyberpunkWholeGameTest extends WebTestCase
         $this->assertTheGameTheEnginePlaysAlone($game, 1, 'baseline');
     }
 
-    /** @return iterable<string, array{int, string}> */
+    /** @return iterable<string, array{0: int, 1: string, 2?: int}> */
     public static function gamesOfTheService(): iterable
     {
         yield 'baseline, seed 7' => [7, 'baseline'];
         yield 'random, seed 2026' => [2026, 'random'];
+        yield 'mcts, seed 3, two playouts' => [3, 'mcts', 2];
     }
 
     #[DataProvider('gamesOfTheService')]
     public function test_a_game_played_by_the_service_is_the_one_the_engine_plays_alone(
         int $seed,
         string $behaviour,
+        ?int $playouts = null,
     ): void {
-        $game = $this->open('cpu', $seed, behaviour: $behaviour);
+        $game = $this->open('cpu', $seed, behaviour: $behaviour, playouts: $playouts);
         self::assertSame(201, $game->status());
         for ($steps = 0; null !== $game->step(0 === $steps % self::READ_AGAIN); ++$steps) {
             self::assertLessThan(self::MAX_CALLS, $steps, 'The game did not end.');
         }
 
-        $this->assertTheGameTheEnginePlaysAlone($game, $seed, $behaviour);
+        $this->assertTheGameTheEnginePlaysAlone($game, $seed, $behaviour, $playouts);
     }
 
     /** A human answering by `/action`: each refusal of the contract, off the offer, not asked, the game over. */
@@ -89,8 +91,12 @@ final class GameSessionCyberpunkWholeGameTest extends WebTestCase
         self::assertSame(['nothing_asked', 'not_offered', 'not_asked', 'game_over'], $codes);
     }
 
-    private function assertTheGameTheEnginePlaysAlone(CyberpunkSessionGame $game, int $seed, string $behaviour): void
-    {
+    private function assertTheGameTheEnginePlaysAlone(
+        CyberpunkSessionGame $game,
+        int $seed,
+        string $behaviour,
+        ?int $playouts = null,
+    ): void {
         $alone = (new AskedNativeEngine())->ask(NativeGameRoute::Play, [
             'decks' => array_map(
                 static fn (string $list): array => ['name' => $list, 'list' => CyberpunkRepository::list($list . '.txt')],
@@ -99,6 +105,7 @@ final class GameSessionCyberpunkWholeGameTest extends WebTestCase
             'seed' => $seed,
             'behaviours' => [$behaviour, $behaviour],
             'trace' => true,
+            ...(null === $playouts ? [] : ['search' => ['playouts' => $playouts, 'exploration' => \M_SQRT2]]),
         ])->payload;
         $states = [$alone['origin']['payload'], ...array_column($alone['trace'], 'state')];
         $kept = $game->kept();

@@ -21,6 +21,7 @@ use App\Plugin\CyberpunkTCG\Deck\Played\DeckFault;
 use App\Plugin\CyberpunkTCG\Deck\Played\DeckRefused;
 use App\Plugin\CyberpunkTCG\Deck\Played\GameDeckReader;
 use App\Plugin\CyberpunkTCG\Deck\Played\TrackedPrintedCorpus;
+use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -35,9 +36,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * a defect of the engine, never a refusal, and raises ([where](CyberpunkRustEngine.php#valide)).
  *
  * <a id="les-refus"></a>
- * **Two refusals, each a `SessionSetupRefusedException`** (`422`): a deck that does not follow 7.3, every fault in
+ * **Three refusals, each a `SessionSetupRefusedException`** (`422`): a deck that does not follow 7.3, every fault in
  * the message with the lines of the list it was read from (rule: the rules of its faults); a CPU seat whose
- * behaviour is not one of `CyberpunkCpuBehaviour` (rule `ADR 0663`, no rule of the rulebook decides a seat). The controller
+ * behaviour is not one of `CyberpunkCpuBehaviour` (rule `ADR 0663`, no rule of the rulebook decides a seat); a CPU seat
+ * that searches on a machine that retains no budget (rule `ADR 0913`), said here and not at its first decision. The controller
  * already refuses an unknown behaviour before reaching here; the plugin repeats it for a caller that is not the
  * controller (`cyberpunk:game:init`, 4.4). Who plays which seat is not refused: the Core allows a human and a CPU at
  * either position, and nothing in 7.5 → 7.9 ties a seat to a controller.
@@ -60,11 +62,17 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
 
     private const string SEATS_RULE = 'ADR 0663';
 
+    private const string BUDGET_RULE = 'ADR 0913';
+
+    public const string NO_BUDGET = 'the behaviour "mcts" needs a budget, and the engine applies none: '
+        . '`search.playouts` is null in its settings (native_config.json).';
+
     private const string CORPUS = __DIR__ . '/../../Cards/cards.json';
 
     public function __construct(
         private EntityManagerInterface $entityManager,
         private CyberpunkRustEngine $engine,
+        private CyberpunkSearchSettings $search,
         private CyberpunkDeckText $lists = new CyberpunkDeckText(),
     ) {
     }
@@ -235,11 +243,17 @@ final readonly class CyberpunkSessionSetup implements GameSessionSetupInterface
             return;
         }
         try {
-            CyberpunkCpuBehaviour::fromName((string) $seat->behaviour);
+            $behaviour = CyberpunkCpuBehaviour::fromName((string) $seat->behaviour);
         } catch (CyberpunkUnknownBehaviour $unknown) {
             throw new SessionSetupRefusedException(
                 sprintf('The CPU at seat %d: %s', $seat->position, $unknown->getMessage()),
                 self::SEATS_RULE,
+            );
+        }
+        if (CyberpunkCpuBehaviour::Mcts === $behaviour && null === $this->search->board()) {
+            throw new SessionSetupRefusedException(
+                sprintf('The CPU at seat %d: %s', $seat->position, self::NO_BUDGET),
+                self::BUDGET_RULE,
             );
         }
     }

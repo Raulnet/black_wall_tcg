@@ -10,6 +10,7 @@ use App\Core\Simulation\Native\NativeGameAnswer;
 use App\Core\Simulation\Native\NativeGameEngineFailed;
 use App\Core\Simulation\Native\NativeGameOutcome;
 use App\Core\Simulation\Native\NativeGameRoute;
+use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 
 /**
  * The Rust engine as a session asks it — cyberpunk E12/4.1: one method per question, over the routes of
@@ -35,13 +36,19 @@ use App\Core\Simulation\Native\NativeGameRoute;
  * **A guard of the engine is a failure, not a refusal** (`400 invalid_state`, `400 unserved_form`, E12/3.3): the state it
  * stops on is one the session wrote, so no seat did anything a rule forbids, and no line is recorded. The engine serves
  * every route of Cyberpunk; the `501` of the common contract is read as a failure too, and met by no session.
+ *
+ * @phpstan-type Score array{score: int, decisive: null, wins: int, draws: int, losses: int}
+ * @phpstan-type Decision array{actionId: string, decidedBy: string, scores?: array<string, Score>}
  */
 final readonly class CyberpunkRustEngine
 {
     /** The rule a refused declaration cites. */
     private const string DECLARED_RULE = 'ADR 0665';
 
-    public function __construct(private CyberpunkRustCall $call)
+    /** The rule a search without a budget cites. */
+    private const string BUDGET_RULE = 'ADR 0913';
+
+    public function __construct(private CyberpunkRustCall $call, private CyberpunkSearchSettings $search)
     {
     }
 
@@ -95,20 +102,23 @@ final readonly class CyberpunkRustEngine
     }
 
     /**
-     * What a CPU seat of a game with a seed answers.
+     * What a CPU seat of a game with a seed answers; `scores`, one per action offered, when it searched. The settings of a
+     * search are the ones the service applies at this moment.
      *
-     * @return array{actionId: string, decidedBy: string}
+     * @return Decision
      *
-     * @throws SessionActionRefusedException a behaviour outside the plugin's list
+     * @throws SessionActionRefusedException a behaviour outside the plugin's list, or one that searches without a budget
      */
     public function decide(CyberpunkStatePayload $state, int $seat, string $behaviour): array
     {
+        $searches = CyberpunkCpuBehaviour::Mcts->value === $behaviour;
         $answer = $this->call->ask(NativeGameRoute::Decide, [
             'state' => $state->toArray(),
             'declared' => null,
             'seat' => $seat,
             'behaviour' => $behaviour,
             'answered' => null,
+            ...($searches ? ['search' => $this->budget($seat)] : []),
         ]);
         // The route answers `400 bad_request`: that an unknown behaviour is a refusal of the game is the session's (ADR 0663).
         $rejected = NativeGameOutcome::Rejected === $answer->outcome && 'bad_request' === $answer->payload['code'];
@@ -122,6 +132,20 @@ final readonly class CyberpunkRustEngine
 
         return CyberpunkRustCall::served(NativeGameRoute::Decide, $answer)['decision']
             ?? throw new NativeGameEngineFailed('The Rust engine decided nothing for a game with a seed.');
+    }
+
+    /**
+     * @return array{playouts: int, exploration: float}
+     *
+     * @throws SessionActionRefusedException the seat was accepted with a budget, and the machine retains none any more
+     */
+    private function budget(int $seat): array
+    {
+        return $this->search->board() ?? throw new SessionActionRefusedException(
+            sprintf('The CPU at seat %d: %s', $seat, CyberpunkSessionSetup::NO_BUDGET),
+            self::BUDGET_RULE,
+            CyberpunkRefusal::NoSearchBudget->value,
+        );
     }
 
     /**

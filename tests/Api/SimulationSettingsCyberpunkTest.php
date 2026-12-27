@@ -21,7 +21,9 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
 
     private const string PATH = '/api/cyberpunk_tcg/simulation-settings';
 
-    private const array APPLIED = ['serviceThreads' => 1, 'maxThreads' => 12, 'search' => ['playouts' => null]];
+    private const array APPLIED = ['serviceThreads' => 1, 'maxThreads' => 12, 'search' => self::NO_BUDGET];
+
+    private const array NO_BUDGET = ['campaignPlayouts' => null, 'exploration' => \M_SQRT2, 'playouts' => null];
 
     private string $file;
 
@@ -34,8 +36,8 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         is_dir(\dirname($file)) || mkdir(\dirname($file), recursive: true);
         is_file($file) && unlink($file);
         $this->engine->setResponseFactory(static fn (): MockResponse => new MockResponse(
-            '{"contract":"1.3","games":{"cyberpunk_tcg":"1.8"},"threads":1,'
-            . '"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"playouts":null}}}}',
+            '{"contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":1,'
+            . '"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}',
         ));
     }
 
@@ -63,7 +65,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     public function test_a_write_changes_the_file_and_not_what_the_service_applies(): void
     {
         file_put_contents($this->file, '{"un-autre":{"maxThreads":2},"cyberpunk_tcg":{"maxThreads":12}}');
-        $settings = ['maxThreads' => 4, 'search' => ['playouts' => 500]];
+        $settings = ['maxThreads' => 4, 'search' => ['playouts' => 500] + self::NO_BUDGET];
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -77,8 +79,10 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     public function test_refused_settings_say_their_lines_and_write_nothing(): void
     {
         foreach ([
-            [['maxThreads' => 0, 'search' => ['playouts' => null]], '$.maxThreads'],
-            [['maxThreads' => 4, 'search' => ['playouts' => 0]], '$.search.playouts'],
+            [['maxThreads' => 0, 'search' => self::NO_BUDGET], '$.maxThreads'],
+            [['maxThreads' => 4, 'search' => ['playouts' => 0] + self::NO_BUDGET], '$.search.playouts'],
+            [['maxThreads' => 4, 'search' => ['campaignPlayouts' => 0] + self::NO_BUDGET], '$.search.campaignPlayouts'],
+            [['maxThreads' => 4, 'search' => ['exploration' => -1] + self::NO_BUDGET], '$.search.exploration'],
         ] as [$settings, $path]) {
             $error = $this->call(422, 'PUT', self::PATH, ['settings' => $settings]);
             self::assertSame('INVALID_SETTINGS', $error['code']);
@@ -100,7 +104,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
             $asked[] = $options['timeout'];
             throw new TransportException('Connection refused');
         });
-        $settings = ['maxThreads' => 4, 'search' => ['playouts' => null]];
+        $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET];
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -112,7 +116,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     public function test_a_file_that_does_not_read_is_told_and_kept(): void
     {
         file_put_contents($this->file, '{');
-        $settings = ['maxThreads' => 4, 'search' => ['playouts' => null]];
+        $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET];
 
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'GET', self::PATH)['code']);
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'PUT', self::PATH, ['settings' => $settings])['code']);

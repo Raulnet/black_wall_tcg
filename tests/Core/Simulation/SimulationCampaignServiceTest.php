@@ -43,7 +43,7 @@ final class SimulationCampaignServiceTest extends KernelTestCase
         self::assertNull($service->campaigns($without));
         self::assertNull($service->violations($without, []));
         self::assertNull($service->settings($without, 1));
-        self::assertNull($service->play($without, [], 7, 60));
+        self::assertNull($service->play($without, [], 7, [], 60));
         self::assertNull($service->settingsViolations($without, []));
         self::assertNull($service->compare($without, [], []));
 
@@ -51,7 +51,7 @@ final class SimulationCampaignServiceTest extends KernelTestCase
         self::assertSame([], $service->campaigns($with));
         self::assertSame([], $service->violations($with, []));
         self::assertSame(['fils' => 12], $service->settings($with, 1));
-        self::assertSame([], $service->play($with, [], 7, 60)?->synthesis);
+        self::assertSame([], $service->play($with, [], 7, [], 60)?->synthesis);
     }
 
     public function test_a_campaign_is_stored_unread_and_listed_for_its_game_alone(): void

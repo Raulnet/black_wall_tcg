@@ -28,6 +28,9 @@ enum CyberpunkRefusal: string
     /** A CPU seat whose behaviour is not one of `CyberpunkCpuBehaviour`. */
     case UnknownBehaviour = 'unknown_behaviour';
 
+    /** A CPU seat that searches, on a machine that no longer retains a budget (`native_config.json`, ADR 0913). */
+    case NoSearchBudget = 'no_search_budget';
+
     /** A CPU seat whose profile has no policy for the request it is asked. */
     case NoPolicy = 'no_policy';
 

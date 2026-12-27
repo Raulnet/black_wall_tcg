@@ -28,7 +28,7 @@ use sha2::{Digest, Sha256};
 use crate::chance::Chance;
 use crate::count::{Counter, GameCount, Unwatched, ValueCount, Values, Watch};
 use crate::fact::{Fact, FactPayload};
-use crate::policy::{CpuBehaviour, PolicyError, Respondent};
+use crate::policy::{CpuSeats, PolicyError, Respondent};
 use crate::referee::{Advanced, Guard, Referee, StepPayload, Unserved, Versioned};
 use crate::setup::Imposed;
 use crate::state::{GameState, to_php_json};
@@ -123,13 +123,14 @@ impl Trace {
     }
 }
 
-/// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement, et prend [l'empreinte](#empreinte).
+/// Joue l'origine jusqu'à son résultat, chaque siège répondant par son comportement, et prend [l'empreinte](#empreinte). `seats` :
+/// deux comportements, ou un [`CpuSeats`] quand l'un d'eux cherche.
 /// `imposed` dit ce que les sièges et la graine n'y décident pas, [`Imposed::NOTHING`] hors d'une campagne. `pair` nomme la
 /// partie dans un défaut ; `max_turns` est [`MAX_TURNS`] hors des tests.
 pub fn play(
     origin: GameState,
     imposed: Imposed,
-    behaviours: [CpuBehaviour; 2],
+    seats: impl Into<CpuSeats>,
     keep_trace: bool,
     pair: &str,
     max_turns: i64,
@@ -139,7 +140,7 @@ pub fn play(
     let (facts, end) = run(
         &origin,
         imposed,
-        behaviours,
+        seats.into(),
         Some(&mut trace),
         &mut Unwatched,
         pair,
@@ -161,14 +162,14 @@ pub fn play(
 /// La même partie, rien d'imposé, sans empreinte ni trace : aucun état n'est écrit ni haché. Ses faits et sa fin, ceux de [`play`].
 pub fn play_unrecorded(
     origin: &GameState,
-    behaviours: [CpuBehaviour; 2],
+    seats: impl Into<CpuSeats>,
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState), Interrupted> {
     run(
         origin,
         Imposed::NOTHING,
-        behaviours,
+        seats.into(),
         None,
         &mut Unwatched,
         pair,
@@ -181,13 +182,13 @@ pub fn play_unrecorded(
 pub fn play_counted(
     origin: &GameState,
     imposed: Imposed,
-    behaviours: [CpuBehaviour; 2],
+    seats: impl Into<CpuSeats>,
     deck: i64,
     pair: &str,
     max_turns: i64,
 ) -> Result<(Vec<Fact>, GameState, GameCount), Interrupted> {
     let mut counter = Counter::of(deck).map_err(Unserved::from)?;
-    let (facts, end) = run(origin, imposed, behaviours, None, &mut counter, pair, max_turns)?;
+    let (facts, end) = run(origin, imposed, seats.into(), None, &mut counter, pair, max_turns)?;
     let count = counter.settled(&end).map_err(Unserved::from)?;
 
     Ok((facts, end, count))
@@ -198,7 +199,7 @@ pub fn play_counted(
 pub fn play_valued(
     origin: &GameState,
     imposed: Imposed,
-    behaviours: [CpuBehaviour; 2],
+    seats: impl Into<CpuSeats>,
     deck: i64,
     pair: &str,
     max_turns: i64,
@@ -207,7 +208,7 @@ pub fn play_valued(
         Counter::of(deck).map_err(Unserved::from)?,
         Values::of(origin).map_err(Unserved::from)?,
     );
-    let (facts, end) = run(origin, imposed, behaviours, None, &mut watch, pair, max_turns)?;
+    let (facts, end) = run(origin, imposed, seats.into(), None, &mut watch, pair, max_turns)?;
     let count = watch.0.settled(&end).map_err(Unserved::from)?;
     let values = watch.1.settled(&end, deck).map_err(Unserved::from)?;
 
@@ -220,7 +221,7 @@ pub fn play_valued(
 fn run<W: Watch>(
     origin: &GameState,
     imposed: Imposed,
-    behaviours: [CpuBehaviour; 2],
+    seats: CpuSeats,
     mut trace: Option<&mut Trace>,
     watch: &mut W,
     pair: &str,
@@ -230,7 +231,7 @@ fn run<W: Watch>(
         .and_then(|chance| imposed.chance(chance))
         .map_err(|error| Interrupted::Defect(error.to_string()))?;
     let referee = Referee::new(chance);
-    let respondents = [behaviours[0].respondent()?, behaviours[1].respondent()?];
+    let respondents = seats.respondents()?;
     let mut state = origin.clone();
     let mut facts = Vec::new();
     while state.result.is_none() {

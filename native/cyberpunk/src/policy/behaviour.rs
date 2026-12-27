@@ -9,31 +9,38 @@
 //!
 //! **`random` tire une action légale** à toute demande (cyberpunk E12/2.3, ADR 0898), par la graine et l'état où elle est
 //! posée. Il n'a pas de profil de politiques : un siège répond par son [`Respondent`], quel que soit son comportement.
+//!
+//! <a id="mcts"></a>
+//! **`mcts` cherche** (cyberpunk E15/3.1) : l'action que [la recherche](crate::search::mcts) a le plus essayée, dans le budget
+//! qu'on lui donne. Il n'en a aucun par défaut : sans budget, il est refusé (ADR 0913).
 
 use std::fmt;
 
 use super::{
     FirstDie, FirstServed, GivesAnswer, HighestNumber, PolicyAnswer, PolicyError, PolicyName, SeatProfile,
-    SellCallPlayActivateAttackPass, error, random_legal_action,
+    SellCallPlayActivateAttackPass, error, random_legal_action, searched,
 };
 use crate::request::{Offer, RequestKind};
+use crate::search::SearchSettings;
 use crate::state::GameState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CpuBehaviour {
     Baseline,
     Random,
+    Mcts,
 }
 
 impl CpuBehaviour {
     /// Tous les comportements, dans l'ordre des `case` du PHP (`CpuBehaviour::cases()`).
-    pub const ALL: &'static [CpuBehaviour] = &[CpuBehaviour::Baseline, CpuBehaviour::Random];
+    pub const ALL: &'static [CpuBehaviour] = &[CpuBehaviour::Baseline, CpuBehaviour::Random, CpuBehaviour::Mcts];
 
     /// La chaîne du comportement — `$behaviour->value`.
     pub fn as_str(self) -> &'static str {
         match self {
             CpuBehaviour::Baseline => "baseline",
             CpuBehaviour::Random => "random",
+            CpuBehaviour::Mcts => "mcts",
         }
     }
 
@@ -52,6 +59,7 @@ impl CpuBehaviour {
         match self {
             CpuBehaviour::Baseline => "Baseline",
             CpuBehaviour::Random => "Random",
+            CpuBehaviour::Mcts => "MCTS",
         }
     }
 
@@ -66,19 +74,30 @@ impl CpuBehaviour {
                 "Tire au hasard une action légale à chaque demande, par la graine de la partie : il \
                  bloque, réagit, refuse un effet et prend un mulligan, sans préférence."
             }
+            CpuBehaviour::Mcts => {
+                "Cherche : à chaque demande, joue des parties imaginées jusqu'à leur fin, depuis ce que \
+                 son siège voit, et prend l'action la plus essayée. Il lui faut un budget de tirages."
+            }
         }
     }
 
-    /// Ce qui répond pour un siège de ce comportement, bâti une fois pour toute une partie.
-    pub fn respondent(self) -> Result<Respondent, PolicyError> {
+    /// Ce qui répond pour un siège de ce comportement, bâti une fois pour toute une partie. `search` : ce que `mcts` lit et lui
+    /// seul ; sans elle il est refusé, jamais un budget inventé.
+    pub fn respondent(self, search: Option<SearchSettings>) -> Result<Respondent, PolicyError> {
         match self {
             CpuBehaviour::Baseline => Ok(Respondent::Profile(self.profile()?)),
             CpuBehaviour::Random => Ok(Respondent::Random),
+            CpuBehaviour::Mcts => search.map(Respondent::Search).ok_or_else(|| {
+                error(
+                    "The behaviour `mcts` searches within a budget of playouts, and none is given (ADR 0913)."
+                        .to_owned(),
+                )
+            }),
         }
     }
 
     /// Le profil complet que ce comportement désigne : une politique par genre de demande — `CpuBehaviour::profile()`.
-    /// `random` n'en a pas : un seul tirage répond à toute demande.
+    /// `random` et `mcts` n'en ont pas : un seul tirage, ou une seule recherche, répond à toute demande.
     pub fn profile(self) -> Result<SeatProfile, PolicyError> {
         match self {
             CpuBehaviour::Baseline => SeatProfile::new(
@@ -102,16 +121,20 @@ impl CpuBehaviour {
                 "The behaviour `random` has no profile of policies: it draws from the state it is asked in."
                     .to_owned(),
             )),
+            CpuBehaviour::Mcts => Err(error(
+                "The behaviour `mcts` has no profile of policies: it searches from what its seat sees.".to_owned(),
+            )),
         }
     }
 }
 
 /// Ce qui répond pour un siège CPU — `CpuBehaviour::answer()`. Les politiques de `baseline` ne reçoivent que l'offre ;
-/// seul `random` reçoit l'état.
+/// `random` et `mcts` reçoivent l'état.
 #[derive(Debug)]
 pub enum Respondent {
     Profile(SeatProfile),
     Random,
+    Search(SearchSettings),
 }
 
 impl Respondent {
@@ -119,6 +142,7 @@ impl Respondent {
         match self {
             Respondent::Profile(profile) => profile.answer(offer),
             Respondent::Random => random_legal_action::answer(state, offer),
+            Respondent::Search(settings) => searched::answer(state, offer, *settings),
         }
     }
 }

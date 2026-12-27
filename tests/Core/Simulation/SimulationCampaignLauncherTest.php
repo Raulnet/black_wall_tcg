@@ -51,7 +51,7 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
         self::assertSame(['created', null, null, null], $created);
         self::assertSame(['running', null, '{"fils":12}', null], $during);
         self::assertSame([['finished', 4, '{"fils":12}', '{"parties":[1,3]}']], $this->rows());
-        self::assertSame([['part' => 1], 11, 90.0], $asked);
+        self::assertSame([['part' => 1], 11, ['fils' => 12], 90.0], $asked);
     }
 
     public function test_a_refused_configuration_writes_nothing(): void
@@ -116,6 +116,19 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
         $launcher->run($campaign, 1);
     }
 
+    /** Un réglage changé depuis ne change pas une campagne rejouée ; une qui n'a jamais été lancée prend ceux du moment. */
+    public function test_a_campaign_is_played_again_under_the_settings_it_copied(): void
+    {
+        $launcher = $this->launcher(null, $asked);
+        $campaign = $launcher->create($this->game('un-jeu'), [], 11);
+        $launcher->play($campaign, 1);
+        self::assertSame(['fils' => 12], $asked[2] ?? null);
+
+        $campaign->setSettings(['fils' => 3]);
+        $launcher->play($campaign, 1);
+        self::assertSame(['fils' => 3], $asked[2]);
+    }
+
     public function test_a_game_without_campaigns_is_told_so(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -136,12 +149,17 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
 
     /**
      * @param (\Closure(): mixed)|null $during ce qui se passe pendant la campagne
-     * @param array{array<string, mixed>, int, float}|null $asked ce que le plugin a reçu
+     * @param array{array<string, mixed>, int, array<string, mixed>, float}|null $asked ce que le plugin a reçu
      */
     private function launcher(?\Closure $during = null, ?array &$asked = null): SimulationCampaignLauncher
     {
-        $play = static function (array $configuration, int $seed, float $wait) use ($during, &$asked): PlayedCampaign {
-            $asked = [$configuration, $seed, $wait];
+        $play = static function (
+            array $configuration,
+            int $seed,
+            array $settings,
+            float $wait,
+        ) use ($during, &$asked): PlayedCampaign {
+            $asked = [$configuration, $seed, $settings, $wait];
             null === $during || $during();
 
             return new PlayedCampaign(4, ['parties' => [1, 3]]);

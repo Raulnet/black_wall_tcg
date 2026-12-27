@@ -21,17 +21,33 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "playouts"
+        "playouts",
+        "campaignPlayouts",
+        "exploration"
       ],
       "properties": {
         "playouts": {
-          "description": "Le budget d'une décision de la recherche, en parties tirées ; `null`, aucune valeur retenue.",
+          "description": "Le budget d'une décision du plateau, en parties tirées ; `null`, aucune valeur retenue : `mcts` y est refusé.",
           "type": [
             "integer",
             "null"
           ],
           "minimum": 1,
           "maximum": 4294967295
+        },
+        "campaignPlayouts": {
+          "description": "Le budget d'une décision d'une campagne, de même.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "exploration": {
+          "description": "La constante d'exploration d'UCB1, la même aux deux.",
+          "type": "number",
+          "minimum": 0
         }
       }
     }

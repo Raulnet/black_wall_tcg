@@ -146,7 +146,7 @@ fn an_unknown_behaviour_is_refused() {
     let error = CpuBehaviour::from_name("keep").unwrap_err();
     assert_eq!(
         error.message,
-        "Unknown CPU behaviour \"keep\": expected baseline, random."
+        "Unknown CPU behaviour \"keep\": expected baseline, random, mcts."
     );
 }
 

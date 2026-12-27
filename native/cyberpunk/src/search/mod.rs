@@ -1,6 +1,6 @@
 //! La recherche d'un siège (cyberpunk E15) : **ce qu'elle lit** ([`input`], 1.1), **les mondes qu'elle en tire** ([`world`],
 //! 2.1), et **comment elle décide** ([`mcts`], 2.2), par un arbre ([`tree`]) dont chaque action a une clef valable dans tous
-//! les mondes ([`key`]). Aucun comportement ne l'appelle encore (3.1). Le document est
+//! les mondes ([`key`]). Le comportement `mcts` l'appelle (3.1). Le document est
 //! `src/Plugin/CyberpunkTCG/document/engine/README.md#ce-que-la-recherche-lit`.
 //!
 //! <a id="la-frontiere"></a>

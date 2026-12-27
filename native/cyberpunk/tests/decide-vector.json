@@ -5080,7 +5080,7 @@
         ]
     },
     "refused": {
-        "unknownBehaviour": "Unknown CPU behaviour \"aggro\": expected baseline, random.",
+        "unknownBehaviour": "Unknown CPU behaviour \"aggro\": expected baseline, random, mcts.",
         "anotherSeat": {
             "asked": 0,
             "rule": "7.5.2",

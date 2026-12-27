@@ -12,6 +12,8 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
   "cyberpunk_tcg": {
     "maxThreads": 12,
     "search": {
+      "campaignPlayouts": null,
+      "exploration": 1.4142135623730951,
       "playouts": null
     }
   }
@@ -24,9 +26,17 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
 | Clef | Ce qu'elle règle | Défaut | Qui la lit |
 |---|---|---|---|
 | `maxThreads` | le plafond de fils, au moins 1 | `12` ([ADR 0904](../../../../../docs/adr/0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md), [la mesure](speed.md#plafond)) | le core, `native/core/src/config.rs` |
-| `search.playouts` | le budget d'une décision de la recherche, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `null` : aucune valeur retenue, faute de mesure | ce jeu, `native/cyberpunk/src/settings.rs` |
+| `search.playouts` | le budget d'une décision de [`mcts`](README.md#mcts) au plateau, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `null` : aucune valeur retenue, faute de mesure | ce jeu, `native/cyberpunk/src/settings.rs` |
+| `search.campaignPlayouts` | le même, pour une décision d'une campagne | `null` | ce jeu |
+| `search.exploration` | la constante d'exploration de la recherche, au plateau comme en campagne, un nombre d'au moins 0 | √2 | ce jeu |
 
-**`search.playouts` est lu et contrôlé, mais rien ne l'applique encore** : la recherche est d'E15.
+<a id="sans-budget"></a>
+**Sans budget, `mcts` est refusé, jamais joué avec un nombre inventé** ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : une partie n'est pas créée (`422`, règle
+`ADR 0913`) ; une campagne se crée, puis échoue quand elle se joue, parce qu'aucune route de campagne n'interroge le service
+([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune des trois clefs.
+
+**Le service lit ces trois clefs et ne les applique pas de lui-même** : PHP les reprend de `GET /health` et les envoie avec chaque question
+([`search`](http.md#search)). Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche).
 
 <a id="plafond"></a>
 ## Le plafond borne, il ne lance rien
@@ -70,8 +80,8 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
 côte et la commande à lancer :
 
 ```json
-{"written": {"maxThreads": 5, "search": {"playouts": null}},
- "applied": {"serviceThreads": 1, "maxThreads": 12, "search": {"playouts": null}},
+{"written": {"maxThreads": 5, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": 200}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": null}},
  "appliedError": null,
  "applyWith": "docker compose restart engine"}
 ```

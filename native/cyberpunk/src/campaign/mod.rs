@@ -40,7 +40,8 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::deck::GameDeck;
-use crate::policy::CpuBehaviour;
+use crate::policy::CpuSeats;
+use crate::search::SearchSettings;
 use crate::setup;
 use crate::state::GameState;
 use crate::whole_game::{self, Interrupted, MAX_TURNS, WholeGame};
@@ -65,6 +66,7 @@ pub struct Campaign {
     /// Dans l'ordre des lignes de la synthèse.
     variants: Vec<Variant>,
     games: usize,
+    seats: CpuSeats,
 }
 
 /// Une partie de la campagne, dite par son rang.
@@ -106,15 +108,22 @@ pub fn game_seed(campaign: i64, number: usize) -> i64 {
 }
 
 impl Campaign {
-    /// La campagne que ces listes jouent. `Err` dit pourquoi elles ne sont pas celles que la configuration demande.
+    /// La campagne que ces listes jouent. `Err` dit pourquoi elles ne sont pas celles que la configuration demande, ou pourquoi
+    /// `search` n'est pas ce que ses comportements demandent : `mcts` en a besoin, aucun autre ne la lit.
     pub fn new(
         configuration: Configuration,
         seed: i64,
         deck: Listed,
         mut opponents: Vec<Listed>,
+        search: Option<SearchSettings>,
     ) -> Result<Campaign, String> {
         opponents.sort_by(|one, other| one.name.cmp(&other.name));
         answers(&configuration, &deck, &opponents)?;
+        let Behaviours {
+            deck: studied,
+            opponent,
+        } = configuration.behaviours;
+        let seats = CpuSeats::new([studied, opponent], search).map_err(|error| error.message)?;
         let mut variants = configuration.variants.clone();
         variants.sort_unstable();
         let games = configuration
@@ -131,6 +140,7 @@ impl Campaign {
             opponents,
             variants,
             games,
+            seats,
         })
     }
 
@@ -173,7 +183,7 @@ impl Campaign {
         let played = whole_game::play(
             self.origin(&game),
             game.variant.imposed(),
-            self.behaviours(),
+            self.seats,
             keep_trace,
             &game.to_string(),
             MAX_TURNS,
@@ -204,13 +214,13 @@ impl Campaign {
     /// Une partie et ses comptes. Ses values ne se relèvent que demandées : elles coûtent un second observateur.
     fn count(&self, origin: &GameState, game: &CampaignGame<'_>) -> Result<Played, Interrupted> {
         let (variant, deck) = (game.variant, Player::Deck.seat());
-        let (imposed, behaviours, name) = (variant.imposed(), self.behaviours(), game.to_string());
+        let (imposed, seats, name) = (variant.imposed(), self.seats, game.to_string());
         let (count, values) = if self.configuration.asks(Part::Values) {
             let (_facts, _end, count, values) =
-                whole_game::play_valued(origin, imposed, behaviours, deck, &name, MAX_TURNS)?;
+                whole_game::play_valued(origin, imposed, seats, deck, &name, MAX_TURNS)?;
             (count, Some(values))
         } else {
-            let (_facts, _end, count) = whole_game::play_counted(origin, imposed, behaviours, deck, &name, MAX_TURNS)?;
+            let (_facts, _end, count) = whole_game::play_counted(origin, imposed, seats, deck, &name, MAX_TURNS)?;
             (count, None)
         };
 
@@ -222,12 +232,6 @@ impl Campaign {
         let opponent = opponent.expect("une partie de la campagne nomme une de ses listes");
 
         setup::origin(&self.deck.deck, &opponent.deck, Some(game.seed))
-    }
-
-    fn behaviours(&self) -> [CpuBehaviour; 2] {
-        let Behaviours { deck, opponent } = self.configuration.behaviours;
-
-        [deck, opponent]
     }
 }
 

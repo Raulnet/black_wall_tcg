@@ -212,9 +212,17 @@ fn arranged(value: &Value, parent: &str) -> Read<Ordered> {
             let place = |key: &str| order.iter().position(|known| *known == key).unwrap_or(order.len());
             let mut keys: Vec<&String> = entries.keys().collect();
             keys.sort_by_key(|key| place(key));
+            // Une note est rangée sous l'identifiant de son action.
+            let within = |key: &'_ String| {
+                if parent == "scores" {
+                    "score".to_owned()
+                } else {
+                    key.clone()
+                }
+            };
             let written = keys
                 .into_iter()
-                .map(|key| Ok((key.clone(), arranged(&entries[key], key)?)));
+                .map(|key| Ok((key.clone(), arranged(&entries[key], &within(key))?)));
             Ordered::Object(written.collect::<Read<Vec<(String, Ordered)>>>()?)
         }
     })
@@ -223,10 +231,11 @@ fn arranged(value: &Value, parent: &str) -> Read<Ordered> {
 /// Les clefs de chaque objet qu'une ligne stocke, `CyberpunkDecisionRow` en tête.
 fn written_order(parent: &str) -> &'static [&'static str] {
     match parent {
-        "detail" => &["fact", "effect", "asked", "conceded"],
+        "detail" => &["fact", "effect", "asked", "conceded", "scores"],
         "fact" => &fact::KEYS,
         "effect" => &request::EFFECT_ASK_KEYS,
         "action" => &request::LEGAL_ACTION_KEYS,
+        "score" => &["score", "decisive", "wins", "draws", "losses"],
         _ => &[],
     }
 }
