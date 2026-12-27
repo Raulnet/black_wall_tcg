@@ -10,7 +10,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * A session whose CPU seats play `mcts` — cyberpunk E15/3.1: no budget, no game; with one, what a line keeps of a search,
- * and what the rival reads of it. The budgets are this test's own: none is retained (4.1).
+ * and what the rival reads of it. The budgets are this test's own, never the defaults.
  */
 final class GameSessionCyberpunkSearchTest extends WebTestCase
 {

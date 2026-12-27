@@ -16,9 +16,9 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
     },
     "maxThreads": 12,
     "search": {
-      "campaignPlayouts": null,
+      "campaignPlayouts": 200,
       "exploration": 1.4142135623730951,
-      "playouts": null
+      "playouts": 1000
     }
   }
 }
@@ -30,8 +30,8 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
 | Clef | Ce qu'elle règle | Défaut | Qui la lit |
 |---|---|---|---|
 | `maxThreads` | le plafond de fils, au moins 1 | `12` ([ADR 0904](../../../../../docs/adr/0904-un-gig-interdit-de-vol-n-est-pas-offert-douze-fils-au-plafond-la-forme-d-une-main-par-types.md), [la mesure](speed.md#plafond)) | le core, `native/core/src/config.rs` |
-| `search.playouts` | le budget d'une décision de [`mcts`](README.md#mcts) au plateau, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `null` : aucune valeur retenue, faute de mesure | ce jeu, `native/cyberpunk/src/settings.rs` |
-| `search.campaignPlayouts` | le même, pour une décision d'une campagne | `null` | ce jeu |
+| `search.playouts` | le budget d'une décision de [`mcts`](README.md#mcts) au plateau, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `1000` ([ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md), [la mesure](search-budget.md)) ; `null` : aucun, `mcts` est refusé | ce jeu, `native/cyberpunk/src/settings.rs` |
+| `search.campaignPlayouts` | le même, pour une décision d'une campagne | `200` (le même ADR) ; `null` de même | ce jeu |
 | `search.exploration` | la constante d'exploration de la recherche, au plateau comme en campagne, un nombre d'au moins 0 | √2 | ce jeu |
 | `budgetMeasure.againstBaseline.playouts…` | combien de parties [la mesure du budget](search-budget.md) joue contre `baseline` à 50, 200, 1 000 et 5 000 tirages ; `0`, la série n'est pas jouée | 360, 360, 90, 36 ([ADR 0920](../../../../../docs/adr/0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md)) | `make cyberpunk-budget-play` |
 | `budgetMeasure.againstBudgetBelow.playouts…` | de même, à 200, 1 000 et 5 000 tirages, contre `mcts` au budget mesuré juste en dessous | 180, 90, 36 | `make cyberpunk-budget-play` |
@@ -43,7 +43,7 @@ vaut dès le lancement suivant, sans redémarrage. Un multiple de 18 joue chaque
 ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)).
 
 <a id="sans-budget"></a>
-**Sans budget, `mcts` est refusé, jamais joué avec un nombre inventé** ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : une partie n'est pas créée (`422`, règle
+**`null` écrit dans le fichier dit « aucun budget »** : une clef absente, elle, prend son défaut. `mcts` est alors refusé, jamais joué avec un nombre inventé ([ADR 0913](../../../../../docs/adr/0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md)) : une partie n'est pas créée (`422`, règle
 `ADR 0913`) ; une campagne se crée, puis échoue quand elle se joue, parce qu'aucune route de campagne n'interroge le service
 ([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune clef de `search`.
 
@@ -92,8 +92,8 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
 côte et la commande à lancer :
 
 ```json
-{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": 200}},
- "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": null, "exploration": 1.4142135623730951, "playouts": null}},
+{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 500}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 1000}},
  "appliedError": null,
  "applyWith": "docker compose restart engine"}
 ```

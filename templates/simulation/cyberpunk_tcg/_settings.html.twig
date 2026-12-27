@@ -10,7 +10,7 @@
         Playouts per decision on the board <span class="text-body-secondary">(optional)</span>
     </label>
     <input type="number" class="form-control" id="playouts" min="1" step="1" data-setting="search.playouts">
-    <p class="form-text">The budget of a CPU seat that plays <code>mcts</code>. Without one, such a game is refused.</p>
+    <p class="form-text">The budget of a CPU seat that plays <code>mcts</code>; 1000 by default. Left empty, such a game is refused.</p>
     <div data-refusals></div>
 </div>
 <div class="mb-3" data-path="$.search.campaignPlayouts">
@@ -19,7 +19,7 @@
     </label>
     <input type="number" class="form-control" id="campaign-playouts" min="1" step="1"
            data-setting="search.campaignPlayouts">
-    <p class="form-text">The same for a campaign, which copies it when it starts.</p>
+    <p class="form-text">The same for a campaign, which copies it when it starts; 200 by default.</p>
     <div data-refusals></div>
 </div>
 <div class="mb-3" data-path="$.search.exploration">

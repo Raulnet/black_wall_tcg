@@ -28,7 +28,7 @@
       ],
       "properties": {
         "playouts": {
-          "description": "Le budget d'une décision du plateau, en parties tirées ; `null`, aucune valeur retenue : `mcts` y est refusé.",
+          "description": "Le budget d'une décision du plateau, en parties tirées ; `null`, aucun : `mcts` y est refusé.",
           "type": [
             "integer",
             "null"

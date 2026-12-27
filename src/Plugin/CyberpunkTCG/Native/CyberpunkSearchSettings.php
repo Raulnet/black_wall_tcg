@@ -10,7 +10,7 @@ namespace App\Plugin\CyberpunkTCG\Native;
  * (`document/engine/native-config.md#clefs`).
  *
  * <a id="aucun-defaut"></a>
- * **No budget is a refusal, never a default** (ADR 0913): `null` says that none is retained on this machine, and its caller
+ * **No budget is a refusal, never a default** (ADR 0913): `null` is a machine that sets none, and its caller
  * refuses `mcts` with its own words.
  *
  * @phpstan-type Search array{playouts: int, exploration: float}

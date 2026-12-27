@@ -22,7 +22,8 @@ struct Settings {
 }
 
 /// Les défauts de la recherche du comportement `mcts`. Un budget est un nombre de parties tirées jusqu'au bout, jamais un temps
-/// (ADR 0897) ; `None` : aucune valeur n'est retenue, faute de mesure, et `mcts` est refusé là où il servirait (ADR 0913).
+/// (ADR 0897). Une clef absente prend le défaut, choisi sur la mesure (ADR 0921) ; `null` écrit est `None` : cette machine n'en
+/// donne aucun, et `mcts` est refusé là où il servirait (ADR 0913).
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct Search {
@@ -38,8 +39,8 @@ struct Search {
 impl Default for Search {
     fn default() -> Search {
         Search {
-            playouts: None,
-            campaign_playouts: None,
+            playouts: NonZeroU32::new(1_000),
+            campaign_playouts: NonZeroU32::new(200),
             exploration: EXPLORATION,
         }
     }
@@ -134,14 +135,20 @@ mod tests {
     }
 
     #[test]
-    fn le_budget_se_lit_et_son_absence_est_une_reponse() {
-        let unset = Ok(format!(
-            r#"{{{MEASURE},"search":{{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}"#
-        ));
+    fn un_budget_a_son_defaut_et_null_ecrit_n_en_donne_aucun() {
+        let budgets = |campaign: &str, board: &str| {
+            Ok(format!(
+                r#"{{{MEASURE},"search":{{"campaignPlayouts":{campaign},"exploration":1.4142135623730951,"playouts":{board}}}}}"#
+            ))
+        };
 
-        assert_eq!(read_text("{}"), unset);
-        assert_eq!(read_text(r#"{"search":{}}"#), unset);
-        assert_eq!(read_text(r#"{"search":{"playouts":null}}"#), unset);
+        assert_eq!(read_text("{}"), budgets("200", "1000"));
+        assert_eq!(read_text(r#"{"search":{}}"#), budgets("200", "1000"));
+        assert_eq!(read_text(r#"{"search":{"playouts":null}}"#), budgets("200", "null"));
+        assert_eq!(
+            read_text(r#"{"search":{"playouts":null,"campaignPlayouts":null}}"#),
+            budgets("null", "null")
+        );
         assert_eq!(
             read_text(r#"{"search":{"playouts":500,"campaignPlayouts":50,"exploration":0}}"#),
             Ok(format!(

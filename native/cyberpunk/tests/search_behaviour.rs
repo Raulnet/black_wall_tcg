@@ -1,6 +1,6 @@
 //! Le comportement `mcts` (cyberpunk E15/3.1) : les listes relues de l'état, une graine de recherche par décision, une partie
 //! rejouée à l'octet, et ce que les routes `decide`, `play`, `campaign` et `journal` en disent. Les budgets d'ici ne sont que
-//! ceux de ces tests : aucun n'est retenu (4.1).
+//! ceux de ces tests, jamais les défauts.
 
 #[allow(dead_code)] // la preuve de l'entrée (1.1) y est aussi, que `search_input.rs` joue
 #[path = "../src/bin/corpus/twin.rs"]

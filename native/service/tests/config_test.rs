@@ -23,9 +23,9 @@ const DEFAULTS: &str = r#"{
     },
     "maxThreads": 12,
     "search": {
-      "campaignPlayouts": null,
+      "campaignPlayouts": 200,
       "exploration": 1.4142135623730951,
-      "playouts": null
+      "playouts": 1000
     }
   }
 }

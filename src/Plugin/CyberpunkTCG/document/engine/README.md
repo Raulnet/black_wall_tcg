@@ -956,7 +956,7 @@ offerte : victoires, nulles, défaites. C'est un MCTS sans plan ([ADR 0912](../.
 
 | Paramètre | Ce qu'il est |
 |---|---|
-| `playouts` | le budget : combien de tirages, au moins un, jamais un temps ([mesuré à quatre valeurs](search-budget.md), aucune retenue) |
+| `playouts` | le budget : combien de tirages, au moins un, jamais un temps ([mesuré à quatre valeurs](search-budget.md)) ; celui de l'appelant, 1 000 au plateau et 200 en campagne [par défaut](native-config.md#clefs) |
 | `exploration` | la constante d'UCB1, un nombre fini d'au moins 0 ; √2 par défaut |
 | la graine | celle de la recherche ; aucune source de hasard de la partie n'est lue ni avancée |
 
