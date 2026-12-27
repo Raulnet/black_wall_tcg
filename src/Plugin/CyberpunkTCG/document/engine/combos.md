@@ -18,7 +18,9 @@ Une campagne la compte quand [sa configuration la demande](#demander) ([E15/3.3]
 [par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), sa définition `Combos`.
-- **L'exemple** : [`combos-example.json`](combos-example.json), deux parties qui se rejouent.
+- **L'exemple** : [`combos-example.json`](combos-example.json), deux parties qui se rejouent, et [`starts-example.json`](starts-example.json), [ce que leurs débuts sont devenus](#exemple-issues).
+
+**Le contrat a une part que rien ne compte encore** : [les issues d'un début](#issues) ([E17/1.1](../../../../../docs/tasks/cyberpunk/E17-playbook/1.1-le-contrat-des-issues-d-un-debut.md#livree)).
 
 <a id="suite"></a>
 ## Ce qu'est une combo
@@ -391,6 +393,163 @@ chacune de ses dérives. **C'est tout ce qui se compare** :
 - **un début peut valoir plus que sa dérive**, dans 25 à 48 % des cas : jouer la carte de plus a pris un tour où l'adversaire a gagné davantage ;
 - **la somme des dérives ne fait pas le début** : une partie peut finir là, une dérive être écartée, et une même partie en porter plusieurs.
 
+<a id="issues"></a>
+### Les issues d'un début
+
+**Ce qu'un début est devenu dans une partie** : quelle carte l'a suivi, ou pourquoi aucune, et ce que l'adversaire a joué avant. C'est là que se liront un DRIFT et un BREAK
+([ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md),
+[0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md),
+[0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)).
+**Ce contrat est écrit, le compte ne l'est pas** : il vient avec [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) et [2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
+
+**Ici, un début a une, deux ou trois cartes.** `A → B` et `A → N` ont `A` pour début commun. Rien d'autre ne change : une carte seule n'est toujours [pas une combo](#suite), et n'a pas de ligne
+dans `suites`. Une suite [hors du graphe](#hors-graphe) n'a pas d'issues : elle n'est qu'une candidate, et un play est fait de cartes liées.
+
+**Une partie donne à chaque début joué par un siège une issue, et une seule** :
+
+| Issue | Clef | Quand |
+|---|---|---|
+| **suivi**, vers telle dérive | `followed` | une carte liée à une des siennes a été jouée après lui, dans la fenêtre ; **la première** nomme la dérive |
+| **interrompu** | `interrupted` | la fenêtre s'est fermée sans elle, la partie continuant |
+| **fini avec la partie** | `gameOver` | la partie s'est terminée avant que la fenêtre se ferme |
+
+<a id="fermeture"></a>
+**La fenêtre se ferme à la fin du troisième tour propre du siège après celui de la première carte**, quelle que soit la longueur du début : parti au tour 2, il a jusqu'à la fin du tour 5. C'est
+[la fenêtre d'une combo](#ecart), vue d'avance : une carte jouée plus tard ne ferait pas une dérive. Le temps qui reste dépend donc du début : une carte du tour 2 a trois tours devant elle, `6th Street → Zetatech`,
+des tours 2 à 4, n'en a qu'un. Si ce troisième tour n'a pas lieu, ou si la partie se termine pendant lui, le début est fini avec la partie.
+
+<a id="fois-suivie"></a>
+**La fois lue est la première qui a une suite ; s'il n'y en a aucune, la première tout court.** Une partie peut jouer un début plusieurs fois ; ses fois se rangent par la place de sa première carte dans l'ordre de jeu,
+puis de la deuxième, puis de la troisième. *Interrompu* et *fini avec la partie* disent donc qu'**aucune dérive de ce début n'a été jouée dans cette partie**.
+
+Ce n'est pas [la fois retenue](#depart), celle qui creuse le plus, parce qu'elle contredirait `suites`. Au rang 1 de [l'exemple](#exemple), `River Ward → Mantis Blades` a été joué au tour 1, puis fini de nouveau
+par les *Mantis Blades* du tour 4 ; la fois retenue va jusqu'au tour 4, où plus rien ne suit. Le début se lirait *interrompu*, alors que sa dérive `River Ward → Mantis Blades → Zetatech` a une ligne pour cette même
+partie.
+
+<a id="value-issue"></a>
+**Un suivi porte la value de sa dérive**, [chiffrée](#chiffrer) du tour de la première carte à celui de la carte qui suit, pour la fois lue. Elle se compare d'une dérive à l'autre du même début. Elle ne dépasse jamais, dans une
+partie, celle de la ligne de la dérive dans `suites`, qui est prise à la meilleure fois. Les deux autres issues n'en portent pas : aucune dérive n'a été jouée.
+
+<a id="contre"></a>
+#### Le contre
+
+**Le contre est ce que l'adversaire a [joué, appelé ou activé](#action) après la dernière carte du début**, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie.
+
+- **Ses réactions pendant le tour du siège y entrent** (9.7 à 9.10) : une Legend appelée, une Unit qui active son {Blocker} (11.28.2), un Program ou un effet {Quick}. C'est la différence avec
+  [les tours qui comptent](#tour) d'une combo.
+- **Par son nom, une fois par partie** : *Alt Cunningham* appelée puis activée dans l'intervalle compte une partie.
+- **L'ordre de jeu fait foi** : ce qu'il joue en réponse à la dernière carte du début est dans le contre ; ce qu'il joue en réponse à la carte qui suit n'y est pas, mais dans celui du début d'une carte de plus.
+- **`none` compte les parties où il n'a rien joué** dans l'intervalle : c'est une réponse, pas un relevé absent.
+- **Il ne dit pas la cause.** Le même contre peut être là quand la ligne tient ; c'est en comparant `games` d'une carte d'une issue à l'autre qu'on verra si elle pèse.
+
+**Toutes ses cartes sont gardées**, pas seulement les plus jouées comme [les façons](#facons). Trois cartes ne diraient que ce qu'il joue à chaque partie, ses Legends d'abord ; et une carte absente d'une issue
+serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerait d'une campagne à l'autre. Leur nombre est borné par les noms de ses listes, jamais par les parties : 18 pour *hanako_control_bbg*, 22 pour *yyr_river*.
+[Ce que cela pèse](#taille-issues).
+
+<a id="ligne-issue"></a>
+#### Ce qu'une ligne porte
+
+`starts` est à côté de `suites` et de `others`, dans `graph` et pour chacun des deux sièges : **une ligne par début d'une combo écrite**, dans l'ordre de `cards`.
+
+```json
+{"cards": ["6th-street-recruits", "zetatech-faceplate"], "games": 2, "wins": 1,
+ "followed": [{"card": "zetatech-faceplate", "games": 1, "wins": 0, "value": {"total": 33, "inWins": 0}, "counter": {"none": 1, "cards": []}}],
+ "interrupted": {"games": 1, "wins": 1, "counter": {"none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 1},
+                                                                     {"card": "maman-brigitte-spirit-of-death", "games": 1}]}},
+ "gameOver": {"games": 0, "wins": 0, "counter": {"none": 0, "cards": []}}}
+```
+
+| Clef | Ce qu'elle compte |
+|---|---|
+| `cards` | le début, d'une à trois cartes : il nomme la ligne |
+| `games`, `wins` | les parties où ce siège l'a joué, et celles qu'il a gagnées ; pour deux ou trois cartes, ce sont ceux de sa ligne dans `suites` |
+| `followed[]` | une ligne par dérive, nommée par `card`, la carte qui suit, dans l'ordre de `card`, **que la dérive soit écrite dans `suites` ou non** |
+| `interrupted`, `gameOver` | toujours écrites, même à zéro |
+| `value` | la value de la dérive, `total` et `inWins` |
+| `counter` | le contre : `none`, et `cards`, dans l'ordre de `card`, chacune avec ses parties |
+
+- **Les issues s'additionnent aux parties** : `games` est la somme de ceux de `followed`, d'`interrupted` et de `gameOver` ; `wins` aussi.
+- **Tout est compté [avant la coupe](#memoire)** : une dérive que la limite écarte de `suites` reste dans `followed`. Une carte qui n'y est pas compte zéro.
+- **Une dérive a dans `suites` au moins autant de parties que dans `followed`** : elle peut avoir été jouée sans que sa dernière carte soit la première à suivre.
+- **[D'une campagne à l'autre](#additionner)**, dans les mêmes conditions, tout s'additionne pour un début écrit des deux côtés.
+
+<a id="drift-break"></a>
+#### Où se lisent un DRIFT et un BREAK
+
+**La synthèse compte des issues, elle ne nomme ni l'un ni l'autre** : il faut une ligne pour dire qu'on en est sorti, et elle n'en connaît pas. La dérivation de la bibliothèque la connaît, et c'est elle qui les nomme
+([E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md)) : un *suivi* hors de la ligne est un DRIFT, un *interrompu* un BREAK, un *fini avec la partie* ni l'un ni l'autre. **Un
+DRIFT n'est pas un échec** : il peut être subi ou choisi, et valoir plus que la ligne ; sa value et son contre se lisent à côté, sans dire lequel des deux il a été.
+
+Deux précautions, que l'exemple montre :
+
+- **Être suivi d'abord par une autre carte n'empêche pas de tenir la ligne.** `River Ward → Zetatech` est la combo de *River Ward* qui creuse le plus, et les deux parties l'ont jouée ; mais *Mantis Blades* ou *Meredith* a suivi
+  *River Ward* avant *Zetatech*. Lu sur la seule première carte, ce sont deux DRIFT ; lu sur toute la fenêtre, la ligne est tenue deux fois. **Les deux comptes sont dans la synthèse** : les parties où la ligne est tenue
+  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`. Sur les débuts du deck étudié dont la ligne continue, 13 parties : la carte de la ligne suit la première dans 8, et est jouée dans la fenêtre dans 12.
+  Chez l'adversaire, 7 et 16 sur 21.
+- **Un début qui est toute la ligne n'a ni DRIFT ni BREAK** : si `A → B` creuse plus que `A → B → C`, le play finit à `B`, et rien n'est interrompu après lui.
+
+<a id="exemple-issues"></a>
+#### L'exemple, à la main
+
+[`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 27 pour le deck étudié, dont 7 d'une carte, et 23 pour
+l'adversaire, dont 7. Ce que *hanako_control_bbg* joue, à chacun de ses tours, qui suit le tour de même numéro de *yyr_river* :
+
+| Tour | Rang 0 | Rang 1 |
+|---|---|---|
+| 1 | *Alt Cunningham* appelée, *Jacked-In Voodoo Boy*, *Alt* activée | *Alt* appelée, *Three Mouths*, *Trust No One* |
+| 2 | *Hanako Arasaka* appelée, *Chrome Reverie*, *Alt* activée | *Hanako* appelée, *Pepe Najarro* |
+| 3 | *Jackie Welles* appelé, *Jacked-In Voodoo Boy*, *Peace Offering*, *Alt* activée | *Jackie* appelé, *Pepe Najarro*, *Hanako* activée |
+| 4 | *Maman Brigitte*, *Alt* activée | *Maman Brigitte*, *Alt* et *Hanako* activées |
+| 5 | *Maman Brigitte*, *Alt* et *Hanako* activées | *Pyramid Song*, *Memory Relapse*, *Hanako* et *Alt* activées |
+
+| Début | Partie | Issue | Value | Contre |
+|---|---|---|---:|---|
+| `River Ward`, une seule carte | rang 0, tour 1 | suivi, *Meredith* au tour 4 | (25 − 0) − (10 − 0) = +15 | six cartes, celles de ses tours 1 à 3 |
+| | rang 1, tour 1 | suivi, *Mantis Blades* le même tour | (0 − 0) − (10 − 0) = −10 | aucune |
+| `6th Street → Zetatech` | rang 0, tours 2 à 4 | **interrompu** : fermée à la fin du tour 5, où *Johnny* et *Bombus* ne sont liés à aucune des deux | — | *Alt*, *Maman Brigitte* |
+| | rang 1, tours 2 à 4 | suivi, la seconde *Zetatech* | (40 − 0) − (17 − 10) = +33 | aucune |
+| `Zetatech`, une seule carte | rang 0, tour 4 | **fini avec la partie** : fermée à la fin du tour 7, elle s'arrête à l'ouverture du sixième | — | *Alt*, *Hanako*, *Maman Brigitte* |
+| | rang 1, tour 4 | suivi, la seconde *Zetatech* | (40 − 21) − (17 − 11) = +13 | aucune |
+
+*River Ward* est donc suivi vers deux dérives, DRIFT mutuels, 25 points d'écart entre elles. Les 36 issues du deck étudié : 31 suivis, 3 interrompus, 2 finis avec la partie ; les 33 de l'adversaire : 30, 2 et 1.
+
+**Ce que changeraient les autres lectures**, sur ces 69 issues :
+
+| Au lieu de | Lire | Changent |
+|---|---|---|
+| la fenêtre depuis la première carte | trois tours après la **dernière** carte du début | 5 : tous les interrompus deviennent finis avec la partie. Et une carte de plus y ferait une suite de plus de quatre tours, qui n'est pas une combo |
+| la première fois suivie | la fois retenue | 12 : 2 du deck étudié, dont `River Ward → Mantis Blades` ci-dessus, et 10 de l'adversaire, dont les Legends s'activent à chaque tour |
+| | la toute première fois | 1 : `Mantis Blades` au rang 1, du tour 1, interrompu ; la seconde, du tour 4, est suivie de *River Ward* |
+
+Aucune des deux parties n'a de réaction : ce cas du [contre](#contre) demandera son propre test.
+
+<a id="taille-issues"></a>
+#### Ce que cela pèse, estimé
+
+**Rien n'est mesuré : le compte n'existe pas.** L'estimation part de la campagne n° 12 de la base de développement, *yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100 : ses combos disent
+combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exemple](#exemple-issues) : 237 octets par début, 121 par dérive, 49 par carte d'un contre.
+
+| Par signature, par position | *yyr_river* | *hanako_control_bbg* |
+|---|---:|---:|
+| Débuts écrits | 109 à 112 | 122 à 124 |
+| — dont d'une seule carte | 17 ou 18 | 17 ou 18 |
+| Lignes de `followed`, au plus environ | 300 | 700 |
+| Sans aucun contre | 0,06 Mo | 0,11 Mo |
+| Trois cartes par contre | 0,14 Mo | 0,25 Mo |
+| **Toutes les cartes**, chaque contre plein | 0,5 Mo | 1,1 Mo |
+
+- **Les débuts d'une seule carte ajoutent environ 15 % des lignes et du poids** : 17 ou 18 lignes par siège, au plus une par nom de la liste, quel que soit le nombre de parties.
+- **Le contre fait presque tout le poids.** Garder toutes les cartes ajouterait au plus 1,6 Mo par signature et par position, plus que [le mégaoctet des combos](speed.md#taille-combos). C'est un plafond : il suppose que chaque issue a vu
+  toutes les cartes de l'adversaire, ce qu'une campagne courte n'approche pas. Dans l'exemple, un contre a moins de deux cartes en moyenne.
+- **À mesurer par la 2.1 et la 2.2.** Contre une ou deux signatures, le plafond tient. Contre sept, aux deux positions, il ferait plus que doubler une synthèse que PHP relit déjà [avec 184 Mo](speed.md#taille-combos) sur 512 : si la
+  mesure l'approche, le contre devra recevoir une limite, publiée comme celle des suites.
+
+<a id="demander-issues"></a>
+#### Les demander
+
+**`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander), sans laquelle elle n'a pas de sens : ses lignes sont les débuts des combos écrites. La configuration l'acceptera quand le moteur la comptera ; d'ici là elle la refuse.
+La synthèse sera alors au [format `1.4`](synthesis.md#versions), une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+
 <a id="facons"></a>
 ### Les façons dont une combo a été jouée
 
@@ -432,7 +591,7 @@ elles décrivent la même situation :
 Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first`, quand *yyr_river* est étudié, s'ajoute à la même combo comptée dans `deck` sous `second`, quand
 *hanako_control_bbg* est étudié contre la signature `yyr`. Ne comparer que des clefs, sans ces conditions, reste permis ; l'addition, elle, mélangerait des situations.
 
-- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap` et les quatre mesures.
+- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap` et les quatre mesures ; et tout ce que porte [une issue](#ligne-issue), contre compris.
 - **Ne s'additionnent pas** : `opponentLists`, une même liste pouvant être dans les deux ; `examples`, un rang n'ayant de sens que dans sa campagne ; `ways`, dont seules
   trois façons sont gardées.
 - **Une ligne absente n'est pas un zéro** quand `others` a écarté des suites de sa longueur : sa value totale est au plus celle de la 100ᵉ, et son nombre de parties est inconnu, peut-être
