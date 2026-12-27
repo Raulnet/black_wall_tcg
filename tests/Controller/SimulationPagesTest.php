@@ -90,7 +90,7 @@ final class SimulationPagesTest extends WebTestCase
         $groups = $form->filter('#campaign-deck optgroup');
         self::assertSame('Decks in the database', $groups->eq(0)->attr('label'));
         self::assertSame('YYR River — yyr', trim($groups->eq(0)->filter('[value="yyr_river"]')->text()));
-        self::assertCount(9, $groups->eq(0)->filter('option'));
+        self::assertCount(10, $groups->eq(0)->filter('option'));
         self::assertCount(0, $form->filter('#campaign-deck option[disabled]'), 'every list of the depot is readable');
         $lists = $form->filter('#campaign-deck option')->extract(['value']);
         self::assertSame($lists, $form->filter('[data-opponent]')->extract(['value']));
