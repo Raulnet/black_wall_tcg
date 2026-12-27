@@ -3,7 +3,7 @@
 **Date** : 2026-12-27
 **Statut** : acceptée
 **Décideur** : Raulnet — rédigé par Fable
-**Task** : [`docs/tasks/cyberpunk/E15-siege-mcts/4.1-le-budget-de-la-recherche-mesure.md`](../tasks/cyberpunk/E15-siege-mcts/4.1-le-budget-de-la-recherche-mesure.md)
+**Task** : [`docs/tasks/cyberpunk/E15-siege-mcts/4.1-le-budget-mesure.md`](../tasks/cyberpunk/E15-siege-mcts/4.1-le-budget-mesure.md)
 
 ## Contexte
 
