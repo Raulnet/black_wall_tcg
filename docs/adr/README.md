@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**846 ADR.**
+**849 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -815,7 +815,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0883](0883-le-plan-d-un-deck-a-une-racine-au-core-et-une-entite-enfant-par-plugin.md) | 2026-12-20 | acceptée | Le plan d'un deck a une racine au Core et une entité enfant par plugin |
 | [0884](0884-aucun-llm-dans-le-depot-un-llm-exterieur-peut-interpreter-les-resultats-publies.md) | 2026-12-20 | acceptée | Aucun LLM dans le dépôt ; un LLM extérieur peut interpréter les résultats publiés |
 | [0885](0885-le-kpi-brut-d-un-deck-et-le-kpi-d-un-deck-sur-x-parties-sont-deux-choses.md) | 2026-12-20 | acceptée | Le KPI brut d'un deck et le KPI d'un deck sur X parties sont deux choses |
-| [0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) | 2026-12-20 | acceptée | Un deck a plusieurs plans de jeu, selon l'archétype rencontré |
+| [0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) | 2026-12-20 | acceptée ; amendée par l'[ADR 0924](0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md) — la main de départ entre dans ce qui choisit un plan | Un deck a plusieurs plans de jeu, selon l'archétype rencontré |
 | [0887](0887-la-circularite-arrete-la-simulation-et-la-recherche-sans-plan-la-confirme.md) | 2026-12-20 | acceptée ; amendée par l'[ADR 0896](0896-le-mcts-peut-jouer-contre-un-humain-a-la-place-de-baseline.md) — le MCTS peut aussi jouer contre un humain, à la place de `baseline` | La circularité arrête la simulation, et la recherche sans plan la confirme |
 | [0888](0888-le-moteur-natif-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-23 | acceptée | Le moteur natif d'un jeu est un contrat optionnel du Core |
 | [0889](0889-le-moteur-natif-annonce-ses-durees-a-cote-de-sa-reponse.md) | 2026-12-23 | acceptée | Le moteur natif annonce ses durées à côté de sa réponse |
@@ -852,3 +852,6 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0920](0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md) | 2026-12-27 | acceptée | Le volume de la mesure du budget est un réglage de `native_config.json`, moyen par défaut |
 | [0921](0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md) | 2026-12-27 | acceptée | `mcts` cherche à 1 000 tirages au plateau et 200 en campagne, réunit les exemplaires en main, et une Legend face cachée n'a pas de classification |
 | [0922](0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md) | 2026-12-27 | acceptée | L'étude du siège MCTS a 32 parties par paire par défaut, réglables, et se livre sur trois parties |
+| [0923](0923-riftbound-est-un-prototype-cyberpunk-recoit-le-plan-de-jeu-et-le-playbook-que-la-recherche-decouvre.md) | 2026-12-27 | acceptée | Riftbound est un prototype : Cyberpunk reçoit le plan de jeu et le playbook, que la recherche découvre |
+| [0924](0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md) | 2026-12-27 | acceptée ; amende l'[ADR 0886](0886-un-deck-a-plusieurs-plans-de-jeu-selon-l-archetype-rencontre.md) — la main de départ entre dans ce qui choisit un plan | Un plan de jeu découvert par simulation vaut par sa découverte, et un deck en a un par archétype adverse et par main de départ |
+| [0925](0925-la-decouverte-produit-aussi-les-mains-de-depart-et-le-mulligan-se-decide-par-la-chance-d-une-main-meilleure.md) | 2026-12-27 | acceptée | La découverte produit aussi les mains de départ, et le mulligan se décide par la chance d'une main meilleure |

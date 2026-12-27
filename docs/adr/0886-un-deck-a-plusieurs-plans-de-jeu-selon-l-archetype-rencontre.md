@@ -1,7 +1,7 @@
 # ADR 0886 — Un deck a plusieurs plans de jeu, selon l'archétype rencontré
 
 **Date** : 2026-12-20
-**Statut** : acceptée
+**Statut** : acceptée ; amendée par l'[ADR 0924](0924-un-plan-de-jeu-decouvert-par-simulation-vaut-par-sa-decouverte-et-un-deck-en-a-un-par-archetype-adverse-et-par-main-de-depart.md) — la main de départ entre dans ce qui choisit un plan
 **Décideur** : Raulnet (conversation du 2026-12-20) — rédigé par Fable
 **Task** : aucune — touche le schéma du playbook, à cadrer avec l'étape des plans de la phase 3
 
