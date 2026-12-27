@@ -20,6 +20,9 @@ final class SynthesisComparison
     /** Beside the positions; `values` is not written when it is not asked. */
     private const array BY_OPPONENT = ['variants', 'values'];
 
+    /** Under `search`, a part per seat: only one of the two campaigns may have searched for it. */
+    private const string BY_SEAT = 'search.';
+
     /**
      * @param array<string, mixed> $one
      * @param array<string, mixed> $other
@@ -61,6 +64,10 @@ final class SynthesisComparison
         return [
             ...array_filter(self::BY_POSITION, static fn (string $part): bool => null !== $opponent['first'][$part]),
             ...array_filter(self::BY_OPPONENT, static fn (string $part): bool => isset($opponent[$part])),
+            ...array_map(
+                static fn (string $seat): string => self::BY_SEAT.$seat,
+                array_keys(array_filter($opponent['first']['search'] ?? [], \is_array(...))),
+            ),
         ];
     }
 
@@ -78,6 +85,11 @@ final class SynthesisComparison
                     unset($opponent[$position][$part]);
                 }
                 unset($opponent[$position]['openingHand']['hands']);
+                foreach (SynthesisSearch::SEATS as $seat) {
+                    if (!\in_array(self::BY_SEAT.$seat, $parts, true)) {
+                        unset($opponent[$position]['search'][$seat]);
+                    }
+                }
             }
             foreach (array_diff(self::BY_OPPONENT, $parts) as $part) {
                 unset($opponent[$part]);

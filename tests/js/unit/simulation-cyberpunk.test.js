@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    byGames, composed, describe, gamesPerDeal, handLabel, handRow, isImposed, leftOut, losses, MEASURES, namedShape,
+    byGames, byTurn, composed, describe, estimate, gamesPerDeal, handLabel, handRow, isImposed, leftOut, losses, MEASURES, namedShape,
     namedVariant, pair, rowNames, seatedLabel, shapeLabel, variantLabel,
 } from '../../../public/js/simulation-cyberpunk/read.js';
 
@@ -107,6 +107,25 @@ test('a path of the comparison gives back its rows, its pairs, and zero when abs
     assert.deepEqual(pair(counts, 'opponents[yyr].second.games'), [0, 0]);
 });
 
+test('an estimate is written with its decisions and its playouts, and none tried is not 0%', () => {
+    assert.equal(estimate({ decisions: 2, playouts: 41, won: 11, drawn: 0, estimates: 12500 }), '62.5% · 2 decisions · 41 playouts');
+    assert.equal(estimate({ decisions: 1, playouts: 1, won: 0, drawn: 0, estimates: 0 }), '0.0% · 1 decision · 1 playout');
+    assert.equal(estimate({ decisions: 0, playouts: 0, won: 0, drawn: 0, estimates: 0 }), '—');
+});
+
+test('the searched choices of a real synthesis are all there, turn by turn', () => {
+    const searched = JSON.parse(
+        readFileSync(new URL('../../../native/cyberpunk/tests/campaign-search-vector.json', import.meta.url), 'utf8'),
+    ).synthesis;
+    const { choices, requests } = searched.opponents[0].first.search.opponent;
+    const turns = byTurn(choices);
+
+    assert.deepEqual(turns.flatMap(([, rows]) => rows), choices);
+    assert.equal(new Set(turns.map(([turn]) => turn)).size, turns.length);
+    assert.equal(choices.reduce((sum, { chosen }) => sum + chosen.decisions, 0),
+        requests.reduce((sum, { decisions }) => sum + decisions, 0));
+});
+
 test('what is not compared is said with its reason, a part this screen does not know included', () => {
     const [measures, hands, values, unknown] = leftOut(['measures', 'openingHand.hands', 'values', 'combos']);
 
@@ -114,4 +133,5 @@ test('what is not compared is said with its reason, a part this screen does not 
     assert.match(hands, /^the exact hands: .*read them in each/);
     assert.match(values, /^the values of both seats: only one/);
     assert.match(unknown, /^combos: /);
+    assert.match(leftOut(['search.opponent'])[0], /^the searches of the opponent: only one/);
 });

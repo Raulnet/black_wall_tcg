@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Serialize, Serializer};
 
 use super::hand::OpeningHandCount;
+use super::search::SearchCount;
 
 /// Range chaque ligne de `rows` avec celle du même nom dans `into`, par `add` ; un nom nouveau part de zéro.
 pub(crate) fn add_rows<K: Ord, V: Default>(into: &mut BTreeMap<K, V>, rows: BTreeMap<K, V>, add: impl Fn(&mut V, V)) {
@@ -27,6 +28,9 @@ pub struct PositionCount {
     pub measures: Measures,
     /// `None`, écrit `null`, dans une partie dont la distribution (7.9.1) n'a pas été vue : elle n'est pas comptée.
     pub opening_hand: Option<OpeningHandCount>,
+    /// Écrit par la campagne, qui sait quel siège cherche.
+    #[serde(skip)]
+    pub search: SearchCount,
 }
 
 impl PositionCount {
@@ -39,6 +43,7 @@ impl PositionCount {
             actions: Vec::new(),
             measures: Measures::default(),
             opening_hand: Some(OpeningHandCount::default()),
+            search: SearchCount::default(),
         }
     }
 
@@ -60,6 +65,7 @@ impl PositionCount {
             (none @ None, others) => *none = others,
             (Some(_), None) => {}
         }
+        self.search.add(other.search);
     }
 }
 

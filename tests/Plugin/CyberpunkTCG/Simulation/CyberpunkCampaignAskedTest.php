@@ -104,9 +104,10 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $sent = [];
         $campaigns = CampaignProvider::on(new MockHttpClient(
             static function (string $method, string $url, array $options) use (&$sent): MockResponse {
-                $sent[] = json_decode($options['body'], true)['search'] ?? null;
+                $body = json_decode($options['body'], true);
+                $sent[] = $body['search'] ?? null;
 
-                return self::served(self::vector()['synthesis']);
+                return self::served(self::searched($body['configuration']['behaviours']));
             },
         ));
         $settings = ['search' => ['playouts' => 200, 'campaignPlayouts' => 50, 'exploration' => \M_SQRT2]];
@@ -136,7 +137,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
 
     public function test_the_settings_are_those_the_service_says_it_read(): void
     {
-        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.9"},"threads":2,'
+        $health = '{"contract":"1.3","games":{"cyberpunk_tcg":"1.10"},"threads":2,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":8,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}';
 
         self::assertSame(
@@ -155,7 +156,7 @@ final class CyberpunkCampaignAskedTest extends TestCase
         $this->expectExceptionMessage('ne dit pas ses réglages');
 
         CampaignProvider::on(new MockHttpClient(
-            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.9"}}'),
+            new MockResponse('{"contract":"1.3","games":{"cyberpunk_tcg":"1.10"}}'),
         ))->settings(1);
     }
 
@@ -165,11 +166,33 @@ final class CyberpunkCampaignAskedTest extends TestCase
         return [...self::vector()['configuration'], 'behaviours' => ['deck' => $deck, 'opponent' => $opponent]];
     }
 
+    /**
+     * The synthesis of the vector as a campaign of these behaviours answers it, its searches empty.
+     *
+     * @param array{deck: string, opponent: string} $behaviours
+     *
+     * @return array<string, mixed>
+     */
+    private static function searched(array $behaviours): array
+    {
+        $synthesis = self::vector()['synthesis'];
+        if (!\in_array('mcts', $behaviours, true)) {
+            return $synthesis;
+        }
+        $seat = ['requests' => [], 'choices' => [], 'optionalEffects' => []];
+        $search = array_map(static fn (string $behaviour): ?array => 'mcts' === $behaviour ? $seat : null, $behaviours);
+        foreach ($synthesis['opponents'] as &$opponent) {
+            $opponent['first']['search'] = $opponent['second']['search'] = $search;
+        }
+
+        return ['format' => '1.2'] + $synthesis;
+    }
+
     /** @param array<string, mixed> $synthesis */
     private static function served(array $synthesis): MockResponse
     {
         return new MockResponse(
-            '{"contract":"1.3","content":"1.9","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
+            '{"contract":"1.3","content":"1.10","result":' . json_encode($synthesis, \JSON_THROW_ON_ERROR) . '}',
         );
     }
 

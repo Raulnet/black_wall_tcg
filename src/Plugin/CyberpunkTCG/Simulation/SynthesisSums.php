@@ -62,6 +62,9 @@ final class SynthesisSums
         if (null !== $position['openingHand']) {
             yield from self::openingHand($position, $path.'.openingHand');
         }
+        if (isset($position['search'])) {
+            yield from SynthesisSearch::violations($position, $path.'.search');
+        }
     }
 
     /**

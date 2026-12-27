@@ -228,6 +228,11 @@ Ce sont des débits de départ, processeur froid : à douze fils, [le plafond](#
 position pour 1 000 graines. Elle grandit avec les graines et les signatures, pas avec les listes d'une même signature ni, sauf les
 mulligans, avec les variantes : 0,25 Mo par signature à 125 graines, 0,63 à 500, 1,1 à 1 000.
 
+<a id="taille-recherche"></a>
+**Un siège qui cherche ajoute [`search`](synthesis.md#recherche)** : 91 Ko pour 16 parties à 200 tirages, 138 Ko pour 32, 216 Ko pour 12 288 (à 3 tirages), par
+signature. Une ligne pèse environ 225 octets et il y en a une par tour, genre et carte choisis au moins une fois : quatre fois plus de parties en ajoutent un cinquième
+([la mesure](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.2-les-comptes-de-la-recherche.md#mesures)). Rien n'y est donc mis à part.
+
 **Au-delà d'une à deux minutes sur seize fils, compter une fois et demie le temps calculé.** Ces temps sont ceux de parties
 `baseline` : une politique qui réfléchit plus longtemps en prendra davantage, et rien n'y compte l'écriture des résultats.
 

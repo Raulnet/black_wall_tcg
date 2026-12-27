@@ -6,7 +6,8 @@
 import { el, folded, note, pagedTable, picker, table, title } from '../simulation/dom.js';
 import { average, number, share, signed } from '../simulation/read.js';
 import {
-    byGames, gamesPerDeal, handLabel, handRow, kindLabel, losses, MEASURES, POSITIONS, seatedLabel, shapeLabel,
+    byGames, byTurn, estimate, gamesPerDeal, handLabel, handRow, kindLabel, losses, MEASURES, POSITIONS, SEARCHERS, seatedLabel,
+    shapeLabel,
 } from './read.js';
 import { campaignValues } from './values.js';
 
@@ -90,7 +91,40 @@ function ofPosition(opponent, position, configuration, names) {
         ...(of.measures === null ? [] : ofMeasures(of, where)),
         ...(of.openingHand === null ? [] : ofHands(opponent, position, configuration, names, where)),
         ...(of.actions === null ? [] : ofActions(of, names, where)),
+        ...Object.entries(SEARCHERS).filter(([seat]) => (of.search?.[seat] ?? null) !== null).map(([seat, who]) => (
+            ofSearch(of.search[seat], names, `${who}, ${where}`, seat)
+        )),
     ];
+}
+
+/** Ce qu'un siège a cherché (`synthesis.md#recherche`) ; `where` est toujours la position du deck étudié. */
+function ofSearch({ requests, choices, optionalEffects }, names, where, seat) {
+    const card = (slug) => (slug === null ? '—' : names.cards[slug] ?? slug);
+    const sides = ({ chosen, rejected }) => [estimate(chosen), estimate(rejected)];
+
+    return el('div', { 'data-search': seat },
+        title(`The searches of ${where}`),
+        note('An estimate is the share of its playouts an action won when the decision was taken, a draw counting half, '
+            + 'averaged over the decisions. It is a reading of the search at this budget, not a win rate. “Best rejected” is '
+            + 'the other action tried most in the same decisions; — means no other action was tried.'),
+        table('Searches by request', ['Request', num('Decisions'), num('Playouts / decisions'), num('Unfinished / playouts')],
+            requests.map(({ request, decisions, playouts, unfinished }) => [
+                kindLabel(request), number(decisions), average(playouts, decisions), share(unfinished, playouts),
+            ])),
+        optionalEffects.length === 0 ? null : folded(`Optional effects, by card (${number(optionalEffects.length)})`, () => (
+            pagedTable('Optional effects by card', [
+                'Card', num('Applied / decisions'), num('Applied: its estimate'), num('Applied: estimate of the rejected'),
+                num('Declined: its estimate'), num('Declined: estimate of the rejected'),
+            ], optionalEffects, ({ card: slug, applied, declined }) => [
+                card(slug),
+                share(applied.chosen.decisions, applied.chosen.decisions + declined.chosen.decisions),
+                ...sides(applied), ...sides(declined),
+            ]))),
+        ...byTurn(choices).map(([turn, rows]) => folded(`Searched choices of turn ${turn} (${number(rows.length)})`, () => (
+            pagedTable(`Searched choices of turn ${turn}`, [
+                'Choice', 'Card', num('Estimate of the chosen'), num('Estimate of the best rejected'),
+            ], rows, (row) => [kindLabel(row.kind), card(row.card), ...sides(row)])))),
+    );
 }
 
 function ofMeasures({ measures, games, wins }, where) {

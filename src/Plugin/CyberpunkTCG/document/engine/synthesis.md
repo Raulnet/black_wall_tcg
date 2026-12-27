@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `1.1`
+# La synthèse d'une campagne de simulations — format `1.2`
 
 <a id="synthese"></a>
 
@@ -10,10 +10,16 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**Une seule version courante, `1.1`**, que la [configuration](campaign.md#synthese) demande [`values`](#values) ou non. `1.1` est `1.0` plus cette
-clef facultative, et reste compatible : tout ce qu'une synthèse `1.0` portait s'y lit aux mêmes clefs, au même sens
-([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). Le moteur n'écrit plus de `1.0` ; la garde
-relit celles qu'une base porte encore.
+**La version courante est `1.2`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.2` quand un siège cherche, `1.1`
+sinon, à l'octet ce qu'elle était avant. Chacune est la précédente plus une clef facultative, et reste compatible : ce qu'une synthèse plus
+ancienne portait s'y lit aux mêmes clefs, au même sens
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
+
+| Version | Ce qu'elle ajoute | Écrite |
+|---|---|---|
+| `1.2` | [`search`](#recherche), les comptes de la recherche | quand un siège cherche |
+| `1.1` | [`values`](#values), que la [configuration](campaign.md#synthese) les demande ou non | sinon |
+| `1.0` | — | plus jamais ; la garde relit celles qu'une base porte encore |
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json).
 - **La garde** : [`Simulation/CyberpunkCampaignSynthesis`](../../Simulation/CyberpunkCampaignSynthesis.php), qui tient la forme,
@@ -43,12 +49,12 @@ relit celles qu'une base porte encore.
 ## Quatre règles de lecture
 
 - **Tout se lit du deck étudié** : ses victoires, ses choix, ses mesures, sa main. L'adversaire est le contexte. **Sauf
-  [`values`](#values)**, qui relève les deux sièges et les nomme.
+  [`values`](#values) et [`search`](#recherche)**, qui comptent les deux sièges et les nomment.
 - **Des comptes, jamais un pourcentage** : chaque compte est écrit à côté de ce qui le divise, et aucun échantillon n'est
   écarté parce qu'il est petit.
 - **`wins` compte les victoires, et une égalité n'en est pas une** : les défaites sont `games − wins − draws`.
-- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, elle,
-  n'a alors pas de clef. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
+- **Une ligne absente compte zéro**, et une partie de la synthèse que la configuration ne demande pas vaut `null` — `values`, et
+  `search` quand aucun siège ne cherche, n'ont alors pas de clef. Aucun objet vide (`{}`) n'est écrit : la base le relirait comme une liste.
 
 <a id="forme"></a>
 ## Par signature, puis par position
@@ -68,6 +74,8 @@ Une position porte :
 | `games` | les parties jouées à cette position contre cette signature | `games` de la campagne |
 | `wins` | celles que le deck étudié a gagnées | `games` de la position |
 | `draws` | celles qui ont fini à égalité (règles 1.13.1, 1.17.1) | `games` de la position |
+
+Et, quand un siège cherche, [`search`](#recherche).
 
 **Une position additionne toutes les variantes de la campagne** : son taux de victoire mêle les mains gardées et les mains
 changées que la configuration impose. Le taux d'une variante seule est dans [`variants`](#variantes).
@@ -190,6 +198,66 @@ opponents[S].first.openingHand.shapes[units, gears, programs]     # .second pour
 étant la première dans [l'ordre des lignes](#comparer) ; huit variantes imposées en font vingt-huit. Deux variantes qui ne diffèrent que
 par `first` disent ce que vaut de commencer : c'est pourquoi `variants` est à côté des positions et non dedans.
 
+<a id="recherche"></a>
+## `search` — ce que les recherches ont estimé
+
+Écrite quand un siège au moins se comporte en [`mcts`](README.md#mcts), sans que la configuration la demande. Dans chaque position, un objet par siège, `null`
+pour celui qui ne cherche pas ; la position reste celle du **deck étudié**, l'adversaire ayant l'autre. Chaque siège se lit de son propre point de
+vue : un tirage gagné l'est par le siège qui cherche.
+
+```json
+"search": {
+  "deck": {
+    "requests": [{"request": "optional_effect", "decisions": 3, "playouts": 600, "unfinished": 0}, …],
+    "choices": [{"turn": 4, "kind": "attack", "card": "secondhand-bombus",
+                 "chosen": {"decisions": 2, "playouts": 260, "won": 143, "drawn": 0, "estimates": 11010},
+                 "rejected": {"decisions": 2, "playouts": 90, "won": 41, "drawn": 0, "estimates": 9100}}, …],
+    "optionalEffects": [{"card": "viktor-vektor-sit-down-and-relax",
+                         "applied": {"chosen": {…}, "rejected": {…}}, "declined": {"chosen": {…}, "rejected": {…}}}]
+  },
+  "opponent": null
+}
+```
+
+**Une décision cherchée** est une réponse que la recherche a choisie. Une réponse imposée par la variante, ou la seule offerte, n'est pas cherchée :
+elle est dans [`actions`](#actions) et pas ici.
+
+| Compte | Ce qu'il compte | Se divise par |
+|---|---|---|
+| `requests[].decisions` | les décisions cherchées pour ce genre de demande | — |
+| `requests[].playouts` | leurs tirages, toutes actions réunies | `decisions` : le budget |
+| `requests[].unfinished` | ceux que le moteur a arrêtés sans vainqueur, comptés en nulles | `playouts` |
+| `choices[]` | une ligne par tour, genre et carte de l'action **choisie**, le grain d'`actions` | — |
+| `optionalEffects[]` | par carte, tous tours réunis : l'effet appliqué (`applied`, une action `apply_effect`) ou refusé (`declined`, `decline_effect`) | — |
+| `.chosen` | l'action choisie | — |
+| `.rejected` | [la meilleure écartée](#ecartee) des mêmes décisions | — |
+
+<a id="estimation"></a>
+**Une estimation** est la part de tirages gagnés par une action au moment de décider, une nulle valant une demi-victoire. C'est une lecture de la
+recherche à ce budget, **jamais un taux de victoire** : `wins` et `games` le donnent.
+
+| Compte | Ce qu'il compte | Se divise par |
+|---|---|---|
+| `decisions` | les décisions où cette action a eu un tirage au moins | — |
+| `playouts` | ses tirages | — |
+| `won`, `drawn` | ceux gagnés, ceux à égalité ou arrêtés | `playouts` |
+| `estimates` | l'estimation de chaque décision en dix-millièmes, arrondie au plus proche, additionnées | `decisions` : **l'estimation moyenne** |
+
+La moyenne se lit sur `estimates`, pas sur `won` : la recherche donne plus de tirages à une action qui gagne, et `won ÷ playouts` laisserait
+quelques décisions faciles peser plus que toutes les autres. Aucune moyenne n'est stockée : tout s'additionne d'une partie et d'une campagne à l'autre.
+
+<a id="ecartee"></a>
+**La meilleure écartée est la plus essayée des autres**, la règle par laquelle l'action jouée a été choisie. Une action sans tirage n'en est jamais une :
+les exemplaires d'une même carte ne font qu'une action ([ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md)), et une décision
+qui n'offrait qu'eux n'a pas d'écartée. `rejected.decisions` est alors plus petit que `chosen.decisions` ; à zéro, il n'y a pas d'estimation.
+
+<a id="grain"></a>
+**Ce que ce grain ne dit pas** : la cible d'une attaque ou d'un effet, le porteur d'un Gear, l'option, le nombre ou le Gig choisi, et la ligne de la
+carte dont l'effet vient quand elle en a plusieurs. L'action écartée n'est pas nommée, et peut avoir le même genre et la même carte que la choisie : deux cibles
+d'une même attaque ; pour `choose_targets`, c'est la règle.
+
+**Sa taille est bornée** par les tours, les genres et les cartes des deux decks, pas par le nombre de parties : [la mesure](speed.md#taille-recherche).
+
 <a id="values"></a>
 ## `values` — les values des deux sièges, tour par tour
 
@@ -281,6 +349,9 @@ valant zéro ; [`SynthesisRows::counts()`](../../Simulation/SynthesisRows.php) l
 | `gaps` | `from`, puis `to` |
 | `values` | `variant`, comme `results` |
 | `ownTurnEnd`, `rivalTurnEnd` | `turn` |
+| `requests` | `request` |
+| `choices` | `turn`, puis `kind`, puis `card` |
+| `optionalEffects` | `card` |
 
 <a id="cote-a-cote"></a>
 **Côte à côte** ([`SynthesisComparison`](../../Simulation/SynthesisComparison.php), `GET …/simulation-campaigns/comparison?one=1&other=2`) : `counts`, chaque chemin de l'une ou
@@ -288,7 +359,7 @@ de l'autre et ses deux comptes, `"games": [3000, 200]`.
 
 - **Ni écart, ni pourcentage** : deux campagnes n'ont pas forcément autant de parties, et ce qui divise un compte est sous un autre chemin de la même
   réponse. Aucune des deux n'est la référence.
-- **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants`, `values` —, qu'un zéro ferait
+- **`notCompared` nomme ce qui n'y est pas** : une partie que l'une seule a comptée — `actions`, `measures`, `openingHand`, `variants`, `values`, `search.deck`, `search.opponent` —, qu'un zéro ferait
   mentir ; et toujours `openingHand.hands`, les mains exactes, neuf dixièmes d'une synthèse et presque toutes dans une seule. Elles se lisent dans chaque
   campagne.
 - Les configurations peuvent différer en tout : la réponse les porte, à qui lit de juger. Une campagne sans synthèse, ou d'un autre jeu, est refusée.
@@ -309,7 +380,10 @@ parties ont fini.
 - Dans `values`, les variantes font les parties de chaque position, et chaque variante a une partie par départ. Les fins de tour se suivent
   depuis le tour 1 de la partie, jamais avec plus de parties que la précédente. À une même fin de tour, les deux sièges ont autant de
   parties et les mêmes `gigsInPlay`, et leurs `gigs` les font. `sum` et `squares` sont ceux d'un entier par partie.
-- Le format est `1.1`, ou `1.0` si la configuration ne demande pas `values`.
+- Dans `search`, chaque siège qui cherche a ses comptes et l'autre `null`. `choices` a un choix par décision de `requests`, chaque décision le même budget ;
+  `optionalEffects` est la somme des choix `apply_effect` et `decline_effect` de la carte ; un siège n'a pas plus de choix cherchés que de choix dans `actions`,
+  pour le deck étudié. Les tirages gagnés et nuls ne dépassent pas les tirages, ni une estimation 100 %.
+- Le format est `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.
@@ -318,5 +392,5 @@ Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande 
 ## Ce que la synthèse ne porte pas
 
 Ni la configuration, ni la graine, ni les réglages de la machine : ils sont à côté d'elle, sur la ligne `simulation_campaigns`. Ni
-les combos, ni les comptes d'une recherche, que E15 ajoutera par une version du format.
+les combos, que E15 ajoutera par une version du format.
 Ce que les combos compteront est écrit : [leur contrat](combos.md).

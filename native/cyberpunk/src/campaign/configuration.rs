@@ -78,6 +78,13 @@ pub enum Part {
     Values,
 }
 
+impl Behaviours {
+    /// Si l'un des deux joueurs cherche : la synthèse porte alors les comptes de sa recherche.
+    pub fn searches(self) -> bool {
+        [self.deck, self.opponent].contains(&CpuBehaviour::Mcts)
+    }
+}
+
 impl Player {
     /// Le siège qu'il tient dans toute partie d'une campagne : le deck étudié est au siège 0.
     pub fn seat(self) -> i64 {

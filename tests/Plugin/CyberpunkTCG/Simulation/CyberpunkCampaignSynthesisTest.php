@@ -47,6 +47,7 @@ final class CyberpunkCampaignSynthesisTest extends KernelTestCase
         unset($variant['position']);
 
         self::assertSame(MeasureVocabulary::ACTIONS, $synthesis['Kind']['properties']['kind']['enum']);
+        self::assertSame(MeasureVocabulary::ACTIONS, $synthesis['SearchedChoice']['properties']['kind']['enum']);
         self::assertSame($configuration['$defs']['Signature'], $synthesis['Signature']);
         self::assertSame($configuration['$defs']['List'], $synthesis['List']);
         self::assertSame($configuration['$defs']['Variant']['properties'], $variant);

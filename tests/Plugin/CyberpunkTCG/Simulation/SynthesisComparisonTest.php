@@ -62,6 +62,29 @@ final class SynthesisComparisonTest extends TestCase
         }
     }
 
+    /** Cyberpunk E15/3.2 — a seat only one of the two campaigns searched for is named, the other one is compared. */
+    public function test_the_searches_of_a_seat_are_compared_when_both_campaigns_searched_for_it(): void
+    {
+        $file = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-search-vector.json';
+        $one = json_decode((string) file_get_contents($file), true, 512, \JSON_THROW_ON_ERROR)['synthesis'];
+        $other = $one;
+        foreach (['first', 'second'] as $position) {
+            $other['opponents'][0][$position]['search']['opponent'] = null;
+        }
+
+        ['counts' => $counts, 'notCompared' => $not] = SynthesisComparison::of($one, $other);
+
+        self::assertSame(['search.opponent'], $not);
+        self::assertSame([], preg_grep('/\.search\.opponent/', array_keys($counts)));
+        $row = 'opponents[rry].first.search.deck.requests[main_phase].decisions';
+        self::assertGreaterThan(0, $counts[$row][0]);
+        self::assertSame($counts[$row][0], $counts[$row][1]);
+
+        unset($other['opponents'][0]['first']['search'], $other['opponents'][0]['second']['search']);
+        $not = SynthesisComparison::of($one, $other)['notCompared'];
+        self::assertEqualsCanonicalizing(['search.deck', 'search.opponent'], $not);
+    }
+
     public function test_a_part_neither_counted_is_not_missing(): void
     {
         $none = self::example();

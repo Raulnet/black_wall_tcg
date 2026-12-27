@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900) et 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), que le moteur écrit toujours. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911) et 1.2 (E15/3.2), que le moteur écrit quand un siège cherche, `1.1` sinon. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,10 +13,11 @@
   ],
   "properties": {
     "format": {
-      "description": "`1.1`, le format courant : `1.0` et la clef facultative `values`. `1.0` se relit encore.",
+      "description": "`1.2`, le format courant : `1.1` et la clef `search`, écrite quand un siège cherche, et seulement alors. Une campagne sans recherche reste en `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore.",
       "enum": [
         "1.0",
-        "1.1"
+        "1.1",
+        "1.2"
       ]
     },
     "games": {
@@ -113,7 +114,7 @@
       }
     },
     "Position": {
-      "description": "Les parties où le deck étudié a joué premier, ou second.",
+      "description": "Les parties où le deck étudié a joué premier, ou second. `search` n'est écrite que si un siège cherche.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -155,6 +156,9 @@
         },
         "openingHand": {
           "$ref": "#/$defs/OpeningHand"
+        },
+        "search": {
+          "$ref": "#/$defs/Search"
         }
       }
     },
@@ -761,6 +765,251 @@
         },
         "squares": {
           "description": "La somme des carrés, chaque partie élevée au carré avant d'être additionnée.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Search": {
+      "description": "Née au format `1.2` : ce que les recherches de chaque siège ont estimé. `null` pour un siège qui ne cherche pas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deck",
+        "opponent"
+      ],
+      "properties": {
+        "deck": {
+          "$ref": "#/$defs/SeatSearch"
+        },
+        "opponent": {
+          "$ref": "#/$defs/SeatSearch"
+        }
+      }
+    },
+    "SeatSearch": {
+      "description": "Les décisions d'un siège que la recherche a prises ; une réponse imposée ou seule offerte n'en est pas une.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "requests",
+        "choices",
+        "optionalEffects"
+      ],
+      "properties": {
+        "requests": {
+          "description": "Une ligne par genre de demande cherché.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SearchedRequest"
+          }
+        },
+        "choices": {
+          "description": "Une ligne par tour, genre et carte de l'action choisie.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SearchedChoice"
+          }
+        },
+        "optionalEffects": {
+          "description": "Une ligne par carte dont un effet optionnel a été décidé, tous tours réunis.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptionalEffect"
+          }
+        }
+      }
+    },
+    "SearchedRequest": {
+      "description": "Un genre de demande.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "decisions",
+        "playouts",
+        "unfinished"
+      ],
+      "properties": {
+        "request": {
+          "description": "Un genre de demande du moteur (`request/action_kind.rs`, `request_str`).",
+          "enum": [
+            "first_or_second",
+            "mulligan",
+            "roll_in",
+            "main_phase",
+            "react",
+            "steal",
+            "optional_effect",
+            "choose_targets",
+            "choose_option",
+            "choose_number",
+            "order_effects",
+            "order_replacements"
+          ]
+        },
+        "decisions": {
+          "description": "Les décisions cherchées.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "playouts": {
+          "description": "Leurs tirages.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "unfinished": {
+          "description": "Ceux que le moteur a arrêtés sans vainqueur, comptés en nulles.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SearchedChoice": {
+      "description": "Une action choisie par la recherche.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turn",
+        "kind",
+        "card",
+        "chosen",
+        "rejected"
+      ],
+      "properties": {
+        "turn": {
+          "description": "Le tour de la partie, comme dans `actions`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "description": "Le genre de l'action choisie, comme dans `actions`.",
+          "enum": [
+            "go_first",
+            "go_second",
+            "keep_hand",
+            "use_mulligan",
+            "roll_gig",
+            "sell_for_turn",
+            "call_legend",
+            "play_unit",
+            "play_gear",
+            "play_program",
+            "play_legend",
+            "attack",
+            "pass_turn",
+            "activate",
+            "go_solo",
+            "react_call_legend",
+            "end_react_step",
+            "block",
+            "react_play_program",
+            "react_activate",
+            "steal_gig",
+            "apply_effect",
+            "decline_effect",
+            "choose_targets",
+            "choose_no_target",
+            "choose_option",
+            "choose_number",
+            "resolve_effect",
+            "apply_replacement"
+          ]
+        },
+        "card": {
+          "description": "Sa carte, comme dans `actions` ; `null` pour un genre qui n'en a pas.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Card"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chosen": {
+          "$ref": "#/$defs/Estimate"
+        },
+        "rejected": {
+          "$ref": "#/$defs/Estimate"
+        }
+      }
+    },
+    "OptionalEffect": {
+      "description": "L'effet optionnel d'une carte : appliqué, ou refusé.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "applied",
+        "declined"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "applied": {
+          "$ref": "#/$defs/Compared"
+        },
+        "declined": {
+          "$ref": "#/$defs/Compared"
+        }
+      }
+    },
+    "Compared": {
+      "description": "L'action choisie et la meilleure écartée, la plus essayée des autres, lues dans les mêmes décisions.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chosen",
+        "rejected"
+      ],
+      "properties": {
+        "chosen": {
+          "$ref": "#/$defs/Estimate"
+        },
+        "rejected": {
+          "$ref": "#/$defs/Estimate"
+        }
+      }
+    },
+    "Estimate": {
+      "description": "Ce que les tirages ont donné à une action : une lecture de la recherche à son budget, jamais un taux de victoire.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decisions",
+        "playouts",
+        "won",
+        "drawn",
+        "estimates"
+      ],
+      "properties": {
+        "decisions": {
+          "description": "Les décisions où cette action a eu un tirage au moins.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "playouts": {
+          "description": "Ses tirages.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "won": {
+          "description": "Ceux que le siège qui cherche a gagnés.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "drawn": {
+          "description": "Ceux qui ont fini à égalité, ou que le moteur a arrêtés.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimates": {
+          "description": "L'estimation de chaque décision en dix-millièmes, une nulle valant une demi-victoire, additionnées : la moyenne se divise par `decisions`.",
           "type": "integer",
           "minimum": 0
         }

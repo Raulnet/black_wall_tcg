@@ -30,7 +30,7 @@ mod synthesis;
 mod tests;
 
 pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
-pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis};
+pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis, WITHOUT_SEARCH};
 
 use std::fmt;
 use std::num::NonZeroUsize;

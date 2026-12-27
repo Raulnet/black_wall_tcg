@@ -32,6 +32,9 @@ mod form;
 mod hand;
 #[cfg(test)]
 mod hand_tests;
+mod search;
+#[cfg(test)]
+mod search_tests;
 #[cfg(test)]
 mod tests;
 mod values;
@@ -41,6 +44,7 @@ mod values_tests;
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
+pub use search::{Compared, Estimate, OptionalEffect, RequestSearch, SearchCount, SeatSearch};
 pub(crate) use values::Values;
 pub use values::{Reading, SeatValues, ValueCount, ValueTurn};
 
@@ -124,6 +128,8 @@ pub(crate) struct Counter {
     eddies_spent: i64,
     rival_power_defeated: i64,
     gigs_stolen: i64,
+    /// Ce que chaque siège a [cherché](search#les-deux-sieges).
+    search: SearchCount,
 }
 
 impl Counter {
@@ -138,6 +144,7 @@ impl Counter {
             eddies_spent: 0,
             rival_power_defeated: 0,
             gigs_stolen: 0,
+            search: SearchCount::default(),
         })
     }
 
@@ -171,6 +178,7 @@ impl Counter {
                 },
                 actions: self.turns,
                 opening_hand,
+                search: self.search,
             },
         })
     }
@@ -271,8 +279,17 @@ impl Watch for Counter {
     }
 
     fn choosing(&mut self, state: &GameState, offer: &Offer, answer: &PolicyAnswer) -> Result<(), Guard> {
+        let studied = offer.request().seat == self.deck;
+        if let Some(scores) = &answer.scores {
+            let seat = if studied {
+                &mut self.search.deck
+            } else {
+                &mut self.search.opponent
+            };
+            seat.take_in(state, offer, answer, scores)?;
+        }
         let action = answer.action_id.as_str();
-        if offer.request().seat != self.deck {
+        if !studied {
             return Ok(());
         }
         // Chaque genre avec chacune de ses cartes, une fois par choix quel que soit le nombre d'actions.

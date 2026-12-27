@@ -13,8 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Cyberpunk E14/3.1, E16/3.1 — a synthesis the Rust engine PLAYED holds the plugin's guard, with its values and without.
- * The two files are written, and held to the byte, by the engine's own test (`native/cyberpunk/src/campaign/tests.rs`):
- * no service is asked here. The third is a synthesis in format 1.0, as a database may still hold one.
+ * The first three files are written, and held to the byte, by the engine's own test (`native/cyberpunk/src/campaign/tests.rs`):
+ * no service is asked here. The last is a synthesis in format 1.0, as a database may still hold one.
  */
 final class CyberpunkCampaignPlayedTest extends TestCase
 {
@@ -24,6 +24,8 @@ final class CyberpunkCampaignPlayedTest extends TestCase
 
     private const string VALUED = 'campaign-values-vector.json';
 
+    private const string SEARCHED = 'campaign-search-vector.json';
+
     private const string BEFORE = 'campaign-format-1-0.json';
 
     /** @return iterable<string, array{string, string, int}> the file, its format, its games */
@@ -31,6 +33,7 @@ final class CyberpunkCampaignPlayedTest extends TestCase
     {
         yield 'without values' => [self::PLAYED, '1.1', 36];
         yield 'with its values' => [self::VALUED, '1.1', 36];
+        yield 'with its searches' => [self::SEARCHED, '1.2', 4];
         yield 'stored before the values' => [self::BEFORE, '1.0', 2];
     }
 
@@ -64,6 +67,90 @@ final class CyberpunkCampaignPlayedTest extends TestCase
         ++$synthesis['opponents'][0]['values'][0]['deck']['ownTurnEnd'][0]['eddies']['squares'];
 
         self::assertNotSame([], self::violations($synthesis, $configuration));
+    }
+
+    /** @return iterable<string, array{list<int|string>, mixed, string}> where, what is written, the path refused */
+    public static function brokenSearch(): iterable
+    {
+        $seat = ['opponents', 0, 'first', 'search', 'deck'];
+        $path = '$.opponents[rry].first.search.deck';
+        $schema = '$.opponents[0].first.search.deck';
+        yield 'a seat that searched and is not counted' => [$seat, null, $path];
+        yield 'an unknown seat' => [
+            ['opponents', 0, 'first', 'search', 'both'],
+            null,
+            '$.opponents[0].first.search.both',
+        ];
+        yield 'a mean' => [
+            [...$seat, 'choices', 0, 'chosen', 'estimates'],
+            0.5,
+            $schema . '.choices[0].chosen.estimates',
+        ];
+        yield 'a request that is none' => [
+            [...$seat, 'requests', 0, 'request'],
+            'react_play',
+            $schema . '.requests[0].request',
+        ];
+        yield 'another budget' => [[...$seat, 'requests', 0, 'playouts'], 1, $path . '.requests[main_phase]'];
+        yield 'a decision without its choice' => [[...$seat, 'requests', 0, 'decisions'], 1, $path . '.choices'];
+        yield 'a search the choices do not have' => [
+            ['opponents', 0, 'first', 'actions', 0, 'kinds'],
+            [],
+            $path . '.choices[0/go_first/null]',
+        ];
+        yield 'an effect no choice decided' => [
+            [...$seat, 'optionalEffects', 0, 'card'],
+            'a-card',
+            $path . '.optionalEffects[a-card].applied.chosen',
+        ];
+        yield 'the format without a search' => [['format'], '1.1', '$.format'];
+    }
+
+    /** @param list<int|string> $where */
+    #[DataProvider('brokenSearch')]
+    public function test_a_broken_count_of_a_search_is_refused_at_its_path(
+        array $where,
+        mixed $written,
+        string $path,
+    ): void {
+        ['configuration' => $configuration, 'synthesis' => $synthesis] = self::read(self::SEARCHED);
+        $at = &$synthesis;
+        foreach ($where as $key) {
+            $at = &$at[$key];
+        }
+        $at = $written;
+        unset($at);
+
+        self::assertContains($path, array_column(self::violations($synthesis, $configuration), 'path'));
+    }
+
+    /** The estimates of one choice, moved one by one: each limit is its own. */
+    public function test_an_estimate_stays_within_its_playouts(): void
+    {
+        ['configuration' => $configuration, 'synthesis' => $synthesis] = self::read(self::SEARCHED);
+        foreach (['won' => 1000, 'estimates' => 10_000_000, 'playouts' => 0] as $count => $written) {
+            $broken = $synthesis;
+            $broken['opponents'][0]['first']['search']['deck']['choices'][0]['chosen'][$count] = $written;
+            $paths = array_column(self::violations($broken, $configuration), 'path');
+            self::assertContains('$.opponents[rry].first.search.deck.choices[0/go_first/null].chosen', $paths, $count);
+        }
+    }
+
+    public function test_a_search_is_written_for_the_seats_that_search_and_no_other(): void
+    {
+        ['configuration' => $configuration, 'synthesis' => $synthesis] = self::read(self::SEARCHED);
+        $alone = [...$configuration, 'behaviours' => ['deck' => 'mcts', 'opponent' => 'baseline']];
+        $none = [...$configuration, 'behaviours' => ['deck' => 'random', 'opponent' => 'baseline']];
+        $first = '$.opponents[rry].first.search';
+
+        self::assertContains($first . '.opponent', array_column(self::violations($synthesis, $alone), 'path'));
+        $refused = array_column(self::violations($synthesis, $none), 'path');
+        self::assertContains($first, $refused);
+        self::assertContains('$.format', $refused);
+        foreach (['first', 'second'] as $position) {
+            $synthesis['opponents'][0][$position]['search']['opponent'] = null;
+        }
+        self::assertSame([], self::violations($synthesis, $alone));
     }
 
     /** Same games: the same counts under the same paths, and the values beside them. */

@@ -25,6 +25,8 @@ const PARTS = {
     openingHand: 'the opening hands',
     variants: 'the variants of one seed',
     values: 'the values of both seats',
+    'search.deck': 'the searches of the studied deck',
+    'search.opponent': 'the searches of the opponent',
     'openingHand.hands': 'the exact hands',
 };
 
@@ -143,6 +145,28 @@ export function handLabel(hand, names) {
 /** `roll_gig` → `roll gig` : l'identifiant du moteur, lisible. */
 export function kindLabel(kind) {
     return kind.replaceAll('_', ' ');
+}
+
+/** Les deux sièges de `search`, dans l'ordre de l'écran. */
+export const SEARCHERS = { deck: 'the studied deck', opponent: 'the opponent' };
+
+/**
+ * L'estimation moyenne d'une action, avec ses décisions et ses tirages (`synthesis.md#recherche`) ; `—` quand aucune
+ * décision ne l'a essayée, ce qui n'est pas 0 %.
+ */
+export function estimate({ decisions, playouts, estimates }) {
+    return decisions === 0 ? '—' : `${(estimates / decisions / 100).toFixed(1)}% · `
+        + `${counted(decisions, 'decision', 'decisions')} · ${counted(playouts, 'playout', 'playouts')}`;
+}
+
+/** Les choix cherchés, tour par tour : `[[0, […]], [1, […]]]`, dans l'ordre de la synthèse. */
+export function byTurn(choices) {
+    const turns = new Map();
+    for (const choice of choices) {
+        turns.set(choice.turn, [...(turns.get(choice.turn) ?? []), choice]);
+    }
+
+    return [...turns];
 }
 
 /* ---- La comparaison : des paires de comptes, chacune sous le chemin qui la nomme. ---- */

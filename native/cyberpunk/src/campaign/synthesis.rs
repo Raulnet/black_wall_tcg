@@ -1,4 +1,5 @@
-//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, format `1.1`.
+//! Les comptes d'une campagne, additionnés au fil des départs, puis écrits : `CampaignSynthesis.schema.json`, format `1.2`, ou
+//! `1.1` sans siège qui cherche.
 //! Chaque ligne est rangée sous son nom dans un `BTreeMap`, dont l'ordre est celui que `synthesis.md#comparer` demande.
 
 use std::collections::BTreeMap;
@@ -6,12 +7,18 @@ use std::collections::BTreeMap;
 use serde::{Serialize, Serializer};
 
 use super::Campaign;
-use super::configuration::{Configuration, Part, Variant};
-use crate::count::{GameCount, Measures, OpeningHandCount, PositionCount, TurnCount, ValueCount, add_rows};
+use super::configuration::{Behaviours, Configuration, Part, Variant};
+use crate::count::{
+    GameCount, Measures, OpeningHandCount, PositionCount, SearchCount, SeatSearch, TurnCount, ValueCount, add_rows,
+};
+use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format écrit, le même que la campagne demande `values` ou non (`synthesis.md#versions`).
-pub const FORMAT: &str = "1.1";
+/// Le format courant (`synthesis.md#versions`), écrit quand un siège cherche : sa part `search` est tout ce qu'il ajoute.
+pub const FORMAT: &str = "1.2";
+
+/// Le format d'une campagne où aucun siège ne cherche : la même synthèse, à l'octet, qu'avant le `1.2`.
+pub const WITHOUT_SEARCH: &str = "1.1";
 
 /// Si le deck étudié a joué premier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -225,7 +232,11 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: FORMAT,
+            format: if configuration.behaviours.searches() {
+                FORMAT
+            } else {
+                WITHOUT_SEARCH
+            },
             games: self.campaign.games,
             opponents: opponents.collect(),
         })
@@ -270,6 +281,25 @@ struct Positioned<'a> {
     actions: Option<&'a [TurnCount]>,
     measures: Option<&'a Measures>,
     opening_hand: Option<&'a OpeningHandCount>,
+    /// Née au format `1.2` : sans siège qui cherche, sa clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    search: Option<Searched<'a>>,
+}
+
+/// `search`, `null` à la place d'un siège qui ne cherche pas.
+#[derive(Serialize)]
+struct Searched<'a> {
+    deck: Option<&'a SeatSearch>,
+    opponent: Option<&'a SeatSearch>,
+}
+
+impl<'a> Searched<'a> {
+    fn of(count: &'a SearchCount, behaviours: Behaviours) -> Searched<'a> {
+        Searched {
+            deck: (behaviours.deck == CpuBehaviour::Mcts).then_some(&count.deck),
+            opponent: (behaviours.opponent == CpuBehaviour::Mcts).then_some(&count.opponent),
+        }
+    }
 }
 
 impl<'a> Positioned<'a> {
@@ -284,6 +314,10 @@ impl<'a> Positioned<'a> {
                 .opening_hand
                 .as_ref()
                 .filter(|_| configuration.asks(Part::OpeningHand)),
+            search: configuration
+                .behaviours
+                .searches()
+                .then(|| Searched::of(&count.search, configuration.behaviours)),
         }
     }
 }

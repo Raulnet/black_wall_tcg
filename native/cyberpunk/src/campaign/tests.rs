@@ -1,6 +1,6 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
-//! seule, ses values additionnées, et les deux synthèses suivies `tests/campaign-vector.json` et `campaign-values-vector.json`, que
-//! la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
+//! seule, ses values additionnées, et les trois synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json` et
+//! `campaign-search-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -492,10 +492,60 @@ fn les_values_suivies_sont_celles_que_le_moteur_releve() {
     tracked("campaign-values-vector.json", what, &json!(["variants", "values"]));
 }
 
+/// Quatre parties où les deux sièges cherchent, à un budget de test (cyberpunk E15/3.2).
+fn searching(behaviours: [&str; 2], playouts: u32) -> Map<String, Value> {
+    let mut body = Value::Object(request(1, &four(), &json!(["actions"]), 4));
+    body["configuration"]["behaviours"] = json!({"deck": behaviours[0], "opponent": behaviours[1]});
+    body["configuration"]["opponents"]["lists"] = json!(["ola_rry"]);
+    body["opponents"].as_array_mut().unwrap().truncate(1);
+    body["search"] = json!({"playouts": playouts, "exploration": 1.5});
+    let Value::Object(body) = body else { unreachable!() };
+
+    body
+}
+
+#[test]
+fn les_comptes_de_la_recherche_suivis_sont_ceux_que_le_moteur_compte() {
+    let what = "Quatre parties de mcts contre mcts à 6 tirages et les comptes de leurs recherches (cyberpunk E15/3.2) ; \
+                CAMPAIGN_WRITE=1 la réécrit.";
+
+    held("campaign-search-vector.json", what, &searching(["mcts", "mcts"], 6));
+}
+
+/// Le format et la part `search` ne viennent qu'avec un siège qui cherche ; l'autre siège y vaut `null`, jamais zéro.
+#[test]
+fn la_part_de_la_recherche_suit_les_sieges_qui_cherchent() {
+    let written = |behaviours| -> Value {
+        let campaign = read(&searching(behaviours, 2)).unwrap();
+        let alone = campaign.play(threads(1)).unwrap().write();
+        assert_eq!(alone, campaign.play(threads(4)).unwrap().write());
+        serde_json::from_str(&alone).unwrap()
+    };
+    for (behaviours, null) in [(["mcts", "baseline"], "opponent"), (["random", "mcts"], "deck")] {
+        let synthesis = written(behaviours);
+        assert_eq!(synthesis["format"], FORMAT);
+        for position in ["first", "second"] {
+            let search = synthesis["opponents"][0][position]["search"].as_object().unwrap();
+            assert_eq!(search.len(), 2);
+            for (seat, counts) in search {
+                assert_eq!(counts.is_null(), seat == null, "{behaviours:?} {position} {seat}");
+            }
+        }
+    }
+
+    let campaign = read(&request(1, &four(), &all(), 1)).unwrap();
+    let synthesis = campaign.play(threads(1)).unwrap().write();
+    assert!(synthesis.starts_with(&format!(r#"{{"format":"{WITHOUT_SEARCH}""#)));
+    assert!(!synthesis.contains("search"));
+}
+
 fn tracked(file: &str, what: &str, parts: &Value) {
+    held(file, what, &request(3, &four(), parts, 4));
+}
+
+fn held(file: &str, what: &str, body: &Map<String, Value>) {
     let path = format!("{}/tests/{file}", env!("CARGO_MANIFEST_DIR"));
-    let body = request(3, &four(), parts, 4);
-    let campaign = read(&body).unwrap();
+    let campaign = read(body).unwrap();
     let synthesis = campaign.play(threads(2)).unwrap().write();
     let written = format!(
         "{{\"header\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{synthesis}}}\n",

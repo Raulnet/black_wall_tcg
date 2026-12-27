@@ -78,7 +78,7 @@ tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lu
 
 - **Les listes se lisent dans leurs fichiers**, jamais dans les decks de la base, et leur texte n'est pas stocké. Une campagne se rejoue donc
   tant que ses listes, les cartes et le moteur n'ont pas changé ; après, `--replay` dit une autre synthèse, sans pouvoir dire laquelle des trois causes.
-  Une synthèse stockée au format `1.0` est dans ce cas : le moteur écrit aujourd'hui [`1.1`](synthesis.md#versions), donc d'autres octets, même à
+  Une synthèse stockée au format `1.0` est dans ce cas : le moteur écrit aujourd'hui [`1.1` ou `1.2`](synthesis.md#versions), donc d'autres octets, même à
   comptes égaux.
 - **À un fil, le service ne répond à aucun plateau ni à aucune session avant la fin de la campagne.** C'est le défaut, et la campagne y a tous
   ses fils. `ENGINE_THREADS=2` laisse les sessions répondre, et la moitié du plafond à la campagne : `ENGINE_THREADS` ne la rend jamais plus
@@ -178,6 +178,9 @@ campagne rejouée.
 
 **Sans budget, elle se crée, puis échoue en se jouant**, refusée à `$.behaviours.deck` ou `$.behaviours.opponent` : la créer n'interroge pas le service. La commande le dit
 tout de suite ; lancée par l'API, la cause est [là où sont les autres](#api).
+
+**Sa synthèse porte en plus [les comptes de la recherche](synthesis.md#recherche)**, sans que `synthesis` les demande : ce que les tirages ont donné à l'action choisie et à la
+meilleure écartée, pour chaque siège qui cherche.
 
 `make cyberpunk-campaign-game` rejoue une partie de `mcts` comme une autre : la requête de sa campagne porte `search`.
 

@@ -1019,7 +1019,7 @@ même, un choix qu'il fait sur ses cartes cachées ouvre un nœud à lui, que la
 
 **Le nombre de fils ne change pas un octet** : un fil prend un départ entier, toutes ses variantes à la suite, et des entiers rangés par nom
 s'additionnent dans n'importe quel ordre. Le partage du travail est au core (`threads::fold`). Une petite campagne jouée est suivie,
-`native/cyberpunk/tests/campaign-vector.json`, et ses values dans `campaign-values-vector.json` : le moteur les tient à l'octet, et la garde du
+`native/cyberpunk/tests/campaign-vector.json`, ses values dans `campaign-values-vector.json` et une campagne de `mcts` contre `mcts` dans `campaign-search-vector.json` : le moteur les tient à l'octet, et la garde du
 plugin les relit (`CyberpunkCampaignPlayedTest`).
 
 **Les values ne se relèvent que demandées** : la campagne joue alors `play_valued()`, et `play_counted()` sinon.
@@ -1037,6 +1037,7 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
 | `count/mod.rs` | `Watch`, ce qui regarde une partie se jouer ; `Counter`, qui la compte ; `Unwatched`, qui ne fait rien |
 | `count/form.rs` | `PositionCount` : une position de la synthèse où la partie vaut 1, ses lignes rangées sous leur nom |
 | `count/hand.rs` | `OpeningHandCount` : la main de départ à ses trois grains, chaque ligne avec ses trois sorts |
+| `count/search.rs` | `SearchCount` : ce que les tirages de chaque siège qui cherche ont donné à l'action choisie et à [la meilleure écartée](synthesis.md#recherche) |
 | `count/values.rs` | `Values`, qui relève [les values des deux sièges](#les-values-d-une-partie) ; `ValueCount`, une partie de `values` où la partie vaut 1 |
 | `whole_game.rs` | `play_counted()` : une partie sans empreinte, avec ses comptes et [ce qui lui est imposé](#ce-qui-est-impose) ; `play_valued()` : la même, avec ses values en plus |
 
@@ -1047,6 +1048,8 @@ Ce que [la synthèse d'une campagne](synthesis.md) compte d'UNE partie, tenu pen
   branche ([le coût nul](../../../../../native/cyberpunk/src/count/mod.rs)). Compter coûte environ 6 % du débit ([la mesure](speed.md#compter)).
 - **Une réponse imposée n'est pas un choix** : la boucle signale un choix (`choosing`) et une réponse jouée (`answered`) par deux appels, et
   une réponse [imposée](#ce-qui-est-impose) ne fait que le second.
+- **La recherche se compte des deux sièges**, sur les notes que sa réponse porte : une réponse sans note n'a pas été cherchée, et une partie sans
+  `mcts` ne paie que cette lecture.
 - **La main de départ se lit dans l'état que laissent deux pas**, `shuffle_and_draw` (7.9.1) et `mulligan_redraw` (7.9.3.3) : gardée quand le
   second n'a pas lieu pour ce siège, que le mulligan soit choisi ou imposé.
 
