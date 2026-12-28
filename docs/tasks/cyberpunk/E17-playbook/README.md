@@ -14,13 +14,13 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Critère de sortie
 
-> un play et un playbook ont chacun un schéma versionné ; une campagne relève, pour un début, s'il a tenu sa ligne, dérivé ou été interrompu, et ce que l'adversaire a joué avant ; le nombre de combos gardées est un réglage ; une campagne ne garde que ses combos les plus fortes, par siège et par position, aucune sans value, et leurs résultats s'indexent par combo ; une campagne écrit toujours la ligne des plays qu'on lui nomme ; la bibliothèque et les playbooks se dérivent des campagnes stockées par une commande, s'écrivent dans des fichiers suivis avec leur empreinte, et ont leur garde ; un play écarté le reste d'une dérivation à l'autre ; le livre se lit par l'API, un play à travers les decks qui ont ses cartes ; le premier livre des dix listes est publié depuis les campagnes d'E17.
+> un play et un playbook ont chacun un schéma versionné ; une campagne relève, pour un début, s'il a tenu sa ligne, dérivé ou été interrompu, et ce que l'adversaire a joué avant ; le nombre de combos gardées est un réglage ; une campagne ne garde que ses combos les plus fortes, par siège et par position, aucune sans value, et leurs résultats s'indexent par combo ; la commande qui lance une campagne affiche la mémoire qu'elle a prise ; une campagne écrit toujours la ligne des plays qu'on lui nomme ; la bibliothèque et les playbooks se dérivent des campagnes stockées par une commande, s'écrivent dans des fichiers suivis avec leur empreinte, et ont leur garde ; un play écarté le reste d'une dérivation à l'autre ; le livre se lit par l'API, un play à travers les decks qui ont ses cartes ; le premier livre des dix listes est publié depuis les campagnes d'E17.
 
 *Recopié mot pour mot de la feuille de route du chantier.*
 
 ## Tasks
 
-Seize tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([ADR 0933](../../../adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)).
+Dix-sept tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([ADR 0933](../../../adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)), la 2.7 le même jour ([ADR 0934](../../../adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -33,6 +33,7 @@ Seize tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([
 | [2.4](2.4-les-plays-nommes-a-une-campagne.md) | Les plays nommés à une campagne | V2 |
 | [2.5](2.5-la-coupe-des-combos-reprise.md) | La coupe des combos reprise | V2 |
 | [2.6](2.6-les-resultats-indexes-par-combo.md) | Les résultats indexés par combo | V2 |
+| [2.7](2.7-la-memoire-d-une-campagne-affichee.md) | La mémoire d'une campagne, affichée | V2 |
 | [3.1](3.1-la-bibliotheque-des-plays-derivee.md) | La bibliothèque des plays, dérivée | V3 |
 | [3.2](3.2-le-playbook-d-un-deck-derive.md) | Le playbook d'un deck, dérivé | V3 |
 | [3.3](3.3-un-play-ecarte.md) | Un play écarté | V3 |
@@ -41,7 +42,7 @@ Seize tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([
 | [4.3](4.3-les-campagnes-d-e17.md) | Les campagnes d'E17 | V4 |
 | [5.1](5.1-le-premier-livre-publie.md) | Le premier livre publié | V5 |
 
-**Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.5 ; 2.6 ; 2.1 ; 2.2 ; 2.4 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
+**Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.5 ; 2.6 ; 2.7 ; 2.1 ; 2.2 ; 2.4 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
 
 **Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même, courtes pour le moment (ADR 0930) ; la relecture du premier livre (5.1).
 
@@ -49,7 +50,7 @@ Seize tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([
 
 - **V0** questions ouvertes et décisions — rien de cadré : les décisions sont dans les ADR 0927 et 0928
 - **V1** contrats — 1.1, 1.2, 1.3
-- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
+- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — 4.1, 4.2, 4.3
 - **V5** consommateurs — 5.1
@@ -61,6 +62,8 @@ Seize tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([
 **Décidé par Raulnet le 2026-12-27** ([ADR 0927](../../../adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md)) : un play qui change en route est un DRIFT, la dérive du contrat des combos ; sans chemin valide, c'est un BREAK.
 
 **Décidé par Raulnet le 2026-12-28** ([ADR 0929](../../../adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)) : deux plays de même première carte sont des DRIFT mutuels, donc un début peut être une seule carte ; un DRIFT peut être choisi, quand le contexte ouvre une meilleure value.
+
+**Décidé par Raulnet le 2026-12-28** ([ADR 0934](../../../adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)) : la commande qui lance une campagne affiche la mémoire qu'elle a prise, et rien n'en est stocké.
 
 **Restent ouverts** : le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
 
