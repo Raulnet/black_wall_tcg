@@ -1,10 +1,9 @@
-# Le playbook de Cyberpunk TCG — le contrat d'un play
+# Le playbook de Cyberpunk TCG — le contrat d'un play et celui d'un playbook
 
 <a id="play"></a>
 
 Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait découvrir** : *River Ward*, puis *Zetatech*. Il appartient à ses cartes : tout deck qui les a peut le jouer. Ce document dit ce qu'on en
-écrit, avec [un exemple](#exemple). Ce qu'il vaut n'y est pas : son [poids](#poids) dépend du deck et de l'adversaire, et va dans le playbook de chaque liste, dont le contrat vient avec
-[E17/1.3](../../../../../docs/tasks/cyberpunk/E17-playbook/1.3-le-contrat-d-un-playbook.md).
+écrit, avec [un exemple](#exemple). Ce qu'il vaut n'est pas sur lui : son [poids](#poids) dépend du deck et de l'adversaire, et va dans [le playbook de chaque liste](#playbook).
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
@@ -12,8 +11,8 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 [E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
 
 - **Les schémas**, en version `1.0` : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
-  les porte tous.
-- **L'exemple** : [`plays-example.json`](plays-example.json).
+  les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
+- **Les exemples** : [`plays-example.json`](plays-example.json), et [deux playbooks](#exemple-playbook) qui en sortent.
 
 <a id="porte"></a>
 ## Ce qu'un play porte
@@ -86,7 +85,7 @@ Un BREAK n'a pas de clef : c'est une partie où plus rien n'a suivi le début. I
 | `discarded`, écarté | Raulnet l'a écarté, `reason` dit pourquoi ; il reste dans la bibliothèque et sort des playbooks | le fichier des plays écartés ([E17/3.3](../../../../../docs/tasks/cyberpunk/E17-playbook/3.3-un-play-ecarte.md)) |
 
 - **La liste est fermée** : un autre état est refusé, comme un écart sans motif ou un play découvert qui en porte un.
-- **L'état vaut pour tous les decks.** Un écart limité à une liste n'est pas ici : c'est une affaire de son playbook.
+- **L'état vaut pour tous les decks.** Un écart limité à une liste n'est pas ici : il est [dans son playbook](#ecart-local).
 - **Écarter un play n'écarte que lui** : ses suites restent, et ses voisins gardent sa carte dans leurs dérives. L'adversaire ou le hasard peut toujours y mener.
 
 <a id="provenance"></a>
@@ -112,7 +111,7 @@ Un play cite une campagne par son `id`. **Sa graine, ses comportements et son bu
 <a id="poids"></a>
 ## Ce qu'il ne porte pas : un poids
 
-Un play peut être fort contre un adversaire et faible contre un autre : aucun nombre de parties, de victoires ou de value n'est donc sur lui, et le schéma en refuse. Vont dans le playbook d'une liste, par signature adverse et par
+Un play peut être fort contre un adversaire et faible contre un autre : aucun nombre de parties, de victoires ou de value n'est donc sur lui, et le schéma en refuse. Vont dans [le playbook d'une liste](#playbook), par signature adverse et par
 position : la ligne, les parties, les victoires, la value, et les issues, tenue, DRIFT ou BREAK, avec leur contre.
 
 <a id="bibliotheque"></a>
@@ -174,6 +173,100 @@ combos écrites dans cette forme.
 - **Les dérives sont un peu sous-comptées** : 3,7 par play, lues des seules suites écrites, puisque cette campagne n'a pas d'issues.
 - **Un seul fichier reste recommandé** : un par play en ferait des milliers, et un arbre s'y lirait en plusieurs ouvertures. Si la dérivation mesure plus d'une dizaine de Mo, l'unité à couper est l'arbre : un fichier par première carte.
 
+<a id="playbook"></a>
+## Le playbook d'une liste
+
+**Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `1.0`. **Aucun n'existe encore** : la dérivation est [E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md).
+
+| Clef | Ce qu'elle porte |
+|---|---|
+| `format` | `1.0` |
+| `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
+| `deck` | la liste, sa propre signature et ses trois Legends |
+| `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
+| `points` | [l'échelle](../engine/combos.md#chiffrer) de toutes ses values |
+| `matchups` | les signatures adverses qu'une campagne a jouées ; sous `first` et `second`, la position de cette liste, les campagnes, avec leurs parties et leurs victoires |
+| `plays` | [les plays](#pese) auxquels la liste a [accès](../engine/combos.md#acces), et leur poids |
+| `starts` | [les débuts](#debut) de ces plays, d'une à trois cartes : leur ligne et leurs issues |
+| `discarded` | [les plays écartés](#ecart-local) pour cette liste seule, avec leur motif |
+
+- **Des plays, il ne recopie que les cartes**, et des campagnes que l'`id`. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
+- **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
+- **Ce qui s'y ajoutera**, les plans de jeu et la main de départ (E18), sera une clef de plus, dans une version mineure.
+
+<a id="reponses"></a>
+### Trois réponses, jamais mêlées
+
+« Que vaut ce play, pour cette liste, dans ce matchup ? »
+
+| Réponse | Sa forme |
+|---|---|
+| **la liste n'y a pas accès** | il n'est pas dans `plays` |
+| **aucune campagne n'a écrit sa ligne** | `{"answer": "unwritten"}`, sans aucun nombre : le schéma en refuse un |
+| **il a été pesé, tant de parties** | `{"answer": "weighed", "campaigns": […], "games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}}` |
+
+- **`unwritten` n'est pas un poids nul** : le play a pu être joué, puis [écarté par la limite](../engine/combos.md#additionner) de la synthèse. Son poids est inconnu.
+- **`"games": 0` est un vrai zéro** : une campagne à qui [on l'a nommé](../../../../../docs/tasks/cyberpunk/E17-playbook/2.4-les-plays-nommes-a-une-campagne.md) ne l'a jamais vu jouer.
+- **Chaque play a une ligne par signature de `matchups`, aux deux positions.** Une position que personne n'a jouée a `"campaigns": []`, et tout y est `unwritten`. Une signature absente se lit de même, pour tous les plays.
+- **« Pas dans `plays` » se lit après deux questions** : le play est-il écarté, dans la bibliothèque ou dans `discarded` ? est-il bien dans la bibliothèque ? Sinon, il manque une carte à la liste. Écrire ici chaque play inaccessible
+  recopierait la bibliothèque dans chaque playbook.
+
+<a id="pese"></a>
+### Ce que pèse un play
+
+`games`, `wins` et `value` sont ceux de [la ligne d'une combo](../engine/combos.md#ligne) ; `value.total / games` est sa value moyenne.
+
+**`campaigns` nomme celles qui ont écrit sa ligne, et ses nombres n'additionnent qu'elles.** Un play peut avoir été gardé par une campagne du matchup et pas par une autre. Pour dire dans combien de parties il se joue, on divise donc
+par les parties de ces campagnes-là, lues dans `matchups`.
+
+<a id="debut"></a>
+### Un début, sa ligne et ses issues
+
+**La ligne et les issues sont sur le début, pas sur le play** : c'est à un embranchement qu'on suit la ligne ou qu'on en sort, et le premier de tous est une seule carte, qui n'est pas un play.
+
+- **`line`** est, parmi les plays de ce playbook qui commencent par lui, ou qui sont lui, celui dont **la value totale est la plus grande** dans ce matchup. À égalité, le plus court, puis l'ordre des cartes. Un play jamais joué
+  n'y prétend pas ; si aucun ne l'a été, `line` et `outcomes` valent `null`.
+- **Elle se suit d'embranchement en embranchement** : si celle d'`A` est `A → B → C`, celle d'`A → B` aussi.
+- **`outcomes` vaut `null` quand le début est déjà toute sa ligne** : le play est fini, il n'y a [ni DRIFT ni BREAK](../engine/combos.md#drift-break).
+
+| `outcomes` | Ce qui s'est passé | `value` |
+|---|---|---|
+| `held`, la ligne est tenue | sa carte suivante est jouée dans [la fenêtre](../engine/combos.md#fermeture), même après une autre carte liée | celle du début et de cette carte |
+| `drifts`, un DRIFT par carte | cette carte a suivi la première, et celle de la ligne n'a pas été jouée dans la fenêtre | celle de cette dérive |
+| `break`, le BREAK | la fenêtre s'est fermée sans aucune carte liée | — |
+| `gameOver` | la partie s'est terminée avant | — |
+
+- **Leurs parties font celles du début**, leurs victoires aussi.
+- **Un DRIFT s'écrit même quand il vaut plus que la ligne**, en moyenne : la ligne est la plus forte au total. Rien ne dit s'il a été subi ou choisi. Sa carte peut mener à une suite qui [n'est pas au livre](#derives).
+- **Les deux values ne sont pas prises à la même fois** : celle de la ligne à [la meilleure](../engine/combos.md#depart), celle d'un DRIFT à [la première suivie](../engine/combos.md#fois-suivie). L'écart penche un peu vers la ligne.
+
+<a id="contre-playbook"></a>
+**Chaque [contre](../engine/combos.md#contre) porte ses propres `games`, et c'est par elles qu'il se divise.** Le relevé s'arrête à la première carte qui suit, sans savoir ce qui vient après :
+
+- **`held`** : seulement les parties où la carte de la ligne a suivi la première, donc parfois moins que l'issue, et parfois zéro ;
+- **un DRIFT** : toutes celles où sa carte a suivi la première, celles où la ligne a été tenue ensuite comprises, donc parfois plus que l'issue ;
+- **`break`, `gameOver`** : celles de l'issue.
+
+<a id="manque"></a>
+**Ce qu'il manque pour l'écrire.** La synthèse compte la première carte qui suit, et combien de parties tiennent la ligne ; elle ne croise pas les deux. Combien de parties sont un DRIFT se sait donc au total, **pas dérive par dérive**, dès qu'une
+ligne est tenue après une autre carte. Il faut que [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) compte, dans chaque ligne de `followed`, les parties où une autre carte liée est venue ensuite dans la
+fenêtre : par carte, `games`, `wins` et `value`. Un DRIFT est alors sa ligne de `followed`, moins ce qu'elle a pour la carte de la ligne. **Estimé** sur [la même campagne que les issues](../engine/combos.md#taille-issues) : 0,05 à 0,3 Mo de plus par
+siège, signature et position. Croiser aussi le contre en coûterait dix fois plus : c'est pourquoi il garde ses propres `games`.
+
+<a id="ecart-local"></a>
+### Un écart limité à une liste
+
+`discarded` porte les plays que Raulnet a écartés **pour cette liste** ; [l'écart qui vaut pour tous les decks](#cycle) reste dans la bibliothèque. Dans les deux cas, le play sort de `plays` et ne peut plus être une ligne. **Ses suites y restent, et la ligne
+peut passer par lui** ; son début aussi, et sa carte peut y figurer dans un DRIFT, puisque l'adversaire ou le hasard peut toujours y mener.
+
+<a id="taille-playbook"></a>
+### Sa taille, estimée
+
+**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis [les mêmes comptes que la bibliothèque](#taille) et le poids des lignes de l'exemple : environ 1,5 Mo si les plays sont les mêmes contre toutes les
+signatures et sans aucun contre ; de 13 à 17 Mo au plus, si aucun ne revient et si chaque contre est plein. **Le contre fait les trois quarts de ce plafond**, qu'une campagne courte n'approche pas. N'y sont pas les plays que d'autres
+listes ont découverts et auxquels celle-ci a accès. E17/3.2 le mesurera.
+
 <a id="riftbound"></a>
 ## Pour qui connaît le Play de Riftbound
 
@@ -206,3 +299,32 @@ La logique est reprise, jamais le code : aucune classe, aucun schéma, aucun fic
 
 **Le motif de l'écart y est inventé** : personne n'a écarté `River Ward → Mantis Blades → Mantis Blades`. Tout le reste se relit dans `combos-example.json` et [`starts-example.json`](../engine/starts-example.json), ce que
 `PlaysExampleTest` fait.
+
+<a id="exemple-playbook"></a>
+### Deux playbooks
+
+Les deux mêmes parties, lues de chaque côté, avec cette bibliothèque : [`playbook-example-river.json`](playbook-example-river.json) pour *yyr_river*, premier joueur contre `bbg`, et
+[`playbook-example-hanako.json`](playbook-example-hanako.json) pour *hanako_control_bbg*, second contre `yyr`. `PlaybookExampleTest` les recalcule.
+
+| Ce qui s'y lit | Où |
+|---|---|
+| **pas d'accès** | aucun play de *River Ward* n'est chez *hanako_control_bbg* |
+| **aucune ligne écrite** | tous les plays, à la position que personne n'a jouée |
+| **pesé** | `River Ward → Zetatech` : 2 parties, 1 victoire, value 38 |
+| **une ligne tenue après une autre carte** | *River Ward* : *Mantis Blades* ou *Meredith* suit d'abord, *Zetatech* vient dans la fenêtre. Tenue 2 fois, aucun DRIFT, et un contre relevé sur 0 partie |
+| **un DRIFT vers une carte qui n'est pas au livre** | *Jackie Welles* : ligne `Jackie → Memory Relapse`, +20, tenue 1 fois ; DRIFT vers *Jacked-In Voodoo Boy*, −7. `Jackie → Pyramid Song` vaut 20 aussi, l'ordre des cartes départage |
+| **un début qui est toute sa ligne** | `River Ward → Zetatech`, 38 : `outcomes` vaut `null` |
+| **un écart limité à la liste** | `River Ward → Mantis Blades → Zetatech → Zetatech`, au motif inventé |
+
+<a id="exemple-break"></a>
+**Un BREAK n'y est pas**, aucun des deux arbres n'en ayant. Les mêmes parties en portent un ailleurs, chez *hanako_control_bbg* : `Hanako → Alt → Hanako`, dont la ligne est de rejouer *Alt Cunningham*, value 20. Ce début s'écrirait :
+
+```json
+{"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1,
+ "line": ["hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect",
+          "hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect"],
+ "outcomes": {"held": {"games": 1, "wins": 1, "value": {"total": 20, "inWins": 20}, "counter": {"games": 0, "none": 0, "cards": []}},
+              "drifts": [],
+              "break": {"games": 1, "wins": 0, "counter": {"games": 1, "none": 1, "cards": []}},
+              "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}
+```
