@@ -34,6 +34,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * - **`--replay=ID`** plays a stored campaign again, its configuration and its seed, and says whether its synthesis is
  *   the same to the byte (`1` when it is not, a stored format the engine no longer writes being said as such); it writes
  *   nothing;
+ * - **what it took** is printed at its end, `-v` or not, and never stored ({@see CampaignCost});
  * - **`-v`** asks the engine where it is and shows it ({@see CampaignProgressBar}), a campaign or a replay alike.
  *
  * Exit codes: `0`; `1` when the campaign is refused, fails, or replays to another synthesis; `2` for options that do
@@ -139,23 +140,17 @@ final class CyberpunkLaunchCampaignCommand extends Command
             'The game Cyberpunk TCG is not in the database: run `cyberpunk:game:create` first.',
         );
         $scenario = $input->getOption('scenario');
-        $bar = new CampaignProgressBar($io);
         $io->writeln(sprintf('Graine %d', $seed));
         if (true === $input->getOption('dry-run')) {
             $campaign = new SimulationCampaign($game, $configuration, $seed, $scenario);
-            $played = $bar->during(
-                fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
-            );
-            self::summarize($io, $played);
+            self::played($io, fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress));
             $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
 
             return Command::SUCCESS;
         }
         $campaign = $this->launcher->create($game, $configuration, $seed, $scenario);
         $io->writeln(sprintf('Campagne %d créée', (int) $campaign->getId()));
-        self::summarize($io, $bar->during(
-            fn (?CampaignProgress $progress) => $this->launcher->run($campaign, $timeout, $progress),
-        ));
+        self::played($io, fn (?CampaignProgress $progress) => $this->launcher->run($campaign, $timeout, $progress));
         $io->writeln('Réglages : ' . json_encode($campaign->getSettings(), \JSON_THROW_ON_ERROR));
         $io->success(sprintf('Campagne %d finie et stockée.', (int) $campaign->getId()));
 
@@ -180,10 +175,10 @@ final class CyberpunkLaunchCampaignCommand extends Command
             $campaign->getStatus()->value,
         ));
         $io->writeln(sprintf('Campagne %d, graine %d', $id, $campaign->getSeed()));
-        $played = (new CampaignProgressBar($io))->during(
+        $played = self::played(
+            $io,
             fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
         );
-        self::summarize($io, $played);
         if ($played->gives($stored)) {
             $io->success(sprintf('La campagne %d se rejoue à l\'octet ; rien n\'est écrit.', $id));
 
@@ -233,6 +228,24 @@ final class CyberpunkLaunchCampaignCommand extends Command
         }
 
         return $configuration;
+    }
+
+    /**
+     * The campaign played, its results printed, then what it took.
+     *
+     * @param \Closure(?CampaignProgress): PlayedCampaign $play
+     */
+    private static function played(SymfonyStyle $io, \Closure $play): PlayedCampaign
+    {
+        $start = hrtime(true);
+        $played = (new CampaignProgressBar($io))->during($play);
+        $seconds = (hrtime(true) - $start) / 1e9;
+        self::summarize($io, $played);
+        foreach (CampaignCost::lines($played->engineMemory, memory_get_peak_usage(true), $seconds) as $line) {
+            $io->writeln($line);
+        }
+
+        return $played;
     }
 
     /** The games and the results of the studied deck, by opponent signature and by position: counts, never a rate. */

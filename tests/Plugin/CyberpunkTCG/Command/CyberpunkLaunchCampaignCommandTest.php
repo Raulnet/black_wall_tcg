@@ -126,7 +126,8 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         $stored = $this->manager->getConnection()->fetchOne(
             'SELECT synthesis FROM simulation_campaigns ORDER BY id DESC LIMIT 1',
         );
-        self::assertSame(NativeEngineClient::envelope() . ',"result":' . $stored . '}', $reply->body);
+        self::assertStringEndsWith(',"result":' . $stored . '}', $reply->body);
+        self::assertStringNotContainsString('peakMemory', (string) $stored);
     }
 
     public function test_a_replay_that_differs_says_so_and_changes_nothing(): void
@@ -236,6 +237,28 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
             self::assertMatchesRegularExpression("~ {$total}/{$total} parties \\[▓+] 100% ~u", $display);
             self::assertDoesNotMatchRegularExpression('/[\x00-\x09\x0b-\x1f]/', $display);
         }
+    }
+
+    /** Cyberpunk E17/2.7 — with or without `-v`, stored, dry or replayed, and never in what is stored. */
+    public function test_what_a_campaign_took_is_printed_and_never_stored(): void
+    {
+        $cost = '/^Mémoire au plus haut : moteur \d+,\d Mio, PHP \d+,\d Mio\nDurée : (< 1|\d+) s$/mu';
+        self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '11']));
+        self::assertMatchesRegularExpression($cost, $this->tester->getDisplay(true));
+        $campaign = $this->campaigns()[0];
+        self::assertStringNotContainsString('emory', (string) json_encode([
+            $campaign->getSynthesis(),
+            $campaign->getSettings(),
+        ]));
+
+        self::assertSame(Command::SUCCESS, $this->replay($campaign));
+        self::assertMatchesRegularExpression($cost, $this->tester->getDisplay(true));
+        $verbose = ['verbosity' => OutputInterface::VERBOSITY_VERBOSE];
+        self::assertSame(Command::SUCCESS, $this->tester->execute(
+            ['configuration' => $this->file, '--dry-run' => true],
+            $verbose,
+        ));
+        self::assertMatchesRegularExpression($cost, $this->tester->getDisplay(true));
     }
 
     public function test_options_that_do_not_go_together_are_told(): void

@@ -29,6 +29,8 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
  * A guard of the engine is a `400`, its name first in the message (`document/engine/http.md#erreurs-nommees`); the `501`
  * is the common contract's, for an engine being ported: this one gives none.
  *
+ * `peakMemory`, beside a `result`, is carried beside the answer; an engine that does not write it is read all the same.
+ *
  * Anything else — no answer, another status (`404 no_engine`), a body without its key — is
  * {@see NativeEngineUnavailable}: the service is not the one this plugin speaks to.
  *
@@ -127,6 +129,8 @@ final readonly class CyberpunkNativeGameEngine implements NativeGameEngineInterf
             ));
         }
 
-        return new NativeGameAnswer($outcome, $payload, $reply->timings);
+        $peak = $body['peakMemory'] ?? null;
+
+        return new NativeGameAnswer($outcome, $payload, $reply->timings, \is_int($peak) ? $peak : null);
     }
 }

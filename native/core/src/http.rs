@@ -56,10 +56,15 @@ impl Reply {
     /// Une réponse d'un moteur (`result`, `refusal`, `not_migrated`) : l'enveloppe porte les deux versions, puis une
     /// seule clef, qui dit laquelle des trois c'est.
     fn engine(status: u16, content: &str, key: &str, payload: &str) -> Self {
+        Self::beside(status, content, "", key, payload)
+    }
+
+    /// [`Reply::engine`], et `beside`, ce qui se dit à côté du contenu : des clefs déjà écrites, chacune suivie d'une virgule.
+    fn beside(status: u16, content: &str, beside: &str, key: &str, payload: &str) -> Self {
         Self {
             status,
             body: format!(
-                r#"{{"contract":{},"content":{},"{key}":{payload}}}"#,
+                r#"{{"contract":{},"content":{},{beside}"{key}":{payload}}}"#,
                 quoted(CONTRACT),
                 quoted(content)
             ),
@@ -228,19 +233,24 @@ fn dispatch(engine: &dyn GameEngine, request: &EngineRequest, ceiling: NonZeroUs
         return Reply::error(500, "engine_failure", &message);
     };
 
-    let answered = |result: &RawJson| {
+    let answered = |result: &RawJson, peak_memory: Option<u64>| {
         if let Err(error) = serde_json::from_str::<IgnoredAny>(result.as_str()) {
             let message = format!("le moteur a rendu, pour la route {route}, autre chose que du JSON : {error}");
             return Reply::error(500, "engine_failure", &message);
         }
-        Reply::engine(200, content, "result", result.as_str())
+        let beside = peak_memory.map_or_else(String::new, |bytes| format!(r#""peakMemory":{bytes},"#));
+        Reply::beside(200, content, &beside, "result", result.as_str())
     };
 
     match outcome {
-        Outcome::Answered(result) => answered(&result),
-        Outcome::Measured { result, engine } => Reply {
+        Outcome::Answered(result) => answered(&result, None),
+        Outcome::Measured {
+            result,
+            engine,
+            peak_memory,
+        } => Reply {
             engine: Some(engine),
-            ..answered(&result)
+            ..answered(&result, peak_memory)
         },
         Outcome::Refused(Refusal { code, rule, message }) => {
             let rule = rule.as_deref().map_or_else(|| "null".to_owned(), quoted);

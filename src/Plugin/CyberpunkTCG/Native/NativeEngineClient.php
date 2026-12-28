@@ -33,7 +33,11 @@ final readonly class NativeEngineClient
 {
     public const string DEFAULT_URL = 'http://engine:8080';
 
-    /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
+    /**
+     * The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. They are
+     * the LOWEST it can work with, not the ones served: what a later minor adds and this client can do without, the
+     * `peakMemory` of 1.5 and 2.1, does not raise them (cyberpunk E17/2.7).
+     */
     public const string CONTRACT = '1.4';
     public const string CONTENT = '2.0';
 

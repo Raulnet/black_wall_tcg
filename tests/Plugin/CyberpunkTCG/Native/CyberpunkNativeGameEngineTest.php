@@ -126,6 +126,28 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         }
     }
 
+    /** Cyberpunk E17/2.7 — an engine that does not say its memory is read all the same. */
+    #[DataProvider('memories')]
+    public function test_the_memory_of_the_engine_is_carried_beside_the_answer(string $key, ?int $memory): void
+    {
+        $line = '{"contract":"1.5","content":"2.1",' . $key . '"result":{"games":4}}';
+        $progress = new CampaignProgress(1, static fn () => null);
+        foreach ([null, $progress] as $asked) {
+            $answer = self::engine(new MockResponse($line . (null === $asked ? '' : "\n")))
+                ->askWithin(NativeGameRoute::Campaign, [], 5, $asked);
+
+            self::assertSame($memory, $answer->peakMemory);
+            self::assertSame([NativeGameOutcome::Served, ['games' => 4]], [$answer->outcome, $answer->payload]);
+        }
+    }
+
+    /** @return iterable<string, array{string, int|null}> */
+    public static function memories(): iterable
+    {
+        yield 'said' => ['"peakMemory":65536,', 65_536];
+        yield 'not said' => ['', null];
+    }
+
     public function test_a_request_refused_before_it_plays_is_no_stream(): void
     {
         $refused = new MockResponse(

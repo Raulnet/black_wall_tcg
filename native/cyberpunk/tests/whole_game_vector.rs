@@ -82,7 +82,7 @@ fn une_partie_entiere_et_sa_trace_sont_celles_du_php() {
     for case in vector()["games"].as_array().unwrap() {
         let seed = &case["seed"];
         for (trace, expected) in [(true, "traced"), (false, "untraced")] {
-            let Outcome::Measured { result, engine } = play(case["decks"].clone(), seed.clone(), trace) else {
+            let Outcome::Measured { result, engine, .. } = play(case["decks"].clone(), seed.clone(), trace) else {
                 panic!("graine {seed} : pas de résultat");
             };
             assert_eq!(
