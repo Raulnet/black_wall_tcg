@@ -23,8 +23,11 @@ final readonly class CyberpunkCampaignSynthesis
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
 
-    /** The format that carries `combos`: the engine writes it when the configuration asks them, and only then. */
-    private const string WITH_COMBOS = '1.3';
+    /**
+     * The format that carries `combos`: the engine writes it when the configuration asks them, and only then. A major one
+     * (ADR 0911): `1.3`, that a stored synthesis may still carry, kept `limit` suites of each length.
+     */
+    public const string WITH_COMBOS = '2.0';
 
     /** The key each part is written under, by the value the configuration asks it with. */
     private const array PARTS = [
@@ -102,7 +105,7 @@ final readonly class CyberpunkCampaignSynthesis
         }
         $combined = SynthesisCombos::isAsked($configuration);
         if ($combined !== (self::WITH_COMBOS === $synthesis['format'])) {
-            yield '$.format' => 'le format 1.3 est celui d\'une campagne qui demande `combos`, et d\'elle seule';
+            yield '$.format' => 'le format 2.0 est celui d\'une campagne qui demande `combos`, et d\'elle seule';
         } elseif (!$combined
             && SynthesisSearch::isAsked($configuration) !== (self::WITH_SEARCH === $synthesis['format'])) {
             yield '$.format' => 'le format 1.2 est celui d\'une campagne où un siège cherche, et d\'elle seule';
@@ -112,10 +115,8 @@ final readonly class CyberpunkCampaignSynthesis
             foreach (['first', 'second'] as $position) {
                 $at = \sprintf('%s.%s.search', $path, $position);
                 yield from SynthesisSearch::unanswered($opponent[$position], $configuration, $at);
-                if ($combined !== isset($opponent[$position]['combos'])) {
-                    $at = \sprintf('%s.%s.combos', $path, $position);
-                    yield $at => $combined ? 'demandé, pas compté' : 'compté sans être demandé';
-                }
+                $at = \sprintf('%s.%s.combos', $path, $position);
+                yield from SynthesisCombos::unanswered($opponent[$position], $configuration, $at);
             }
             if ($valued !== isset($opponent['values'])) {
                 yield $path.'.values' => $valued ? 'demandé, pas compté' : 'compté sans être demandé';

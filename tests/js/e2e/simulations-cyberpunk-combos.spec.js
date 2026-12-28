@@ -43,11 +43,11 @@ async function simulations(page) {
     return `${await page.locator('a[href^="/games/"]', { hasText: 'Cyberpunk TCG' }).first().getAttribute('href')}/simulations`;
 }
 
-async function show(page) {
+async function show(page, answer = combos, format = played.synthesis.format) {
     const pages = await simulations(page);
-    const campaign = await create(page);
+    const campaign = await create(page, answer);
     await page.route(`**${CAMPAIGNS}/${campaign.id}`, (route) => route.fulfill({
-        json: { success: true, data: { ...campaign, synthesis: shown() } },
+        json: { success: true, data: { ...campaign, synthesis: { ...shown(), format } } },
     }));
     await page.goto(`${pages}/${campaign.id}`);
 }
@@ -86,7 +86,7 @@ test('chaque siège a sa table, la value totale la plus grande d\'abord, puis ce
     await expect(rows(deck).first()).toContainText('First games, by rank: 1');
     await expect(rows(deck).first()).toContainText('Its ways');
     await deck.locator('summary', { hasText: 'Played, not written' }).first().click();
-    await expect(deck.locator('table', { hasText: 'What the limit put aside' }).first().locator('tbody tr')).toHaveCount(3);
+    await expect(deck.locator('table', { hasText: 'What was played and is not written' }).first().locator('tbody tr')).toHaveCount(3);
 
     // Les suites hors du graphe sont à part, et dites candidates.
     await deck.locator('summary', { hasText: 'Suites without any link' }).click();
@@ -99,6 +99,21 @@ test('chaque siège a sa table, la value totale la plus grande d\'abord, puis ce
         await page.locator('[data-combos]').screenshot({ path: '/app/var/e2e-combos/phone.png' });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
+});
+
+test('les suites hors du graphe ne sont montrées que si la campagne les a demandées', async ({ page }) => {
+    const bare = structuredClone(combos);
+    delete bare.deck.outside;
+    delete bare.opponent.outside;
+    await show(page, bare);
+    await expect(rows(seat(page, 'opponent')).first()).toBeVisible();
+    await expect(page.locator('[data-combos]')).toContainText('20 largest total values, all lengths together');
+    await expect(page.locator('[data-combos]')).not.toContainText('Suites without any link');
+});
+
+test('une synthèse au format 1.3 dit la limite qu\'elle a eue', async ({ page }) => {
+    await show(page, combos, '1.3');
+    await expect(page.locator('[data-combos]')).toContainText('20 largest total values of each length');
 });
 
 test('une campagne qui ne les compte pas n\'en demande pas', async ({ page }) => {

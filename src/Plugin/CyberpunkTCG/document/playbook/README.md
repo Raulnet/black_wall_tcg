@@ -69,8 +69,8 @@ branche désignée, pas une branche d'une autre nature.
 - **Une dérive s'écrit par la carte qui change** : avec `start`, elle dit la suite entière. Dans `River Ward → Zetatech`, `mantis-blades` désigne `River Ward → Mantis Blades`.
 - **Un play n'écrit que son dernier embranchement.** Les précédents se lisent sur le play que `start` nomme. Tout recopier multiplierait [la taille](#taille).
 - **Elles se lisent aux deux endroits d'une synthèse** : les suites écrites de même début, et les cartes de [`followed`](../engine/combos.md#ligne-issue). Aucun des deux ne suffit. *Zetatech* n'est jamais **la première** à suivre
-  *River Ward*, donc `followed` ne la nomme pas ; *Pepe Najarro* suit *Jackie Welles*, mais la limite a écarté cette suite.
-- **Une dérive n'est donc pas toujours un play** : `Jackie Welles → Pepe Najarro` a été vu et n'est pas au livre. Le play qu'elle nomme se cherche, il peut manquer.
+  *River Ward*, donc `followed` ne la nomme pas ; *Trust No One* suit *Alt Cunningham*, mais cette suite n'est pas écrite.
+- **Une dérive n'est donc pas toujours un play** : `Alt Cunningham → Trust No One` a été vu et n'est pas au livre. Le play qu'elle nomme se cherche, il peut manquer.
 - **`[]` dit qu'aucune autre branche n'est connue**, pas qu'il n'y en a aucune.
 - **Un DRIFT n'est pas un échec** : il peut être subi, sur un contre, ou choisi, pour une meilleure value. Le play ne dit pas lequel, et rien ici ne le sait.
 
@@ -154,23 +154,23 @@ Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`,
 <a id="taille"></a>
 ### Sa taille, estimée
 
-**Rien n'est mesuré : aucune bibliothèque n'existe.** Le nombre de plays vient de la campagne n° 12 de la base de développement (*yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100), leur poids des mêmes
+**Rien n'est mesuré : aucune bibliothèque n'existe.** Le nombre de plays vient de la campagne n° 12 de la base de développement (*yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100, [sa coupe refaite hors ligne](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures)), leur poids des mêmes
 combos écrites dans cette forme.
 
 | Mesuré sur cette campagne | *yyr_river* | *hanako_control_bbg* |
 |---|---:|---:|
-| Combos écrites, première position puis seconde | 270, 279 | 331, 316 |
-| Différentes, sur les deux positions | 452 | 513 |
-| Octets par play, une campagne citée | 474 | 474 |
-| Octets par play, vingt campagnes citées | 778 | 778 |
+| Combos écrites, première position puis seconde | 129, 139 | 133, 113 |
+| Différentes, sur les deux positions | 239 | 215 |
+| Octets par play, une campagne citée | 440 | 440 |
+| Octets par play, vingt campagnes citées | 744 | 744 |
 
 | Pour dix listes, sept signatures, deux positions | Plays | Taille |
 |---|---:|---:|
-| au moins : chaque liste garde les mêmes combos contre toutes les signatures | 5 000 | 2 à 4 Mo |
-| au plus : aucune combo ne revient d'un matchup, d'une position ou d'une liste à l'autre | 46 000 | 22 à 36 Mo |
+| au moins : chaque liste garde les mêmes combos contre toutes les signatures | 2 300 | 1 à 2 Mo |
+| au plus : aucune combo ne revient d'un matchup, d'une position ou d'une liste à l'autre | 19 000 | 9 à 14 Mo |
 
-- **L'écart est large parce qu'une seule campagne existe.** D'une position à l'autre, 35 à 42 % des combos se retrouvent. Une limite à 200 doublerait au plus.
-- **Les dérives sont un peu sous-comptées** : 3,7 par play, lues des seules suites écrites, puisque cette campagne n'a pas d'issues.
+- **L'écart est large parce qu'une seule campagne existe.** D'une position à l'autre, 12 à 14 % des combos se retrouvent. Une limite à 200 doublerait au plus.
+- **Les dérives sont un peu sous-comptées** : 2,2 à 2,4 par play, lues des seules suites écrites, puisque cette campagne n'a pas d'issues.
 - **Un seul fichier reste recommandé** : un par play en ferait des milliers, et un arbre s'y lirait en plusieurs ouvertures. Si la dérivation mesure plus d'une dizaine de Mo, l'unité à couper est l'arbre : un fichier par première carte.
 
 <a id="playbook"></a>
@@ -206,7 +206,7 @@ combos écrites dans cette forme.
 | **aucune campagne n'a écrit sa ligne** | `{"answer": "unwritten"}`, sans aucun nombre : le schéma en refuse un |
 | **il a été pesé, tant de parties** | `{"answer": "weighed", "campaigns": […], "games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}}` |
 
-- **`unwritten` n'est pas un poids nul** : le play a pu être joué, puis [écarté par la limite](../engine/combos.md#additionner) de la synthèse. Son poids est inconnu.
+- **`unwritten` n'est pas un poids nul** : le play a pu être joué, puis [écarté de la synthèse](../engine/combos.md#additionner), par sa limite ou faute de value. Son poids est inconnu.
 - **`"games": 0` est un vrai zéro** : une campagne à qui [on l'a nommé](../../../../../docs/tasks/cyberpunk/E17-playbook/2.4-les-plays-nommes-a-une-campagne.md) ne l'a jamais vu jouer.
 - **Chaque play a une ligne par signature de `matchups`, aux deux positions.** Une position que personne n'a jouée a `"campaigns": []`, et tout y est `unwritten`. Une signature absente se lit de même, pour tous les plays.
 - **« Pas dans `plays` » se lit après deux questions** : le play est-il écarté, dans la bibliothèque ou dans `discarded` ? est-il bien dans la bibliothèque ? Sinon, il manque une carte à la liste. Écrire ici chaque play inaccessible
@@ -251,7 +251,7 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 <a id="manque"></a>
 **Ce qu'il manque pour l'écrire.** La synthèse compte la première carte qui suit, et combien de parties tiennent la ligne ; elle ne croise pas les deux. Combien de parties sont un DRIFT se sait donc au total, **pas dérive par dérive**, dès qu'une
 ligne est tenue après une autre carte. Il faut que [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) compte, dans chaque ligne de `followed`, les parties où une autre carte liée est venue ensuite dans la
-fenêtre : par carte, `games`, `wins` et `value`. Un DRIFT est alors sa ligne de `followed`, moins ce qu'elle a pour la carte de la ligne. **Estimé** sur [la même campagne que les issues](../engine/combos.md#taille-issues) : 0,05 à 0,3 Mo de plus par
+fenêtre : par carte, `games`, `wins` et `value`. Un DRIFT est alors sa ligne de `followed`, moins ce qu'elle a pour la carte de la ligne. **Estimé** sur [la même campagne que les issues](../engine/combos.md#taille-issues), avant que la coupe soit resserrée : 0,05 à 0,3 Mo de plus au plus par
 siège, signature et position. Croiser aussi le contre en coûterait dix fois plus : c'est pourquoi il garde ses propres `games`.
 
 <a id="ecart-local"></a>
@@ -263,8 +263,8 @@ peut passer par lui** ; son début aussi, et sa carte peut y figurer dans un DRI
 <a id="taille-playbook"></a>
 ### Sa taille, estimée
 
-**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis [les mêmes comptes que la bibliothèque](#taille) et le poids des lignes de l'exemple : environ 1,5 Mo si les plays sont les mêmes contre toutes les
-signatures et sans aucun contre ; de 13 à 17 Mo au plus, si aucun ne revient et si chaque contre est plein. **Le contre fait les trois quarts de ce plafond**, qu'une campagne courte n'approche pas. N'y sont pas les plays que d'autres
+**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis [les mêmes comptes que la bibliothèque](#taille) et le poids des lignes de l'exemple : environ 0,6 Mo si les plays sont les mêmes contre toutes les
+signatures et sans aucun contre ; de 5 à 7 Mo au plus, si aucun ne revient et si chaque contre est plein. **Le contre fait les trois quarts de ce plafond**, qu'une campagne courte n'approche pas. N'y sont pas les plays que d'autres
 listes ont découverts et auxquels celle-ci a accès. E17/3.2 le mesurera.
 
 <a id="riftbound"></a>
@@ -295,7 +295,7 @@ La logique est reprise, jamais le code : aucune classe, aucun schéma, aucun fic
 [`plays-example.json`](plays-example.json) est ce que donneraient [les deux parties](../engine/combos.md#exemple) du contrat des combos, pour deux arbres entiers :
 
 - **celui de *River Ward***, joué par *yyr_river* : [onze plays](#arbre) ;
-- **celui de *Jackie Welles***, joué par l'adversaire : trois plays, dont chacun nomme deux dérives, *Jacked-In Voodoo Boy* et *Pepe Najarro*, qui ne sont pas au livre.
+- **celui d'*Alt Cunningham***, joué par l'adversaire : dix plays. Le premier, `Alt → Hanako`, nomme une dérive qui n'est pas au livre, *Trust No One*.
 
 **Le motif de l'écart y est inventé** : personne n'a écarté `River Ward → Mantis Blades → Mantis Blades`. Tout le reste se relit dans `combos-example.json` et [`starts-example.json`](../engine/starts-example.json), ce que
 `PlaysExampleTest` fait.
@@ -312,18 +312,20 @@ Les deux mêmes parties, lues de chaque côté, avec cette bibliothèque : [`pla
 | **aucune ligne écrite** | tous les plays, à la position que personne n'a jouée |
 | **pesé** | `River Ward → Zetatech` : 2 parties, 1 victoire, value 38 |
 | **une ligne tenue après une autre carte** | *River Ward* : *Mantis Blades* ou *Meredith* suit d'abord, *Zetatech* vient dans la fenêtre. Tenue 2 fois, aucun DRIFT, et un contre relevé sur 0 partie |
-| **un DRIFT vers une carte qui n'est pas au livre** | *Jackie Welles* : ligne `Jackie → Memory Relapse`, +20, tenue 1 fois ; DRIFT vers *Jacked-In Voodoo Boy*, −7. `Jackie → Pyramid Song` vaut 20 aussi, l'ordre des cartes départage |
+| **un DRIFT vers une carte qui n'est pas au livre** | `Alt → Hanako` : ligne `Alt → Hanako → Hanako`, +38, tenue 1 fois ; DRIFT vers *Chrome Reverie*, −3. `Alt → Hanako → Memory Relapse` vaut 38 aussi, l'ordre des cartes départage |
 | **un début qui est toute sa ligne** | `River Ward → Zetatech`, 38 : `outcomes` vaut `null` |
 | **un écart limité à la liste** | `River Ward → Mantis Blades → Zetatech → Zetatech`, au motif inventé |
 
 <a id="exemple-break"></a>
-**Un BREAK n'y est pas**, aucun des deux arbres n'en ayant. Les mêmes parties en portent un ailleurs, chez *hanako_control_bbg* : `Hanako → Alt → Hanako`, dont la ligne est de rejouer *Alt Cunningham*, value 20. Ce début s'écrirait :
+**Un BREAK n'y est pas**, aucun des deux arbres n'en ayant. Les mêmes parties en portent un ailleurs, chez *hanako_control_bbg* : `Hanako → Hanako`, dont la ligne est de jouer *Alt Cunningham*, value 38. Ce début s'écrirait :
 
 ```json
 {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1,
- "line": ["hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect",
-          "hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect"],
- "outcomes": {"held": {"games": 1, "wins": 1, "value": {"total": 20, "inWins": 20}, "counter": {"games": 0, "none": 0, "cards": []}},
+ "line": ["hanako-arasaka-daughter-of-the-emperor", "hanako-arasaka-daughter-of-the-emperor",
+          "alt-cunningham-soulkiller-architect"],
+ "outcomes": {"held": {"games": 1, "wins": 1, "value": {"total": 38, "inWins": 38},
+                       "counter": {"games": 1, "none": 0, "cards": [{"card": "mantis-blades", "games": 1},
+                                   {"card": "sketchy-ripper", "games": 1}, {"card": "zetatech-faceplate", "games": 1}]}},
               "drifts": [],
               "break": {"games": 1, "wins": 0, "counter": {"games": 1, "none": 1, "cards": []}},
               "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}

@@ -237,8 +237,8 @@ signature. Une ligne pèse environ 225 octets et il y en a une par tour, genre e
 ([la mesure](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.2-les-comptes-de-la-recherche.md#mesures)). Rien n'y est donc mis à part.
 
 <a id="taille-combos"></a>
-**[`combos`](combos.md) ajoute environ 1 Mo par signature et par position**, 0,9 à 1,1 Mo de 1 000 à 200 000 parties : la limite, 100 ici, la borne, pas les parties ; à 200, [1,7 fois plus](combos.md#plafond). Une campagne contre huit listes de sept signatures,
-aux deux positions, pèse 17,9 Mo dont 13,5 de combos ; décodée, elle prend 184 Mo à PHP, qui en a 512. L'API la sert donc [sans leurs lignes](campaign.md#api-combos), et chaque position à la demande.
+**[`combos`](combos.md) ajoute environ 0,3 Mo par signature et par position**, 0,24 à 0,31 : la limite, 100 ici, la borne, pas les parties ; à 200, [deux fois plus](combos.md#plafond). Une campagne de 5 600 parties contre sept listes de sept signatures,
+aux deux positions, pèse 5,8 Mo dont 3,8 de combos ; décodée, elle prend 54 Mo à PHP, qui en a 512. L'API la sert donc [sans leurs lignes](campaign.md#api-combos), et chaque position à la demande.
 
 **Au-delà d'une à deux minutes sur seize fils, compter une fois et demie le temps calculé.** Ces temps sont ceux de parties
 `baseline` : une politique qui réfléchit plus longtemps en prendra davantage, et rien n'y compte l'écriture des résultats.

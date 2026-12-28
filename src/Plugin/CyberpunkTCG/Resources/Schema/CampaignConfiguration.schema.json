@@ -89,7 +89,7 @@
       }
     },
     "synthesis": {
-      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées.",
+      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `outside`, les suites hors du graphe, ne se demande qu'avec `combos`.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -99,7 +99,8 @@
           "opening_hand",
           "variants",
           "values",
-          "combos"
+          "combos",
+          "outside"
         ]
       }
     },

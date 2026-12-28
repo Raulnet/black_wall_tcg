@@ -73,7 +73,9 @@ fn alone(own: &[(&[&str], i64)], rival: &[(&[&str], i64)]) -> Value {
 }
 
 fn counted(recorded: &Recorded, limit: usize, seat: usize) -> Value {
-    serde_json::to_value(SeatCombos::count(&asked(limit), recorded, seat, Position::First)).unwrap()
+    let seat = SeatCombos::count(&asked(limit), recorded, seat, Position::First, true);
+
+    serde_json::to_value(seat).unwrap()
 }
 
 fn suites(of: &Value) -> Vec<Vec<&str>> {
@@ -123,13 +125,13 @@ fn un_tour_vide_compte_dans_l_ecart_et_dans_la_facon() {
 /// L'adversaire est relevé après sa réponse : son tour du même numéro s'il joue second, le suivant s'il joue premier.
 #[test]
 fn l_adversaire_est_releve_apres_sa_reponse() {
-    let mine: &[(&[&str], i64)] = &[(&[], 1), (&[A, B], 5), (&[], 5)];
+    let mine: &[(&[&str], i64)] = &[(&[], 1), (&[A, B], 50), (&[], 50)];
     let theirs: &[(&[&str], i64)] = &[(&[], 10), (&[A, B], 30), (&[], 70), (&[], 150)];
     let mut recorded = Recorded::default();
     game(0, 0, None, &[turns(mine), turns(theirs)], &mut recorded);
 
     let deck = counted(&recorded, 100, 0);
-    assert_eq!(window(&deck["graph"], &[A, B]), [(5 - 1) - (30 - 10), 2, 0]);
+    assert_eq!(window(&deck["graph"], &[A, B]), [(50 - 1) - (30 - 10), 2, 0]);
     let opponent = counted(&recorded, 100, 1);
     assert_eq!(
         window(&opponent["graph"], &[A, B]),
@@ -155,57 +157,101 @@ fn un_tour_adverse_qui_n_a_pas_lieu_repete_la_derniere_avance() {
 /// La plus grande value, puis le départ le plus tôt, puis la fenêtre la plus courte.
 #[test]
 fn la_fois_retenue_est_celle_qui_creuse_le_plus() {
-    let of = |leads: [i64; 4]| {
+    let played = |leads: [i64; 4]| {
         let [one, two, three, four] = leads;
-        let seat = alone(&[(&[A], one), (&[B], two), (&[A], three), (&[B], four)], &[]);
-        window(&seat["graph"], &[A, B])
+        alone(&[(&[A], one), (&[B], two), (&[A], three), (&[B], four)], &[])["graph"].take()
     };
+    let of = |leads: [i64; 4]| window(&played(leads), &[A, B]);
 
     assert_eq!(of([0, 1, 1, 9]), [9, 1, 3], "tours 1 à 4");
     assert_eq!(of([0, 1, -5, 0]), [1, 1, 1], "tours 1 à 2");
     assert_eq!(of([0, -9, -5, 0]), [9, 3, 1], "tours 3 à 4");
-    assert_eq!(of([0, 0, 0, 0]), [0, 1, 1], "à égalité : tôt, puis court");
-    assert_eq!(of([-9, -8, -9, -20]), [-8, 1, 1], "elles coûtent toutes");
+    assert_eq!(of([0, 0, 0, 9]), [9, 1, 3], "à égalité : tôt");
+    assert_eq!(of([0, 9, 9, 9]), [9, 1, 1], "puis court");
+    let costly = played([-9, -8, -9, -20]);
+    assert_eq!(suites(&costly), Vec::<Vec<&str>>::new());
+    assert_eq!(
+        costly["others"][0]["value"], -8,
+        "elles coûtent toutes : la moins chère, et rien d'écrit"
+    );
 }
 
 /// `D` est liée à elle-même, `A` non ; une suite qui mêle une carte liée et une qui ne l'est pas n'est d'aucune famille.
 #[test]
 fn une_carte_jouee_deux_fois_est_une_combo_ou_une_candidate_selon_son_lien() {
-    let seat = alone(&[(&[A, A, D, D], 0)], &[]);
+    let seat = alone(&[(&[A, A, D, D], 1)], &[]);
     assert_eq!(suites(&seat["graph"]), [[D, D]]);
     assert_eq!(suites(&seat["outside"]), [vec![A, A], vec![A, A, D], vec![A, D]]);
     assert!(row(&seat["outside"], &[A, A]).get("ways").is_none());
 
-    let seat = alone(&[(&[A, D, B, C], 0)], &[]);
+    let seat = alone(&[(&[A, D, B, C], 1)], &[]);
     assert_eq!(suites(&seat["graph"]), [vec![A, B], vec![A, B, C], vec![B, C]]);
     let outside = [vec![A, C], vec![A, D], vec![A, D, C], vec![D, B], vec![D, C]];
     assert_eq!(suites(&seat["outside"]), outside);
 
     // `C` d'abord n'est liée à aucune des deux quand `A` arrive, et `A → C` non plus : l'ordre décide.
-    let seat = alone(&[(&[A, C, B], 0)], &[]);
+    let seat = alone(&[(&[A, C, B], 1)], &[]);
     assert_eq!(suites(&seat["graph"]), [[A, B], [C, B]]);
 }
 
-/// Trois combos de deux cartes, une de trois, à la limite de une : la plus grande de chaque longueur, et le début de la seconde.
+/// La limite compte les combos toutes longueurs confondues ; le début d'une combo gardée s'écrit en plus d'elles.
 #[test]
-fn la_limite_coupe_par_longueur_et_garde_les_debuts() {
+fn la_limite_coupe_toutes_longueurs_confondues_et_garde_les_debuts() {
     let own: &[(&[&str], i64)] = &[(&[A], 0), (&[B], 0), (&[C], 7), (&[B], 27)];
     let mut recorded = Recorded::default();
     game(4, 0, Some(1), &[turns(own), turns(&[])], &mut recorded);
-    let graph = counted(&recorded, 1, 0)["graph"].take();
+    let graph = |limit| counted(&recorded, limit, 0)["graph"].take();
 
-    // Deux cartes : A→B vaut 27, B→C 7, C→B 27. Trois : A→B→C vaut 7, A→B→B 27, B→C→B 27. Quatre : A→B→C→B, 27.
-    let value = |cards: &[&str]| window(&graph, cards)[0];
+    // À 27 : A→B, A→B→B, A→B→C→B, B→C→B, C→B. À 7 : A→B→C, B→C.
+    assert_eq!(suites(&graph(1)), [[A, B]]);
+    let three = graph(3);
+    let value = |cards: &[&str]| window(&three, cards)[0];
     assert_eq!(
-        suites(&graph),
+        suites(&three),
         [vec![A, B], vec![A, B, B], vec![A, B, C], vec![A, B, C, B]]
     );
     assert_eq!([value(&[A, B]), value(&[A, B, B]), value(&[A, B, C])], [27, 27, 7]);
     let others = |length: i64, distinct: i64, value: i64| json!({"length": length, "distinct": distinct, "plays": distinct, "value": value});
-    let written = [others(2, 2, 7 + 27), others(3, 1, 27), others(4, 0, 0)];
-    assert_eq!(graph["others"], json!(written));
-    // B→B n'est liée à rien : une candidate.
+    let aside = [others(2, 2, 7 + 27), others(3, 1, 27), others(4, 0, 0)];
+    assert_eq!(three["others"], json!(aside));
+    assert_eq!(suites(&graph(7)).len(), 7);
+    // B→B n'est liée à rien : une candidate, coupée à part.
     assert_eq!(suites(&counted(&recorded, 1, 0)["outside"]), [[B, B]]);
+}
+
+/// Une value nulle ou négative ne se garde à aucune limite (ADR 0933), sauf en début d'une combo gardée ; elle reste comptée.
+#[test]
+fn une_combo_sans_value_ne_s_ecrit_qu_en_debut_d_une_autre() {
+    let graph = |own: &[(&[&str], i64)]| alone(own, &[])["graph"].take();
+
+    let deeper = graph(&[(&[A], 0), (&[B], -3), (&[C], 4)]);
+    assert_eq!(suites(&deeper), [vec![A, B], vec![A, B, C], vec![B, C]]);
+    assert_eq!(window(&deeper, &[A, B]), [-3, 1, 1]);
+    assert_eq!(window(&deeper, &[A, B, C]), [4, 1, 1 + 1]);
+
+    for power in [0, -3] {
+        let nothing = graph(&[(&[A], 0), (&[B], power)]);
+        assert_eq!(suites(&nothing), Vec::<Vec<&str>>::new());
+        let aside = json!({"length": 2, "distinct": 1, "plays": 1, "value": power});
+        assert_eq!(nothing["others"][0], aside);
+    }
+}
+
+/// Hors du graphe, rien ne se compte sans demande : la clef est absente, et le graphe est le même à l'octet.
+#[test]
+fn les_suites_hors_du_graphe_ne_sont_ecrites_que_demandees() {
+    let mut recorded = Recorded::default();
+    let own: &[(&[&str], i64)] = &[(&[A, A, D, D], 1), (&[B], 2)];
+    game(0, 0, Some(0), &[turns(own), turns(&[])], &mut recorded);
+    let written = |outside| {
+        let seat = SeatCombos::count(&asked(100), &recorded, 0, Position::First, outside);
+        serde_json::to_value(seat).unwrap()
+    };
+    let (bare, with) = (written(false), written(true));
+
+    assert_eq!(bare.as_object().unwrap().keys().collect::<Vec<_>>(), ["graph"]);
+    assert_eq!(bare["graph"], with["graph"]);
+    assert!(!suites(&with["outside"]).is_empty());
 }
 
 /// Six parties, cinq façons, deux listes, dans un ordre puis dans l'autre, à un fil ou à deux, par lots de une ou de toutes.
@@ -255,7 +301,7 @@ fn une_ligne_porte_ses_trois_facons_les_plus_jouees_et_ses_trois_plus_petits_ran
     merged.add(recorded(&[3]));
     assert_eq!(counted(&merged, 100, 0), seat);
     for batch in [1, 7] {
-        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, batch);
+        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, true, batch);
         assert_eq!(serde_json::to_value(batched).unwrap(), seat, "par lots de {batch}");
     }
 }

@@ -32,7 +32,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * - **`--scenario=NAME`** stores the campaign under this scenario, with the others of the same name;
  * - **`--dry-run`** plays the campaign and writes nothing;
  * - **`--replay=ID`** plays a stored campaign again, its configuration and its seed, and says whether its synthesis is
- *   the same to the byte (`1` when it is not); it writes nothing;
+ *   the same to the byte (`1` when it is not, a stored format the engine no longer writes being said as such); it writes
+ *   nothing;
  * - **`-v`** asks the engine where it is and shows it ({@see CampaignProgressBar}), a campaign or a replay alike.
  *
  * Exit codes: `0`; `1` when the campaign is refused, fails, or replays to another synthesis; `2` for options that do
@@ -187,6 +188,17 @@ final class CyberpunkLaunchCampaignCommand extends Command
             $io->success(sprintf('La campagne %d se rejoue à l\'octet ; rien n\'est écrit.', $id));
 
             return Command::SUCCESS;
+        }
+        if ($played->synthesis['format'] !== $stored['format']) {
+            $io->error(sprintf(
+                'La campagne %d est stockée au format %s, et le moteur écrit aujourd\'hui le format %s : les deux synthèses ne '
+                . 'se comparent pas à l\'octet. Celle stockée ne change pas et se lit toujours.',
+                $id,
+                $stored['format'],
+                $played->synthesis['format'],
+            ));
+
+            return Command::FAILURE;
         }
         $io->error(sprintf(
             'La campagne %d rend une autre synthèse que celle stockée, qui ne change pas : une liste, une carte ou le '

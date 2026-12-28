@@ -21,8 +21,9 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `combos` : cette part est tout ce qu'il ajoute.
-pub const FORMAT: &str = "1.3";
+/// Le format courant, écrit quand la configuration demande `combos`. Une version majeure (ADR 0911, 0933) : `limit` y compte les suites
+/// d'un siège toutes longueurs confondues, et `outside` n'y est que demandée.
+pub const FORMAT: &str = "2.0";
 
 /// Le format d'une campagne où un siège cherche, et qui ne demande pas ses combos : la part `search` en plus.
 pub const WITH_SEARCH: &str = "1.2";
@@ -146,6 +147,7 @@ impl<'a> Tally<'a> {
         let Some(asked) = &campaign.combos else {
             return BTreeMap::new();
         };
+        let outside = campaign.configuration.asks(Part::Outside);
         let tasks: Vec<(&'a str, &Recorded, Position, usize)> = self
             .0
             .iter()
@@ -158,7 +160,7 @@ impl<'a> Tally<'a> {
             .collect();
         let counted = threads::fold(threads, tasks.len(), BTreeMap::new, |counted, task| {
             let (signature, recorded, position, seat) = tasks[task];
-            let combos = SeatCombos::count(asked, recorded, seat, position);
+            let combos = SeatCombos::count(asked, recorded, seat, position, outside);
             counted.insert((signature, position, seat), combos);
             Ok::<(), Infallible>(())
         });
@@ -383,7 +385,7 @@ struct Positioned<'a> {
     /// Née au format `1.2` : sans siège qui cherche, sa clef n'est pas écrite.
     #[serde(skip_serializing_if = "Option::is_none")]
     search: Option<Searched<'a>>,
-    /// Née au format `1.3` : non demandée, sa clef n'est pas écrite.
+    /// Non demandée, sa clef n'est pas écrite.
     #[serde(skip_serializing_if = "Option::is_none")]
     combos: Option<&'a Combos>,
 }

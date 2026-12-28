@@ -53,7 +53,7 @@ impl Default for Search {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct Combos {
-    /// Les suites gardées par siège, famille et longueur.
+    /// Les suites gardées par siège, position et signature adverse, toutes longueurs confondues.
     #[serde(deserialize_with = "limit")]
     limit: u32,
 }

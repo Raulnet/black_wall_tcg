@@ -144,6 +144,23 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         self::assertSame(5, $this->campaigns()[0]->getSynthesis()['games'] ?? null);
     }
 
+    /** Cyberpunk E17/2.5 — a campaign stored before the engine changed its format is not said to have changed its games. */
+    public function test_a_replay_of_a_format_no_longer_written_names_the_two_formats(): void
+    {
+        $this->launch(['--seed' => '11']);
+        $campaign = $this->campaigns()[0];
+        $synthesis = $campaign->getSynthesis() ?? [];
+        $written = $synthesis['format'];
+        $campaign->setSynthesis(['format' => '1.3'] + $synthesis);
+        $this->manager->flush();
+
+        self::assertSame(Command::FAILURE, $this->replay($campaign));
+        $said = (string) preg_replace('/\s+/', ' ', $this->tester->getDisplay());
+        self::assertStringContainsString('stockée au format 1.3', $said);
+        self::assertStringContainsString('le format ' . $written, $said);
+        self::assertStringNotContainsString('rend une autre synthèse', $said);
+    }
+
     public function test_a_dry_run_plays_and_writes_nothing(): void
     {
         self::assertSame(Command::SUCCESS, $this->launch(['--dry-run' => true]));

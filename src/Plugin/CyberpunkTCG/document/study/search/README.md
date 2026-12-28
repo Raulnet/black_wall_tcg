@@ -73,12 +73,12 @@ make cyberpunk-search-study-replay                 # rejoue une campagne et la c
 <a id="taille"></a>
 ### La mémoire et la taille
 
-Chaque campagne demande tout ce qu'une synthèse sait compter, [`combos`](../../engine/combos.md) compris : les compter ne coûte presque rien à côté de la recherche, les redemander coûterait une nuit.
+Chaque campagne demande tout ce qu'une synthèse sait compter, [`combos`](../../engine/combos.md) compris, sauf [les suites hors du graphe](../../engine/combos.md#hors-graphe), que ses tables ne lisent pas : compter les combos ne coûte presque rien à côté de la recherche, les redemander coûterait une nuit.
 
 - **Dans le moteur, rien** : 3 Ko par partie, donc moins de 1 Mo pour 320. C'est le total d'une campagne qui compte, pas celui de l'étude.
-- **La synthèse** : la limite des combos la borne par signature et par position. Mesuré, 10,7 Mo pour 288 parties `baseline` contre neuf listes ; attendu autour de 15 quand les deux sièges cherchent, soit
-  environ 450 Mo en base pour les 30 *(calculé)*.
-- **Dans PHP** : 313 Mo au plus haut pour cette synthèse de 10,7 Mo, et pas davantage après quatre campagnes, chacune étant oubliée avant la suivante. Les 512 Mo ordinaires seraient justes à 15 : les trois cibles en donnent 1 Go.
+- **La synthèse** : la limite des combos la borne par signature et par position. Mesuré avant que [la coupe](../../engine/combos.md#limite) soit resserrée, 10,7 Mo pour 288 parties `baseline` contre neuf listes, soit au plus
+  450 Mo en base pour les 30 *(calculé)* ; il en faudra environ trois fois moins, les combos d'une campagne pesant 0,3 Mo par position et non plus 1.
+- **Dans PHP** : 313 Mo au plus haut pour cette synthèse de 10,7 Mo, et pas davantage après quatre campagnes, chacune étant oubliée avant la suivante. Les trois cibles en donnent 1 Go, plus qu'il n'en faut.
 
 **Une campagne par liste étudiée reste la bonne unité**, comme dans [les](../README.md#campagnes) [deux autres études](../values/README.md#rejouer). Une par paire se reprendrait plus finement, mais ferait 300 lignes en base, pas moins de
 mégaoctets, et des scénarios où aucune campagne ne porte un deck contre tous. Une seule pour les dix listes n'existe pas : une campagne étudie un deck.
@@ -114,7 +114,7 @@ Pour chaque adversaire et chaque position, les trois [combos](../../engine/combo
 |---|---|
 | `—` | aucune partie à cette position |
 | `0 / 16` | jouée zéro fois |
-| `non écrite` | jouée ou non : [la limite](../../engine/combos.md#limite) de la synthèse a écarté des combos de cette longueur |
+| `non écrite` | jouée ou non : des combos de cette longueur ont été jouées et ne sont pas écrites, au-delà de [la limite](../../engine/combos.md#limite) ou sans value |
 
 <a id="ne-dit-pas"></a>
 ## Ce que l'étude ne dira pas

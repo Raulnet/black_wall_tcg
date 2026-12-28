@@ -36,7 +36,9 @@ pub(in crate::campaign) struct Combos {
 #[derive(Debug, Serialize)]
 pub(in crate::campaign) struct SeatCombos {
     graph: Counted,
-    outside: Counted,
+    /// Non demandée, elle n'est ni comptée ni écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outside: Option<Counted>,
 }
 
 /// Une famille d'un siège.
@@ -82,7 +84,7 @@ struct Way {
     wins: i64,
 }
 
-/// `others[]` : ce que la coupe écarte d'une longueur.
+/// `others[]` : ce qui a été joué d'une longueur et n'est pas écrit, que la limite l'écarte ou qu'il n'ait pas de value.
 #[derive(Debug, Clone, Copy, Serialize)]
 struct Others {
     length: usize,
@@ -112,6 +114,8 @@ struct Table<'a> {
     recorded: &'a Recorded,
     seat: usize,
     position: Position,
+    /// Si les suites hors du graphe sont demandées.
+    outside: bool,
     batch: usize,
 }
 
@@ -133,8 +137,9 @@ impl SeatCombos {
         recorded: &Recorded,
         seat: usize,
         position: Position,
+        outside: bool,
     ) -> SeatCombos {
-        SeatCombos::batched(asked, recorded, seat, position, BATCH)
+        SeatCombos::batched(asked, recorded, seat, position, outside, BATCH)
     }
 
     /// Le même compte, `batch` parties notées à la fois.
@@ -143,6 +148,7 @@ impl SeatCombos {
         recorded: &Recorded,
         seat: usize,
         position: Position,
+        outside: bool,
         batch: usize,
     ) -> SeatCombos {
         let table = Table {
@@ -150,12 +156,13 @@ impl SeatCombos {
             recorded,
             seat,
             position,
+            outside,
             batch,
         };
 
         SeatCombos {
             graph: table.counted(Family::Graph),
-            outside: table.counted(Family::Outside),
+            outside: table.outside.then(|| table.counted(Family::Outside)),
         }
     }
 }
@@ -195,23 +202,21 @@ impl Table<'_> {
                 total.games += 1;
             }
         }
-        let mut written = HashSet::new();
-        for length in LENGTHS {
-            let mut ranked: Vec<(Reverse<i64>, Suite)> = totals
-                .iter()
-                .filter(|(suite, _)| suite.length() == length)
-                .map(|(&suite, total)| (Reverse(total.value), suite))
-                .collect();
-            if ranked.len() > self.asked.limit {
-                // Les `limit` premières, sans trier les autres : l'ordre des deux clefs est total.
-                ranked.select_nth_unstable(self.asked.limit);
-                ranked.truncate(self.asked.limit);
-            }
-            for (_, suite) in ranked {
-                written.insert(suite);
-                written.extend(std::iter::successors(suite.beginning(), |one| one.beginning()));
-            }
+        // Une suite sans value, nulle ou négative, ne se classe pas : elle n'est écrite qu'en début d'une autre (ADR 0933).
+        let mut ranked: Vec<(Reverse<i64>, Suite)> = totals
+            .iter()
+            .filter(|(_, total)| total.value > 0)
+            .map(|(&suite, total)| (Reverse(total.value), suite))
+            .collect();
+        if ranked.len() > self.asked.limit {
+            // Les `limit` premières, sans trier les autres : l'ordre des deux clefs est total.
+            ranked.select_nth_unstable(self.asked.limit);
+            ranked.truncate(self.asked.limit);
         }
+        let written: HashSet<Suite> = ranked
+            .into_iter()
+            .flat_map(|(_, suite)| std::iter::successors(Some(suite), |one| one.beginning()))
+            .collect();
         let mut others = LENGTHS.map(|length| Others {
             length,
             distinct: 0,

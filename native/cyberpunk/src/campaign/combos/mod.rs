@@ -7,8 +7,11 @@
 //! compte se fait après, un siège à la fois ([`count`]) :
 //!
 //! 1. un premier passage sur les parties additionne, pour CHAQUE suite, sa value et ses parties — deux nombres ;
-//! 2. la coupe garde les `limit` premières de chaque famille et de chaque longueur, et leurs débuts ;
+//! 2. la coupe garde les `limit` premières de la famille, toutes longueurs confondues et chacune à value positive, et leurs débuts ;
 //! 3. un second passage ne cherche que celles-là, et en compte tout : les façons ne le sont donc que des combos gardées.
+//!
+//! Les suites hors du graphe ne passent par là que si la configuration demande `outside` ; elles ont alors leur propre coupe, et n'en
+//! changent aucune aux combos.
 //!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
