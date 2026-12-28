@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**860 ADR.**
+**861 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -866,3 +866,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0934](0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md) | 2026-12-28 | acceptée | La commande qui lance une campagne affiche la mémoire qu'elle a prise, rien n'en est stocké |
 | [0935](0935-les-vingt-et-une-lectures-du-contrat-d-un-playbook-de-la-coupe-des-combos-et-de-leur-index-sont-validees.md) | 2026-12-28 | acceptée | Les vingt et une lectures du contrat d'un playbook, de la coupe des combos et de leur index sont validées |
 | [0936](0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md) | 2026-12-28 | acceptée ; amende l'[ADR 0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) (ce qu'est une combo) et l'[ADR 0915](0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md) (le lien entre deux cartes) | Une chaîne est une suite de cartes qui ont réellement agi l'une sur l'autre, sa première carte est la racine d'un arbre dont elle suit une branche |
+| [0937](0937-les-quatre-lectures-de-la-memoire-d-une-campagne-affichee-sont-validees.md) | 2026-12-28 | acceptée ; précise l'[ADR 0934](0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md) (« rien au Core ») | Les quatre lectures de la mémoire d'une campagne affichée sont validées |
