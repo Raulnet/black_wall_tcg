@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**859 ADR.**
+**860 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -865,3 +865,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0933](0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md) | 2026-12-28 | acceptée ; amende l'[ADR 0918](0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md) (le grain de la limite) et le point 9 de l'[ADR 0928](0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) | Une campagne garde ses cent combos les plus fortes par siège et par position, aucune sans value, et leurs résultats s'indexent par combo |
 | [0934](0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md) | 2026-12-28 | acceptée | La commande qui lance une campagne affiche la mémoire qu'elle a prise, rien n'en est stocké |
 | [0935](0935-les-vingt-et-une-lectures-du-contrat-d-un-playbook-de-la-coupe-des-combos-et-de-leur-index-sont-validees.md) | 2026-12-28 | acceptée | Les vingt et une lectures du contrat d'un playbook, de la coupe des combos et de leur index sont validées |
+| [0936](0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md) | 2026-12-28 | acceptée ; amende l'[ADR 0913](0913-la-recherche-de-cyberpunk-est-sans-memoire-tire-au-hasard-descend-par-ucb1-dans-un-arbre-partage-et-une-combo-est-une-suite-de-cartes-jouees.md) (ce qu'est une combo) et l'[ADR 0915](0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md) (le lien entre deux cartes) | Une chaîne est une suite de cartes qui ont réellement agi l'une sur l'autre, sa première carte est la racine d'un arbre dont elle suit une branche |
