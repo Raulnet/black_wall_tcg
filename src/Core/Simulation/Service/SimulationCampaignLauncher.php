@@ -13,8 +13,10 @@ use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
 use App\Core\Simulation\SimulationCampaignStatus;
+use App\Core\Simulation\SimulationCampaignStored;
 use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Ce qui STOCKE une campagne : il la crée, la lance et la rejoue ; la jouer est au plugin
@@ -29,12 +31,17 @@ use Doctrine\ORM\EntityManagerInterface;
  * <a id="progression"></a>
  * **Une progression se demande** ({@see CampaignProgress}) et ne se stocke que par qui la demande
  * ({@see SimulationCampaignTracker}) ; elle n'a de sens que pendant la campagne, dont la fin et l'échec l'effacent.
+ *
+ * <a id="stockee"></a>
+ * **Une campagne finie s'annonce une fois écrite** ({@see SimulationCampaignStored}) : c'est là qu'un plugin range ce qu'il
+ * dérive de sa synthèse.
  */
 final readonly class SimulationCampaignLauncher
 {
     public function __construct(
         private SimulationCampaignService $campaigns,
         private EntityManagerInterface $manager,
+        private EventDispatcherInterface $events,
     ) {
     }
 
@@ -137,6 +144,7 @@ final readonly class SimulationCampaignLauncher
         } finally {
             $this->manager->flush();
         }
+        $this->events->dispatch(new SimulationCampaignStored($campaign));
 
         return $played;
     }

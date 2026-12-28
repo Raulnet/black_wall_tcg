@@ -19,7 +19,8 @@ final class SynthesisCombos
 
     public const array SEATS = ['deck', 'opponent'];
 
-    private const string GRAPH = 'graph';
+    /** The linked suites: the combos themselves. */
+    public const string GRAPH = 'graph';
 
     /** The turns after the first card its last one may be played at. */
     private const int WIDEST = 3;

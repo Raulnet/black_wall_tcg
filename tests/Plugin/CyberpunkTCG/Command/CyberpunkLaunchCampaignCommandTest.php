@@ -161,6 +161,19 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         self::assertStringNotContainsString('rend une autre synthèse', $said);
     }
 
+    /** Cyberpunk E17/2.6 — played for real, a campaign fills the index with what rebuilding it gives. */
+    public function test_a_campaign_that_counts_its_combos_fills_their_index(): void
+    {
+        $this->write(['synthesis' => ['combos']] + self::CONFIGURATION);
+        self::assertSame(Command::SUCCESS, $this->launch(['--seed' => '11']));
+
+        $lines = 'SELECT count(*) FROM cyberpunk_combo_performances WHERE campaign_id = ?';
+        self::assertGreaterThan(0, $this->manager->getConnection()->fetchOne($lines, [$this->campaigns()[0]->getId()]));
+        $application = new Application(self::$kernel ?? throw new \LogicException('No kernel.'));
+        $index = new CommandTester($application->find('cyberpunk:combos:index'));
+        self::assertSame(Command::SUCCESS, $index->execute(['--check' => true]));
+    }
+
     public function test_a_dry_run_plays_and_writes_nothing(): void
     {
         self::assertSame(Command::SUCCESS, $this->launch(['--dry-run' => true]));

@@ -187,6 +187,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `optimizer_runs`       | `game_id`       | Un réglage de poids : sa graine, ses paramètres, sa paire |
 | `heuristic_snapshots`  | `optimizer_run` | La courbe d'un run — le meilleur vecteur par génération |
 | `simulation_campaigns` | `game_id`       | Une campagne de simulations : sa configuration, sa graine, sa synthèse |
+| `cyberpunk_combo_performances` | `game_id`, `campaign_id` | Ce qu'une combo de Cyberpunk a fait dans une campagne, dérivé de sa synthèse ([l'index](../src/Plugin/CyberpunkTCG/.agent/database.md#combos)) |
 
 ## Règle importante
 

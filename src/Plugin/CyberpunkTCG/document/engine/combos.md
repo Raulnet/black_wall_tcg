@@ -593,6 +593,55 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
   grand. Une combo gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
+<a id="index"></a>
+## L'index : une combo, ses résultats par matchup
+
+**Une combo a plusieurs performances, selon le matchup** ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)). La synthèse les range par campagne ; la table
+[`cyberpunk_combo_performances`](../../.agent/database.md#combos) les range par combo : une ligne par campagne, siège, signature adverse et position.
+
+- **Tout est dit du côté de qui joue la combo.** Une ligne de la part `opponent`, écrite sous `first`, porte la signature de l'adversaire, celle du deck étudié en face, et la position `second`. Deux lignes de la même situation ont donc
+  les mêmes colonnes, quel que soit le deck étudié.
+- **Elle recopie [ce qui s'additionne](#additionner)**, dont la value qui classe. `opponentLists`, `examples`, `ways` et `others` se relisent dans la synthèse.
+- **Y entrent les combos écrites, débuts compris** : un début sans value y est, parce qu'une dérive a besoin de lui. **Les [suites hors du graphe](#hors-graphe) n'y entrent pas** : elles ne peuvent pas devenir un play.
+- **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou n'a pas compté ses combos.
+- **La signature du deck étudié est lue de sa liste**, la seule chose que la synthèse ne dit pas.
+
+<a id="clef"></a>
+**La clef est la suite des cartes en un seul texte, une espace entre deux** : `6th-street-recruits zetatech-faceplate`. Une empreinte serait plus courte, mais ne se lirait pas et ne rendrait qu'une combo à la fois. L'espace n'est dans aucun nom de carte et se range avant tous leurs
+caractères ; comparées par octets, les clefs sont donc dans [l'ordre des lignes](#ligne), et les dérives d'un début, ou toutes les combos d'une première carte, se suivent dans l'index : de la clef suivie d'une espace à la clef suivie de `!`.
+
+<a id="format-1-3"></a>
+**Une synthèse au format `1.3` est indexée, recoupée comme une `2.0`.** Elle gardait [`limit` suites de chaque longueur](synthesis.md#versions) : tout ce que la coupe d'aujourd'hui garde y est, avec les mêmes nombres. L'index porte donc les lignes que le moteur
+écrirait aujourd'hui, et deux campagnes des deux formats se lisent ensemble.
+
+<a id="lire-l-index"></a>
+### Lire une combo
+
+`Simulation/Combos/ComboPerformances` rend les performances d'une combo, une par situation. **Une situation est une signature d'en face, une position et des conditions** : les comportements des deux sièges, les variantes imposées, le budget de recherche si l'un cherche, et
+l'échelle de la value. Les conditions sont dites de qui joue (`own`, `rival`), et `conditions` en est l'empreinte, douze caractères.
+
+- **Dans une situation, les lignes s'additionnent ; deux situations restent côte à côte.** `campaigns` nomme celles qui font la somme, et elles seules.
+- **Les mêmes parties ne comptent qu'une fois.** Deux lignes en partagent quand elles ont le même siège, la même graine, le même deck étudié et une liste adverse en commun. La campagne qui a le plus de graines entre dans la somme, la première stockée à égalité ; l'autre est rendue
+  dans `apart`, avec ses nombres et les campagnes qui ont les mêmes parties.
+- **Ce que l'index ne voit pas** : une campagne ne dit pas [avec quelles cartes ni quel moteur](#additionner) elle a été jouée. Après un changement de l'un ou de l'autre, il additionne des mesures différentes ; il faut supprimer les campagnes d'avant.
+
+<a id="reconstruire"></a>
+### Le remplir, le reconstruire
+
+**Une campagne remplit l'index dès qu'elle est stockée**, par la commande comme par l'API. Si cela échoue, la campagne reste, et le journal d'erreurs le dit.
+
+```bash
+make cyberpunk-combos-index                   # écrit les campagnes dont les lignes manquent ou diffèrent
+make cyberpunk-combos-index ARGS=--dry-run    # dit lesquelles, n'écrit rien
+make cyberpunk-combos-index ARGS=--check      # n'écrit rien, sort non nul s'il y en a
+```
+
+Une campagne dont la liste étudiée n'existe plus ne se dérive plus : la commande la nomme, laisse ses lignes et sort non nul.
+
+<a id="index-des-issues"></a>
+**Les [issues d'un début](#issues) auront leur table**, quand [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) et [2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md) les compteront. Proposé : les mêmes colonnes de
+situation, le début sous la même clef, et une ligne par issue, `followed` avec sa carte, `interrupted` ou `gameOver`, avec ses parties, ses victoires, sa value et son contre en JSON. Pas ici : un début d'une seule carte n'est pas une combo, et un début a plusieurs issues.
+
 <a id="demander"></a>
 ## La demander
 
@@ -768,7 +817,7 @@ passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 demandera :
 
 - **les listes suivies**, pour [l'accès](#acces) ;
-- **les campagnes choisies**, par exemple celles d'un [scénario](campaign.md#scenario), et [ce qui y est pareil](#additionner) ;
+- **les campagnes choisies**, par exemple celles d'un [scénario](campaign.md#scenario), et [ce qui y est pareil](#additionner) : [l'index](#index) tient le second point ;
 - **quel deck a joué** : la part `deck` le nomme par la configuration ; la part `opponent` ne le nomme que si une seule liste porte la signature adverse. Sinon, seuls les rangs en
   exemple le disent ;
 - **trois réponses à garder distinctes** pour un deck : n'y a pas accès, y a accès et aucune ligne écrite, l'a jouée tant de fois.

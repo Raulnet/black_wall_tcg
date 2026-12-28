@@ -18,6 +18,7 @@ use App\Repository\GameRepository;
 use App\Tests\Plugin\CyberpunkTCG\Simulation\CampaignProvider;
 use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -69,6 +70,7 @@ final class CyberpunkSearchStudyCommandTest extends KernelTestCase
             new SimulationCampaignLauncher(
                 new SimulationCampaignService([CampaignProvider::on($http)], $campaigns),
                 $manager,
+                $this->service(EventDispatcherInterface::class),
             ),
             $this->service(CyberpunkCampaignLists::class),
             new NativeEngineClient($http),

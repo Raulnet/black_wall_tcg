@@ -13,9 +13,11 @@ use App\Core\Simulation\Service\SimulationCampaignLauncher;
 use App\Core\Simulation\Service\SimulationCampaignService;
 use App\Core\Simulation\Service\SimulationCampaignTracker;
 use App\Core\Simulation\SimulationCampaignRefused;
+use App\Core\Simulation\SimulationCampaignStored;
 use App\Core\Simulation\SimulationScenarioRefused;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
  * Une campagne créée, lancée, rejouée — sans qu'aucun jeu du dépôt soit nommé. Ce qui est écrit se lit en SQL :
@@ -25,11 +27,14 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
 {
     private EntityManagerInterface $manager;
 
+    private EventDispatcher $events;
+
     protected function setUp(): void
     {
         $manager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($manager instanceof EntityManagerInterface);
         $this->manager = $manager;
+        $this->events = new EventDispatcher();
         $this->manager->getConnection()->beginTransaction();
     }
 
@@ -159,6 +164,28 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
         self::assertSame(['fils' => 3], $asked[2]);
     }
 
+    /** Ce qu'un plugin en dérive vient après elle : l'écouteur la lit déjà finie, en base. */
+    public function test_a_campaign_is_announced_once_it_is_stored_and_never_when_it_failed(): void
+    {
+        $announced = [];
+        $this->events->addListener(
+            SimulationCampaignStored::class,
+            function (SimulationCampaignStored $stored) use (&$announced): void {
+                $announced[] = [$stored->campaign->getSeed(), $this->rows()[0][0]];
+            },
+        );
+        $launcher = $this->launcher();
+        $launcher->run($launcher->create($this->game('un-jeu'), [], 11), 1.0);
+        $launcher->play($launcher->create($this->game('un-jeu0'), [], 12), 1.0);
+        $failing = $this->launcher(static fn () => throw new NativeGameEngineFailed('en panne'));
+        try {
+            $failing->run($failing->create($this->game('un-jeu1'), [], 13), 1.0);
+            self::fail('Elle devait échouer.');
+        } catch (NativeGameEngineFailed) {
+        }
+        self::assertSame([[11, 'finished']], $announced);
+    }
+
     public function test_a_game_without_campaigns_is_told_so(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -205,6 +232,7 @@ final class SimulationCampaignLauncherTest extends KernelTestCase
                 $this->manager->getRepository(SimulationCampaign::class),
             ),
             $this->manager,
+            $this->events,
         );
     }
 
