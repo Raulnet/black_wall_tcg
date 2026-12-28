@@ -1,0 +1,32 @@
+{
+  "format": "1.0",
+  "fingerprint": "c7c51d85bd1ac9d3449bb6acc3c88a9b9ff47b65567944170f696e1ab6715c20",
+  "deck": {"list": "yyr_river", "signature": "yyr", "legends": ["adam-smasher-ender-of-legends", "river-ward-detective-on-the-hunt", "viktor-vektor-sit-down-and-relax"]},
+  "library": "9a9e36606709ace9409d94ef38232e95e7fc8ab5f706c52bc1b29317f48ea9d7",
+  "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
+  "matchups": [
+    {"signature": "bbg", "first": {"campaigns": [{"id": "7b719fc7d0c8", "games": 2, "wins": 1}]}, "second": {"campaigns": []}}
+  ],
+  "plays": [
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "mantis-blades"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "meredith-stout-stone-cold-corpo"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 1, "value": {"total": 15, "inWins": 15}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "meredith-stout-stone-cold-corpo", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 1, "value": {"total": 15, "inWins": 15}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "mantis-blades"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}, "second": {"answer": "unwritten"}}]}
+  ],
+  "starts": [
+    {"cards": ["river-ward-detective-on-the-hunt"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1, "line": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "outcomes": {"held": {"games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}, "counter": {"games": 0, "none": 0, "cards": []}}, "drifts": [], "break": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}, "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "line": ["river-ward-detective-on-the-hunt", "mantis-blades"], "outcomes": null}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "line": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "outcomes": null}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "meredith-stout-stone-cold-corpo"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 1, "line": ["river-ward-detective-on-the-hunt", "meredith-stout-stone-cold-corpo"], "outcomes": null}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1, "line": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "outcomes": null}, "second": {"answer": "unwritten"}}]},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "matchups": [{"signature": "bbg", "first": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 0, "line": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "outcomes": null}, "second": {"answer": "unwritten"}}]}
+  ],
+  "discarded": [
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "zetatech-faceplate"], "reason": "Motif inventé pour l'exemple : personne n'a écarté ce play."}
+  ]
+}

@@ -476,15 +476,15 @@ serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerai
 <a id="drift-break"></a>
 #### Où se lisent un DRIFT et un BREAK
 
-**La synthèse compte des issues, elle ne nomme ni l'un ni l'autre** : il faut une ligne pour dire qu'on en est sorti, et elle n'en connaît pas. La dérivation de la bibliothèque la connaît, et c'est elle qui les nomme
-([E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md)) : un *suivi* hors de la ligne est un DRIFT, un *interrompu* un BREAK, un *fini avec la partie* ni l'un ni l'autre. **Un
+**La synthèse compte des issues, elle ne nomme ni l'un ni l'autre** : il faut une ligne pour dire qu'on en est sorti, et elle n'en connaît pas. La dérivation du playbook la connaît, et c'est elle qui les nomme
+([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)) : un *suivi* hors de la ligne est un DRIFT, un *interrompu* un BREAK, un *fini avec la partie* ni l'un ni l'autre. **Un
 DRIFT n'est pas un échec** : il peut être subi ou choisi, et valoir plus que la ligne ; sa value et son contre se lisent à côté, sans dire lequel des deux il a été.
 
 Deux précautions, que l'exemple montre :
 
 - **Être suivi d'abord par une autre carte n'empêche pas de tenir la ligne.** `River Ward → Zetatech` est la combo de *River Ward* qui creuse le plus, et les deux parties l'ont jouée ; mais *Mantis Blades* ou *Meredith* a suivi
   *River Ward* avant *Zetatech*. Lu sur la seule première carte, ce sont deux DRIFT ; lu sur toute la fenêtre, la ligne est tenue deux fois. **Les deux comptes sont dans la synthèse** : les parties où la ligne est tenue
-  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`. Sur les débuts du deck étudié dont la ligne continue, 13 parties : la carte de la ligne suit la première dans 8, et est jouée dans la fenêtre dans 12.
+  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`, au total et [non dérive par dérive](../playbook/README.md#manque). Sur les débuts du deck étudié dont la ligne continue, 13 parties : la carte de la ligne suit la première dans 8, et est jouée dans la fenêtre dans 12.
   Chez l'adversaire, 7 et 16 sur 21.
 - **Un début qui est toute la ligne n'a ni DRIFT ni BREAK** : si `A → B` creuse plus que `A → B → C`, le play finit à `B`, et rien n'est interrompu après lui.
 

@@ -1,0 +1,19 @@
+{
+  "format": "1.0",
+  "fingerprint": "bc0c2d184b8ccdf8d21b776a7242f34fe7311febabe64a0e6a008d4498c88e63",
+  "deck": {"list": "hanako_control_bbg", "signature": "bbg", "legends": ["alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor", "jackie-welles-pour-one-out-for-me"]},
+  "library": "9a9e36606709ace9409d94ef38232e95e7fc8ab5f706c52bc1b29317f48ea9d7",
+  "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
+  "matchups": [
+    {"signature": "yyr", "first": {"campaigns": []}, "second": {"campaigns": [{"id": "7b719fc7d0c8", "games": 2, "wins": 1}]}}
+  ],
+  "plays": [
+    {"cards": ["jackie-welles-pour-one-out-for-me", "alt-cunningham-soulkiller-architect"], "matchups": [{"signature": "yyr", "first": {"answer": "unwritten"}, "second": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1, "value": {"total": 13, "inWins": 20}}}]},
+    {"cards": ["jackie-welles-pour-one-out-for-me", "memory-relapse"], "matchups": [{"signature": "yyr", "first": {"answer": "unwritten"}, "second": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 1, "value": {"total": 20, "inWins": 20}}}]},
+    {"cards": ["jackie-welles-pour-one-out-for-me", "pyramid-song"], "matchups": [{"signature": "yyr", "first": {"answer": "unwritten"}, "second": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 1, "wins": 1, "value": {"total": 20, "inWins": 20}}}]}
+  ],
+  "starts": [
+    {"cards": ["jackie-welles-pour-one-out-for-me"], "matchups": [{"signature": "yyr", "first": {"answer": "unwritten"}, "second": {"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1, "line": ["jackie-welles-pour-one-out-for-me", "memory-relapse"], "outcomes": {"held": {"games": 1, "wins": 1, "value": {"total": 20, "inWins": 20}, "counter": {"games": 0, "none": 0, "cards": []}}, "drifts": [{"card": "jacked-in-voodoo-boy", "games": 1, "wins": 0, "value": {"total": -7, "inWins": 0}, "counter": {"games": 1, "none": 1, "cards": []}}], "break": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}, "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}}]}
+  ],
+  "discarded": []
+}
