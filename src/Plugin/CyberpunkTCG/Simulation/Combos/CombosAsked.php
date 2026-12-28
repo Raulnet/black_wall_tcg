@@ -15,7 +15,10 @@ use App\Plugin\CyberpunkTCG\Simulation\Values\DeclaredValues;
  */
 final readonly class CombosAsked
 {
-    /** The suites kept by seat, family and length (`document/engine/combos.md#limite`). */
+    /**
+     * The suites kept by seat, family and length when the settings say nothing (`document/engine/combos.md#limite`): the
+     * number of every campaign stored before `combos.limit` was a setting, so that each replays to the byte.
+     */
     public const int LIMIT = 100;
 
     /** A reading of `values.json` => its name in `points`. */
@@ -33,12 +36,18 @@ final readonly class CombosAsked
     ) {
     }
 
+    /** @param array<string, mixed> $settings the settings a campaign copied (`document/engine/native-config.md#clefs`) */
+    public static function limit(array $settings): int
+    {
+        return (int) ($settings['combos']['limit'] ?? self::LIMIT);
+    }
+
     /**
      * @param list<string> $lists the texts of every list of the campaign
      *
      * @return array{limit: int, links: list<array{string, string}>, readings: array<string, array{points: int, lines: list<array<string, int|string>>}>}
      */
-    public function of(array $lists, int $limit = self::LIMIT): array
+    public function of(array $lists, int $limit): array
     {
         $cards = [];
         foreach ($lists as $list) {

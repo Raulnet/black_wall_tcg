@@ -580,6 +580,44 @@ fn les_combos_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
     assert_eq!(alone, played(5));
 }
 
+/// **Une limite plus haute ajoute des lignes et n'en change aucune** (cyberpunk E17/2.3) : à 200, chaque ligne écrite à 100 est là, avec
+/// les mêmes nombres, et ce qui n'est pas écrit diminue d'autant.
+#[test]
+fn une_limite_plus_haute_garde_chaque_ligne_et_ses_nombres() {
+    let played = |limit: usize| -> Value {
+        let mut body = combining(&json!(["combos"]));
+        body["combos"]["limit"] = json!(limit);
+        let written = read(&body).unwrap().play(threads(4)).unwrap().write();
+
+        serde_json::from_str(&written).unwrap()
+    };
+    let (narrow, wide) = (played(100), played(200));
+    let mut added = 0;
+    for position in ["first", "second"] {
+        for seat in ["deck", "opponent"] {
+            for family in ["graph", "outside"] {
+                let counted = |of: &Value| of["opponents"][0][position]["combos"][seat][family].clone();
+                let (narrow, wide) = (counted(&narrow), counted(&wide));
+                let rows = |of: &Value| of["suites"].as_array().unwrap().clone();
+                let (fewer, more) = (rows(&narrow), rows(&wide));
+                for row in &fewer {
+                    assert!(more.contains(row), "{position}, {seat}, {family} : {row}");
+                }
+                let aside = |of: &Value| -> i64 {
+                    let others = of["others"].as_array().unwrap().iter();
+                    others.map(|length| length["distinct"].as_i64().unwrap()).sum()
+                };
+                assert_eq!(fewer.len() as i64 + aside(&narrow), more.len() as i64 + aside(&wide));
+                added += more.len() - fewer.len();
+            }
+        }
+    }
+    assert!(
+        added > 0,
+        "aucune longueur n'a plus de cent suites : ce test ne garde rien"
+    );
+}
+
 /// Les compter ne change aucun autre compte, les values comprises : seuls le format et la clef `combos` s'ajoutent.
 #[test]
 fn demander_les_combos_n_ajoute_que_leur_clef() {

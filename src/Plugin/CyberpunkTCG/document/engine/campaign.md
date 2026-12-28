@@ -59,7 +59,7 @@ Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : l
 | `--seed` | la graine de la campagne, de 0 à 2 147 483 647 ; sans elle, tirée au hasard, affichée et stockée |
 | `--scenario` | [le scénario](#scenario) dont elle fait partie ; sans lui, elle est le sien |
 | `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
-| `--replay=ID` | rejoue une campagne finie, avec sa configuration, sa graine et [les réglages de recherche qu'elle a recopiés](#recherche), et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
+| `--replay=ID` | rejoue une campagne finie, avec sa configuration, sa graine et les réglages qu'elle a recopiés, [ceux de la recherche](#recherche) et [la limite des combos](#limite-des-combos), et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
 | `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
 | `-v` | [montre la progression](#progression) ; sans elle, le moteur ne compte rien et ne dit rien avant la fin |
 
@@ -80,7 +80,7 @@ options qui ne vont pas ensemble.
 
 **Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le scénario, le nombre de parties, la synthèse une fois
 tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
-`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}`, le premier étant ses propres fils et le reste sa section de
+`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}`, le premier étant ses propres fils et le reste sa section de
 [`native_config.json`](native-config.md).
 
 | État | Quand |
@@ -221,6 +221,10 @@ tout de suite ; lancée par l'API, la cause est [là où sont les autres](#api).
 meilleure écartée, pour chaque siège qui cherche.
 
 `make cyberpunk-campaign-game` rejoue une partie de `mcts` comme une autre : la requête de sa campagne porte `search`.
+
+<a id="limite-des-combos"></a>
+**Une campagne qui demande [`combos`](combos.md) recopie de même leur limite**, [`combos.limit`](native-config.md#clefs) : la rejouer garde les mêmes lignes, quel que soit le réglage du moment. Une campagne stockée avant que
+ce réglage existe n'en porte pas ; elle en a gardé 100, et se rejoue à 100.
 
 <a id="signature"></a>
 ## La signature d'un deck

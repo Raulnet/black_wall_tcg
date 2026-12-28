@@ -21,6 +21,9 @@ const DEFAULTS: &str = r#"{
         "playouts5000": 36
       }
     },
+    "combos": {
+      "limit": 100
+    },
     "maxThreads": 12,
     "search": {
       "campaignPlayouts": 200,

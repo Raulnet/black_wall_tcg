@@ -79,6 +79,34 @@ final class CombosExampleTest extends TestCase
         self::assertSame($request, $sent);
     }
 
+    /**
+     * Cyberpunk E17/2.3 — the limit is the one the campaign copied. Settings that do not carry it, as those of every
+     * campaign stored before it was a setting, send the very body they sent then: the same campaign, to the byte.
+     */
+    public function testTheLimitIsTheOneOfTheSettingsAndAHundredWithoutIt(): void
+    {
+        $request = self::json(self::TRACKED . 'campaign-combos-request.json')['request'];
+        $bodies = [];
+        $campaigns = CampaignProvider::on(new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$bodies) {
+                $bodies[] = $options['body'];
+
+                return new MockResponse('{}', ['http_code' => 500]);
+            },
+        ));
+        foreach ([[], ['combos' => ['limit' => 100]], ['combos' => ['limit' => 200]]] as $settings) {
+            try {
+                $campaigns->play($request['configuration'], $request['seed'], $settings, 1.0);
+            } catch (NativeGameEngineUnavailable) {
+            }
+        }
+
+        self::assertCount(3, $bodies);
+        self::assertStringContainsString('"combos":{"limit":100,', $bodies[0]);
+        self::assertSame($bodies[0], $bodies[1]);
+        self::assertSame(str_replace('"limit":100,', '"limit":200,', $bodies[0]), $bodies[2]);
+    }
+
     /** The two counts of `combos.md#graphe`, over the whole corpus. */
     public function testTheLinksOfTheCorpusAreTheOnesTheContractCounts(): void
     {

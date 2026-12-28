@@ -31,6 +31,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
  * **A campaign that searches needs a budget** (cyberpunk E15/3.1, ADR 0913): `search.campaignPlayouts` of the settings it
  * copied, never of the machine as it is now. Without one it is refused when it is played, not when it is created: a
  * configuration is judged without asking the service.
+ *
+ * **The number of combos it keeps is copied too** ({@see CombosAsked::limit()}, cyberpunk E17/2.3).
  */
 final readonly class CyberpunkSimulationCampaign implements SimulationCampaignInterface
 {
@@ -106,7 +108,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         $deck = $this->lists->deck($configuration);
         $opponents = $this->lists->opponents($configuration);
         $combos = \in_array('combos', $configuration['synthesis'], true)
-            ? $this->combos->of([$deck['list'], ...array_column($opponents, 'list')])
+            ? $this->combos->of([$deck['list'], ...array_column($opponents, 'list')], CombosAsked::limit($settings))
             : null;
         $synthesis = self::served($this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,

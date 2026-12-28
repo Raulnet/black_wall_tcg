@@ -96,7 +96,7 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         ));
         self::assertSame(4, $campaign->getGames());
         self::assertSame(
-            ['serviceThreads', 'budgetMeasure', 'maxThreads', 'search', 'searchStudy'],
+            ['serviceThreads', 'budgetMeasure', 'combos', 'maxThreads', 'search', 'searchStudy'],
             array_keys($campaign->getSettings() ?? []),
         );
 

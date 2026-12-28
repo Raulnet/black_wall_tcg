@@ -34,6 +34,9 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     /** The volume of the study of the search (cyberpunk E15/5.1), asked for whole too. */
     private const array STUDY = ['gamesPerPair' => 64];
 
+    /** What a campaign keeps of its combos (cyberpunk E17/2.3), asked for whole too. */
+    private const array COMBOS = ['limit' => 200];
+
     private string $file;
 
     protected function setUp(): void
@@ -76,6 +79,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         file_put_contents($this->file, '{"un-autre":{"maxThreads":2},"cyberpunk_tcg":{"maxThreads":12}}');
         $settings = ['maxThreads' => 4, 'search' => ['playouts' => 500] + self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
         $settings['searchStudy'] = self::STUDY;
+        $settings['combos'] = self::COMBOS;
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -103,8 +107,9 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
                 ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'searchStudy' => ['gamesPerPair' => 12]],
                 '$.searchStudy.gamesPerPair',
             ],
+            [['maxThreads' => 4, 'search' => self::NO_BUDGET, 'combos' => ['limit' => 201]], '$.combos.limit'],
         ] as [$settings, $path]) {
-            $settings += ['budgetMeasure' => self::MEASURE, 'searchStudy' => self::STUDY];
+            $settings += ['budgetMeasure' => self::MEASURE, 'searchStudy' => self::STUDY, 'combos' => self::COMBOS];
             $error = $this->call(422, 'PUT', self::PATH, ['settings' => $settings]);
             self::assertSame('INVALID_SETTINGS', $error['code']);
             self::assertSame([$path], array_column($error['violations'], 'path'));
@@ -127,6 +132,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         });
         $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
         $settings['searchStudy'] = self::STUDY;
+        $settings['combos'] = self::COMBOS;
 
         $answer = $this->call(200, 'PUT', self::PATH, ['settings' => $settings]);
 
@@ -140,6 +146,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         file_put_contents($this->file, '{');
         $settings = ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'budgetMeasure' => self::MEASURE];
         $settings['searchStudy'] = self::STUDY;
+        $settings['combos'] = self::COMBOS;
 
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'GET', self::PATH)['code']);
         self::assertSame('UNREADABLE_SETTINGS', $this->call(409, 'PUT', self::PATH, ['settings' => $settings])['code']);

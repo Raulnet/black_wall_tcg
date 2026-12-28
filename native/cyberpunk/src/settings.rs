@@ -1,9 +1,10 @@
-//! Les clefs de Cyberpunk TCG dans `native_config.json` (cyberpunk E14/1.3, ADR 0900) : les défauts de la recherche, et le volume
+//! Les clefs de Cyberpunk TCG dans `native_config.json` (cyberpunk E14/1.3, ADR 0900) : les défauts de la recherche, combien de
+//! suites une campagne garde de ses combos (E17/2.3, ADR 0928), et le volume
 //! de la mesure de son budget (E15/4.1, ADR 0920), que lit [`crate::budget`] et jamais le service, et celui de l'étude de la
 //! recherche (E15/5.1, ADR 0922), que lit la commande PHP qui la joue. Le plafond de fils, à côté d'elles dans la même section, appartient au core.
 //!
-//! **Le moteur ne les applique pas de lui-même** : une requête porte les réglages de sa recherche (`document/engine/http.md`,
-//! `search`), et l'appelant les prend de ce que `GET /health` dit que le service a lu. Une partie se rejoue donc de sa
+//! **Le moteur ne les applique pas de lui-même** : une requête porte les réglages de sa recherche et sa limite (`document/engine/http.md`,
+//! `search`, `combos.limit`), et l'appelant les prend de ce que `GET /health` dit que le service a lu. Une partie se rejoue donc de sa
 //! requête, et une campagne des réglages qu'elle a copiés.
 
 use std::num::NonZeroU32;
@@ -18,6 +19,7 @@ use crate::search::EXPLORATION;
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct Settings {
     budget_measure: BudgetMeasure,
+    combos: Combos,
     search: Search,
     search_study: SearchStudy,
 }
@@ -46,6 +48,25 @@ impl Default for Search {
         }
     }
 }
+
+/// Ce qu'une campagne garde de ses combos (`document/engine/combos.md#limite`).
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+struct Combos {
+    /// Les suites gardées par siège, famille et longueur.
+    #[serde(deserialize_with = "limit")]
+    limit: u32,
+}
+
+impl Default for Combos {
+    fn default() -> Combos {
+        Combos { limit: 100 }
+    }
+}
+
+/// La plus grande limite : au-delà, la synthèse d'une campagne contre sept signatures approche la mémoire que PHP a pour la relire
+/// (`document/engine/combos.md#plafond`).
+const LARGEST_LIMIT: u32 = 200;
 
 /// Combien de parties joue chaque série de [la mesure du budget](crate::budget), sous le budget qu'elle étudie. Zéro : la
 /// série n'est pas jouée. Les budgets, eux, sont ceux de l'ADR 0913 et ne se règlent pas ici.
@@ -126,6 +147,17 @@ fn games_per_pair<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::
     Ok(games)
 }
 
+fn limit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+    let limit = u32::deserialize(deserializer)?;
+    if !(1..=LARGEST_LIMIT).contains(&limit) {
+        return Err(serde::de::Error::custom(format!(
+            "« combos.limit » vaut {limit}, un nombre de 1 à {LARGEST_LIMIT} est attendu"
+        )));
+    }
+
+    Ok(limit)
+}
+
 fn exploration<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
     let exploration = f64::deserialize(deserializer)?;
     if exploration < 0.0 {
@@ -161,6 +193,8 @@ mod tests {
 
     const MEASURE: &str = r#""budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}}"#;
 
+    const COMBOS: &str = r#""combos":{"limit":100}"#;
+
     const STUDY: &str = r#""searchStudy":{"gamesPerPair":32}"#;
 
     fn read_text(text: &str) -> Result<String, String> {
@@ -171,7 +205,7 @@ mod tests {
     fn un_budget_a_son_defaut_et_null_ecrit_n_en_donne_aucun() {
         let budgets = |campaign: &str, board: &str| {
             Ok(format!(
-                r#"{{{MEASURE},"search":{{"campaignPlayouts":{campaign},"exploration":1.4142135623730951,"playouts":{board}}},{STUDY}}}"#
+                r#"{{{MEASURE},{COMBOS},"search":{{"campaignPlayouts":{campaign},"exploration":1.4142135623730951,"playouts":{board}}},{STUDY}}}"#
             ))
         };
 
@@ -185,7 +219,7 @@ mod tests {
         assert_eq!(
             read_text(r#"{"search":{"playouts":500,"campaignPlayouts":50,"exploration":0}}"#),
             Ok(format!(
-                r#"{{{MEASURE},"search":{{"campaignPlayouts":50,"exploration":0.0,"playouts":500}},{STUDY}}}"#
+                r#"{{{MEASURE},{COMBOS},"search":{{"campaignPlayouts":50,"exploration":0.0,"playouts":500}},{STUDY}}}"#
             ))
         );
     }
@@ -199,6 +233,26 @@ mod tests {
             "{{{}",
             MEASURE.replace(r#""playouts5000":36},"againstB"#, r#""playouts5000":0},"againstB"#)
         )));
+    }
+
+    /// Cent suites par défaut, deux cents au plus (cyberpunk E17/2.3) ; aucun `null` : une campagne a toujours une limite.
+    #[test]
+    fn la_limite_des_combos_va_de_un_a_son_plafond() {
+        for limit in [1, 100, 200] {
+            let read = read_text(&format!(r#"{{"combos":{{"limit":{limit}}}}}"#)).unwrap();
+            assert!(
+                read.contains(&format!(r#""combos":{{"limit":{limit}}},"search""#)),
+                "{read}"
+            );
+        }
+        assert!(read_text(r#"{"combos":{}}"#).unwrap().contains(COMBOS));
+        for limit in [0, 201] {
+            let refused = read_text(&format!(r#"{{"combos":{{"limit":{limit}}}}}"#)).unwrap_err();
+            assert_eq!(
+                refused,
+                format!("« combos.limit » vaut {limit}, un nombre de 1 à 200 est attendu")
+            );
+        }
     }
 
     /// Trente-deux parties par paire par défaut (ADR 0922) ; en dessous de huit, une seule graine n'a pas toutes ses variantes.
@@ -237,6 +291,8 @@ mod tests {
                 r#"{"budgetMeasure":{"againstBudgetBelow":{"playouts50":4}}}"#,
                 "playouts50",
             ),
+            (r#"{"combos":{"limit":null}}"#, "null"),
+            (r#"{"combos":{"kept":100}}"#, "kept"),
             (r#"{"searchStudy":{"seeds":4}}"#, "seeds"),
         ] {
             let refused = read_text(text).unwrap_err();
