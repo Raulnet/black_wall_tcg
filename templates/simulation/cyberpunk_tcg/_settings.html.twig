@@ -29,6 +29,16 @@
     <p class="form-text">How much the search tries the actions it has tried least; √2 by default.</p>
     <div data-refusals></div>
 </div>
+<div class="mb-3" data-path="$.combos.limit">
+    <label class="form-label" for="combos-limit">Combos kept by a campaign</label>
+    <input type="number" class="form-control" id="combos-limit" min="1" max="200" step="1" required
+           data-setting="combos.limit">
+    <p class="form-text">
+        How many suites of each length a campaign keeps, for each player, of its combos and of its unlinked suites; 100 by default,
+        200 at most. A campaign copies it when it starts.
+    </p>
+    <div data-refusals></div>
+</div>
 <fieldset class="mb-3">
     <legend class="fs-6">Games of the budget measure</legend>
     <p class="form-text">

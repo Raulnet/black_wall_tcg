@@ -3,7 +3,7 @@
 <a id="fichier"></a>
 
 `native/config/native_config.json` dit au service `engine` combien de fils il peut prendre sur cette machine, les défauts
-de la recherche, le volume de [la mesure de son budget](search-budget.md) et celui de [l'étude de la recherche](../study/search/README.md). Il est propre à la machine, donc **jamais suivi par git**
+de la recherche, combien de [combos](combos.md#limite) une campagne garde, le volume de [la mesure de son budget](search-budget.md) et celui de [l'étude de la recherche](../study/search/README.md). Il est propre à la machine, donc **jamais suivi par git**
 ([ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md)).
 Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-simulations/1.3-native-config-json-genere-au-build.md).
 
@@ -14,6 +14,7 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
       "againstBaseline": {"playouts50": 360, "playouts200": 360, "playouts1000": 90, "playouts5000": 36},
       "againstBudgetBelow": {"playouts200": 180, "playouts1000": 90, "playouts5000": 36}
     },
+    "combos": {"limit": 100},
     "maxThreads": 12,
     "search": {
       "campaignPlayouts": 200,
@@ -34,6 +35,7 @@ Né avec la fiche [cyberpunk E14/1.3](../../../../../docs/tasks/cyberpunk/E14-si
 | `search.playouts` | le budget d'une décision de [`mcts`](README.md#mcts) au plateau, en parties tirées, au moins 1 ; jamais un temps ([ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-etapes-apres-le-retrait-du-php-synthese-par-campagne-rien-de-brut.md)) | `1000` ([ADR 0921](../../../../../docs/adr/0921-mcts-cherche-a-1-000-tirages-au-plateau-et-200-en-campagne-reunit-les-exemplaires-en-main-et-une-legend-face-cachee-n-a-pas-de-classification.md), [la mesure](search-budget.md)) ; `null` : aucun, `mcts` est refusé | ce jeu, `native/cyberpunk/src/settings.rs` |
 | `search.campaignPlayouts` | le même, pour une décision d'une campagne | `200` (le même ADR) ; `null` de même | ce jeu |
 | `search.exploration` | la constante d'exploration de la recherche, au plateau comme en campagne, un nombre d'au moins 0 | √2 | ce jeu |
+| `combos.limit` | combien de suites [une campagne garde de ses combos](combos.md#limite), par siège, famille et longueur, de 1 à [200](combos.md#plafond) | `100` ([ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md), point 9) | ce jeu |
 | `budgetMeasure.againstBaseline.playouts…` | combien de parties [la mesure du budget](search-budget.md) joue contre `baseline` à 50, 200, 1 000 et 5 000 tirages ; `0`, la série n'est pas jouée | 360, 360, 90, 36 ([ADR 0920](../../../../../docs/adr/0920-le-volume-de-la-mesure-du-budget-est-un-reglage-de-native-config-moyen-par-defaut.md)) | `make cyberpunk-budget-play` |
 | `budgetMeasure.againstBudgetBelow.playouts…` | de même, à 200, 1 000 et 5 000 tirages, contre `mcts` au budget mesuré juste en dessous | 180, 90, 36 | `make cyberpunk-budget-play` |
 | `searchStudy.gamesPerPair` | combien de parties [l'étude de la recherche](../study/search/README.md) joue par paire de listes, dans chacun de ses trois scénarios : [un multiple de 8, ou de 1 à 7](#volume-de-l-etude) | `32` ([ADR 0922](../../../../../docs/adr/0922-l-etude-du-siege-mcts-a-32-parties-par-paire-par-defaut-reglables-et-se-livre-sur-trois-parties.md)) | `make cyberpunk-search-study-play` |
@@ -54,7 +56,7 @@ refusé. Contrairement aux volumes de la mesure, **la commande le demande au ser
 ([pourquoi](campaign.md#api)). `baseline` et `random` ne lisent aucune clef de `search`.
 
 **Le service lit les trois clefs de `search` et ne les applique pas de lui-même** : PHP les reprend de `GET /health` et les envoie avec chaque question
-([`search`](http.md#search)). L'écran de création dit celle du plateau, lue au même endroit, ou son absence. Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche).
+([`search`](http.md#search)). L'écran de création dit celle du plateau, lue au même endroit, ou son absence. Le plateau prend celles du moment ; une campagne garde [celles qu'elle a recopiées](campaign.md#recherche). `combos.limit` suit le même chemin, pour une campagne seulement.
 
 <a id="budget-e2e"></a>
 **Les serveurs Playwright seuls remplacent `search.playouts`** : `make e2e-server` et `make js-e2e-cyberpunk` donnent au processus PHP qu'ils démarrent
@@ -103,8 +105,8 @@ Les fils du service servent tous les jeux : avec plusieurs sections, c'est le pl
 côte et la commande à lancer :
 
 ```json
-{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 500}, "searchStudy": {"gamesPerPair": 32}},
- "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 1000}, "searchStudy": {"gamesPerPair": 32}},
+{"written": {"maxThreads": 5, "budgetMeasure": {"…": "…"}, "combos": {"limit": 100}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 500}, "searchStudy": {"gamesPerPair": 32}},
+ "applied": {"serviceThreads": 1, "maxThreads": 12, "budgetMeasure": {"…": "…"}, "combos": {"limit": 100}, "search": {"campaignPlayouts": 200, "exploration": 1.4142135623730951, "playouts": 1000}, "searchStudy": {"gamesPerPair": 32}},
  "appliedError": null,
  "applyWith": "docker compose restart engine"}
 ```

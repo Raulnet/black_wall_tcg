@@ -229,16 +229,17 @@ Une campagne garde aussi les suites **que le graphe ne relie pas** : c'est là q
 Par signature adverse et par position, pour chaque siège, chaque famille — [`graph`](#suite), les combos, et [`outside`](#hors-graphe) — et chaque longueur,
 2, 3 et 4 cartes, la synthèse écrit :
 
-1. **les 100 suites dont la value totale est la plus grande** ;
-2. le [début](#derives) de toute suite écrite, même au-delà des 100.
+1. **les suites dont la value totale est la plus grande**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
+2. le [début](#derives) de toute suite écrite, même au-delà de cette limite.
 
 - **La value totale** est la somme, sur les parties de la campagne, de celle de [la fois retenue](#depart). Une combo monte si elle est forte et jouée souvent ; `value.total / games` est sa moyenne.
 - **Le classement est décroissant, sans valeur absolue** : ce qu'une combo retire à l'adversaire est déjà dans l'écart creusé, en positif.
 - **Une value totale négative n'exclut rien.** Une combo qui coûte est dernière ; elle n'est écrite que si les places ne sont pas remplies. Chez *yyr_river*, les 78 combos de deux cartes
-  sont toutes écrites, dont 31 négatives. Aucune des 100 n'est négative à trois ou quatre cartes.
+  sont toutes écrites, dont 31 négatives. Aucune des 100 premières n'est négative à trois ou quatre cartes.
 - **À value égale**, [l'ordre des lignes](#ligne) départage : la même graine rend la même synthèse à l'octet.
 - Les places qu'une famille ou une longueur n'emplit pas restent vides. Un début ajouté par le point 2 n'en prend pas, et il est toujours de la famille de sa dérive.
-- **`limit` publie la limite**, un seul nombre pour toutes : `100`.
+- **`limit` publie la limite que la campagne a eue**, un seul nombre pour toutes : le réglage, ou son défaut si elle a été jouée avant qu'il existe.
+- **Une limite plus haute ajoute des lignes et n'en change aucune** : chacune est comptée sur toute la campagne, quelle que soit la coupe. Seul `others` diminue de ce qui est écrit en plus.
 
 **`others` publie ce qui n'est pas écrit**, dans chaque famille de chaque siège, une ligne par longueur, même à zéro : `distinct`, le nombre de suites différentes
 écartées, `plays`, la somme de leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple](#exemple), dont la limite est 15,
@@ -251,8 +252,22 @@ l'adversaire joue 442 combos de quatre cartes ; 15 sont écrites :
 **La coupe se fait une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
 synthèse qui dépend du partage des parties.
 
+<a id="plafond"></a>
+**Le réglage va de 1 à 200**, et le service refuse de démarrer au-delà, en le disant. Ce n'est pas le moteur qui borne, c'est PHP, qui relit une synthèse entière avec 512 Mo. Mesuré le 2026-12-28 sur
+[96 parties](../../../../../docs/tasks/cyberpunk/E17-playbook/2.3-le-nombre-de-combos-gardees-un-reglage.md#mesures) de *yyr_river* contre *hanako_control_bbg* ; « sept signatures » est la même synthèse recopiée sept fois, le nombre de signatures des dix listes suivies :
+
+| Limite | La synthèse | Ses combos | Le moteur, au plus haut | PHP, sept signatures, au plus haut |
+|---:|---:|---:|---:|---:|
+| 100 | 2,1 Mo | 2,0 Mo | 64 Mo | 176 Mo |
+| **200** | 3,5 Mo | 3,4 Mo | 79 Mo | **289 Mo** |
+| 300 | 4,8 Mo | 4,6 Mo | 79 Mo | 388 Mo |
+| 400 | 5,8 Mo | 5,6 Mo | 79 Mo | 472 Mo |
+
+Une vraie campagne de sept signatures tient davantage : 184 Mo décodée à 100 ([la mesure](speed.md#taille-combos)), contre 146 ici, parce que plus de parties remplissent plus de places. À 200, elle en demanderait environ 390 *(calculé)* ; à 300, plus que les 512. Ce qui
+reste à 200 est pour [les issues d'un début](#taille-issues), qui ne sont pas encore comptées.
+
 <a id="mesure"></a>
-**Ce qu'elle garde, mesuré** sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, le deck étudié premier, pour le deck étudié. « Négatives » : leur value totale l'est.
+**Ce qu'elle garde à 100, son défaut, mesuré** sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, le deck étudié premier, pour le deck étudié. « Négatives » : leur value totale l'est.
 « Part de la value » : ce que les 100 tiennent de la somme des values totales positives. « Aussi fréquentes » : combien des 100 seraient dans les 100 plus jouées. « La 100ᵉ » :
 sa value totale en points, et ses parties.
 
@@ -594,7 +609,7 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
 - **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap` et les quatre mesures ; et tout ce que porte [une issue](#ligne-issue), contre compris.
 - **Ne s'additionnent pas** : `opponentLists`, une même liste pouvant être dans les deux ; `examples`, un rang n'ayant de sens que dans sa campagne ; `ways`, dont seules
   trois façons sont gardées.
-- **Une ligne absente n'est pas un zéro** quand `others` a écarté des suites de sa longueur : sa value totale est au plus celle de la 100ᵉ, et son nombre de parties est inconnu, peut-être
+- **Une ligne absente n'est pas un zéro** quand `others` a écarté des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, et son nombre de parties est inconnu, peut-être
   grand. Une combo gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
@@ -709,7 +724,7 @@ Son sixième tour ne compte pas : les sept Gigs y sont constatés avant la Main 
 
 Value moyenne : 38 / 2 = +19, presque quatre tours d'avance. Écart moyen : 6 / 2 = 3 tours. Power jouée par tour : 35 / (6 + 2) = 4,4.
 
-[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 15 et non de 100** : à 100, le fichier pèse 417 Ko et ne se lit plus ;
+[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 15 et non [celle d'une campagne](#limite)** : à 100, le fichier pèse 417 Ko et ne se lit plus ;
 à 15, il en pèse 123, et montre ce que la limite écarte et les débuts qu'elle fait ajouter. Les suites jouées, et celles qui sont écrites, débuts compris :
 
 | | Combos jouées | Écrites | Hors du graphe, jouées | Écrites |
@@ -729,7 +744,7 @@ parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin 
 - **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : les liens entre les cartes de toutes les listes de la campagne, lus de
   `Deck/Interaction/CyberpunkInteractionIndex` sur les deux cartes seules, jamais de `CyberpunkDeckInteractions`, dont les liens [dépendent du deck](#graphe) ; et l'échelle, les points et ce que la règle donne à
   chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). L'index et ce fichier entrent donc dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
-- **La limite est un paramètre de la requête** : 100 dans une campagne, 15 dans [l'exemple](#exemple).
+- **La limite est un paramètre de la requête** : [`combos.limit`](native-config.md#clefs), telle que la campagne l'a recopiée, 15 dans [l'exemple](#exemple). Le plafond est celui du réglage ; la requête n'en a pas.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 

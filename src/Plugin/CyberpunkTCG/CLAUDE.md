@@ -129,7 +129,7 @@ de la mise en place à la victoire.
   domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les dix](document/engine/campaign.md#signature). Sa progression ne se compte que
   demandée : `-v` à la commande, `SIMULATION_PROGRESS_SECONDS` pour l'écran — [la progression](document/engine/campaign.md#progression).
 - **Une campagne compte aussi les combos de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes liées jouées en quatre tours, classées
-  par la value qu'elles creusent, les 100 premières de chaque longueur, et à part celles que rien ne lie. PHP envoie les liens et l'échelle, le moteur compte
+  par la value qu'elles creusent, les premières de chaque longueur (`combos.limit` de `native_config.json`, 100 par défaut, 200 au plus), et à part celles que rien ne lie. PHP envoie les liens et l'échelle, le moteur compte
   (`campaign/combos/`), `Simulation/SynthesisCombos` garde ; l'API en sert une position à la fois — [le contrat](document/engine/combos.md).
 - **Un play a son contrat**, une suite de cartes liées et ses dérives, sans aucun poids, et la bibliothèque qui les porte tous le sien (`Play.schema.json`, `PlayLibrary.schema.json`).
   Le playbook d'une liste en porte le poids, par signature adverse et par position (`Playbook.schema.json`). Rien ne les dérive encore — [le contrat](document/playbook/README.md).

@@ -10,6 +10,7 @@
     "maxThreads",
     "search",
     "budgetMeasure",
+    "combos",
     "searchStudy"
   ],
   "properties": {
@@ -128,6 +129,22 @@
               "maximum": 4294967295
             }
           }
+        }
+      }
+    },
+    "combos": {
+      "description": "Ce qu'une campagne garde de ses combos (E17/2.3, ADR 0928). `document/engine/combos.md#limite`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limit"
+      ],
+      "properties": {
+        "limit": {
+          "description": "Les suites gardées par siège, famille et longueur ; au plus 200 (`document/engine/combos.md#plafond`).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
         }
       }
     },

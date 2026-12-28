@@ -79,7 +79,7 @@ fn health_rend_les_reglages_du_jeu_que_le_service_a_lus() {
 
     assert_eq!(
         body,
-        r#"{"service":"engine","version":"0.1.0","contract":"1.4","games":{"cyberpunk_tcg":"1.12"},"threads":4,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"maxThreads":16,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}"#
+        r#"{"service":"engine","version":"0.1.0","contract":"1.4","games":{"cyberpunk_tcg":"1.12"},"threads":4,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"combos":{"limit":100},"maxThreads":16,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}"#
     );
 }
 

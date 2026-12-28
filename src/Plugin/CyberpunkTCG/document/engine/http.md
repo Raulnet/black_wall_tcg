@@ -611,7 +611,7 @@ dort entre deux lignes ([ce que ça coûte](../../../../../docs/tasks/cyberpunk/
 
 | Clef | Valeur |
 |---|---|
-| `limit` | combien de suites garder par siège, famille et longueur ; PHP envoie 100, au moins 1 |
+| `limit` | combien de suites garder par siège, famille et longueur ; PHP envoie [`combos.limit`](native-config.md#clefs) des réglages de la campagne, au moins 1 |
 | `links` | les paires de cartes liées, `["6th-street-recruits","royce-don-t-call-me-simon"]`, parmi celles des listes de la campagne, [lues sur les deux cartes seules](combos.md#graphe) ; une clef hors du corpus est refusée |
 | `readings` | pour `eddies`, `cards`, `power` et `gigs` : `points`, ce que vaut une unité, et `lines`, ce que la règle donne à chaque tour, tels que [`values.json`](../../Resources/Values/values.json) les déclare ; `lines` vide, la règle ne donne rien. Une ligne écrite couvre un tour une fois et une seule, aux deux positions |
 
