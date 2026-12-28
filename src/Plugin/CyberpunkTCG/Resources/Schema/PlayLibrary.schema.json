@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/play-library.schema.json",
+  "title": "Cyberpunk TCG — la bibliothèque des plays",
+  "description": "Le fichier suivi de tous les plays, et les campagnes dont ils sortent. Un play y est un objet que `Play.schema.json` décrit. Le document : `document/playbook/README.md#bibliotheque`.",
+  "$comment": "Version 1.0 (cyberpunk E17/1.2). L'ordre, l'empreinte, l'`id` des campagnes et la présence des débuts sont dits par le document : un schéma ne sait pas les tenir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "fingerprint",
+    "campaigns",
+    "plays"
+  ],
+  "properties": {
+    "format": {
+      "description": "La version de la bibliothèque et des plays qu'elle porte.",
+      "const": "1.0"
+    },
+    "fingerprint": {
+      "description": "SHA-256 de `format`, `campaigns` et `plays`, écrits dans cet ordre en JSON compact.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "campaigns": {
+      "description": "Les campagnes citées, dans l'ordre où elles ont été stockées ; chacune une fois.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Campaign"
+      }
+    },
+    "plays": {
+      "description": "Les plays, dans l'ordre de `cards`, le plus court d'abord quand l'un commence l'autre. Chacun tient à `Play.schema.json`.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "Campaign": {
+      "description": "Une campagne : tout ce qui décide des parties qu'elle a jouées.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scenario",
+        "seed",
+        "deck",
+        "opponents",
+        "behaviours",
+        "seeds",
+        "variants",
+        "search"
+      ],
+      "properties": {
+        "id": {
+          "description": "Les douze premiers caractères du SHA-256 des clefs `seed` à `search`, dans cet ordre, en JSON compact : les mêmes parties ont le même. Ce n'est pas le numéro de la base, qu'une base recréée perd.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "scenario": {
+          "description": "Le scénario sous lequel elle est rangée ; `null`, elle est seule.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "seed": {
+          "description": "Sa graine.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "deck": {
+          "description": "Le deck étudié.",
+          "$ref": "#/$defs/List"
+        },
+        "opponents": {
+          "description": "Les listes adverses jouées, dans l'ordre de leurs noms, une signature demandée étant remplacée par ses listes.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/List"
+          }
+        },
+        "behaviours": {
+          "description": "Le comportement de chaque siège.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deck",
+            "opponent"
+          ],
+          "properties": {
+            "deck": {
+              "$ref": "#/$defs/Behaviour"
+            },
+            "opponent": {
+              "$ref": "#/$defs/Behaviour"
+            }
+          }
+        },
+        "seeds": {
+          "description": "Le nombre de graines jouées contre chaque liste.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "variants": {
+          "description": "Ce qu'elle impose, dans l'ordre des rangs.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Variant"
+          }
+        },
+        "search": {
+          "description": "Le budget de la recherche, recopié de ses réglages ; `null` quand aucun siège ne cherche.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "playouts",
+                "exploration"
+              ],
+              "properties": {
+                "playouts": {
+                  "description": "Les parties tirées par décision (`search.campaignPlayouts`).",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "exploration": {
+                  "description": "La constante d'exploration d'UCB1.",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "List": {
+      "description": "Le nom d'un fichier de liste sous `Resources/Decks/`, sans son extension : `yyr_river`, `community/triple-b-bbb`.",
+      "type": "string",
+      "pattern": "^(community\\/)?[a-z0-9]+([_-][a-z0-9]+)*$"
+    },
+    "Behaviour": {
+      "description": "Un comportement de `CyberpunkCpuBehaviour`.",
+      "enum": [
+        "baseline",
+        "random",
+        "mcts"
+      ]
+    },
+    "Variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deckHand",
+        "opponentHand",
+        "first"
+      ],
+      "properties": {
+        "deckHand": {
+          "description": "La main de départ du deck étudié : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+          "enum": [
+            "keep",
+            "mulligan",
+            null
+          ]
+        },
+        "opponentHand": {
+          "description": "La main de départ de l'adversaire : gardée, ou changée par son mulligan (règle 7.9.3) ; `null`, son comportement en décide.",
+          "enum": [
+            "keep",
+            "mulligan",
+            null
+          ]
+        },
+        "first": {
+          "description": "Qui joue premier (règle 7.5) ; `null`, la graine et les comportements en décident.",
+          "enum": [
+            "deck",
+            "opponent",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

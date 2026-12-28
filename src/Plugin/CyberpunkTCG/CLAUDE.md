@@ -131,6 +131,8 @@ de la mise en place à la victoire.
 - **Une campagne compte aussi les combos de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes liées jouées en quatre tours, classées
   par la value qu'elles creusent, les 100 premières de chaque longueur, et à part celles que rien ne lie. PHP envoie les liens et l'échelle, le moteur compte
   (`campaign/combos/`), `Simulation/SynthesisCombos` garde ; l'API en sert une position à la fois — [le contrat](document/engine/combos.md).
+- **Un play a son contrat**, une suite de cartes liées et ses dérives, sans aucun poids, et la bibliothèque qui les porte tous le sien (`Play.schema.json`, `PlayLibrary.schema.json`).
+  Rien ne les dérive encore — [le contrat](document/playbook/README.md).
 - **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
   règle, taux, values nommées et leurs lignes de base. [Le dossier des values](document/values/README.md) dit la même chose en
   toutes lettres, ce qu'un test tient : les deux se corrigent ensemble. Chaque règle citée y porte l'empreinte de son texte,
