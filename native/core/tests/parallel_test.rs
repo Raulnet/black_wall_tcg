@@ -162,7 +162,7 @@ impl Client {
 }
 
 fn enveloped(content: &str) -> String {
-    format!(r#"{{"contract":"1.4","content":"1.0",{content}}}"#)
+    format!(r#"{{"contract":"1.5","content":"1.0",{content}}}"#)
 }
 
 /// `clients` connexions ouvertes à la fois, chacune sur son fil : ce que rend chacune, dans l'ordre de leur numéro.
@@ -183,7 +183,7 @@ fn meet(port: u16, threads: usize) {
         client.post("/meeting_game/play", &enveloped(&format!(r#""meet":{threads}"#)))
     });
 
-    let expected = r#"{"contract":"1.4","content":"1.0","result":true}"#;
+    let expected = r#"{"contract":"1.5","content":"1.0","result":true}"#;
     assert!(
         met.iter()
             .all(|(status, body)| (*status, body.as_str()) == (200, expected)),

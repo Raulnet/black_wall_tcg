@@ -114,14 +114,15 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         $combos = SynthesisCombos::isAsked($configuration)
             ? $this->combos->of([$deck['list'], ...array_column($opponents, 'list')], CombosAsked::limit($settings))
             : null;
-        $synthesis = self::served($this->engine->askWithin(NativeGameRoute::Campaign, [
+        $answer = $this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,
             'seed' => $seed,
             'deck' => $deck,
             'opponents' => $opponents,
             ...(null === $search ? [] : ['search' => $search]),
             ...(null === $combos ? [] : ['combos' => $combos]),
-        ], $timeout, $progress));
+        ], $timeout, $progress);
+        $synthesis = self::served($answer);
         $faults = $this->guard->violations($synthesis, $configuration);
         if ([] !== $faults) {
             throw new NativeGameEngineFailed(\sprintf(
@@ -134,7 +135,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
             ));
         }
 
-        return new PlayedCampaign($synthesis['games'], $synthesis);
+        return new PlayedCampaign($synthesis['games'], $synthesis, $answer->peakMemory);
     }
 
     /**

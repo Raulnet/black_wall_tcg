@@ -11,7 +11,7 @@ use crate::contract::GameRoute;
 
 /// Ce que le core remet à un moteur : la route de jeu et le corps de la requête SANS son enveloppe.
 ///
-/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.4","content":"2.0","state":{…}}`, le moteur de
+/// Pour `POST /cyberpunk_tcg/advance` et le corps `{"contract":"1.5","content":"2.1","state":{…}}`, le moteur de
 /// `cyberpunk_tcg` reçoit `route = GameRoute::Advance` et `body = {"state":{…}}`. Le core a déjà vérifié la méthode,
 /// la route et les deux versions ; ce qui reste du corps est le CONTENU de la route, opaque au core. `Map` est un objet
 /// JSON (un tableau associatif PHP), ses clefs triées : l'ordre d'un objet reçu ne porte aucun sens.
@@ -64,7 +64,14 @@ pub enum Outcome {
     /// `200 {"result": …}`, le même corps qu'[`Outcome::Answered`] — et ce que le moteur a chronométré de son propre
     /// travail (cyberpunk E11/4.4). La durée part dans l'en-tête `Server-Timing`, jamais dans le corps : deux requêtes
     /// identiques gardent deux corps identiques. Ce qu'elle compte appartient au document du jeu.
-    Measured { result: RawJson, engine: Duration },
+    ///
+    /// `peak_memory`, en octets ([`crate::memory`]), est la seule mesure qui parte DANS le corps, sous `peakMemory`, à côté du
+    /// `result` : une réponse en flux n'a plus d'en-tête à la fin de son travail. `None`, la clef est absente.
+    Measured {
+        result: RawJson,
+        engine: Duration,
+        peak_memory: Option<u64>,
+    },
     /// `422 {"refusal": {"code", "rule", "message"}}` — une règle du jeu refuse.
     Refused(Refusal),
     /// `501 {"not_migrated": {"route", "message"}}` — la requête est lisible, la route connue, mais ce moteur ne sait

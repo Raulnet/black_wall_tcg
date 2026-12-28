@@ -81,7 +81,7 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
         send(port, "GET", "/health", ""),
         (
             200,
-            r#"{"service":"engine","version":"0.1.0","contract":"1.4","games":{"echo_game":"1.0"},"threads":1,"settings":{"echo_game":{"maxThreads":12}}}"#.to_owned()
+            r#"{"service":"engine","version":"0.1.0","contract":"1.5","games":{"echo_game":"1.0"},"threads":1,"settings":{"echo_game":{"maxThreads":12}}}"#.to_owned()
         )
     );
     assert_eq!(
@@ -89,11 +89,11 @@ fn le_service_adresse_une_requete_http_au_moteur_du_jeu_nomme() {
             port,
             "POST",
             "/echo_game/legal-actions",
-            r#"{"contract":"1.4","content":"1.0","seat":0}"#
+            r#"{"contract":"1.5","content":"1.0","seat":0}"#
         ),
         (
             200,
-            r#"{"contract":"1.4","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
+            r#"{"contract":"1.5","content":"1.0","result":{"route":"legal-actions","body":{"seat":0}}}"#.to_owned()
         )
     );
     let (status, body) = send(port, "POST", "/other_game/advance", "{}");
@@ -149,19 +149,19 @@ fn une_progression_change_la_reponse_en_lignes_dont_la_derniere_est_la_reponse()
         };
         service.run(&registry, &machine)
     });
-    let body = |outcome: &str| format!(r#"{{"contract":"1.4","content":"2.1","outcome":"{outcome}"}}"#);
+    let body = |outcome: &str| format!(r#"{{"contract":"1.5","content":"2.1","outcome":"{outcome}"}}"#);
     let path = "/telling_game/campaign";
 
-    let answer = r#"{"contract":"1.4","content":"2.1","result":[1,2]}"#;
-    let late = r#"{"contract":"1.4","error":{"code":"bad_request","message":"dit trop tard"}}"#;
-    let panicked = r#"{"contract":"1.4","error":{"code":"engine_failure","message":"le moteur a échoué en traitant la route campaign (voir le journal du service)"}}"#;
+    let answer = r#"{"contract":"1.5","content":"2.1","result":[1,2]}"#;
+    let late = r#"{"contract":"1.5","error":{"code":"bad_request","message":"dit trop tard"}}"#;
+    let panicked = r#"{"contract":"1.5","error":{"code":"engine_failure","message":"le moteur a échoué en traitant la route campaign (voir le journal du service)"}}"#;
     for (outcome, last) in [("answered", answer), ("bad", late), ("panic", panicked)] {
         let (head, payload) = exchange(port, "POST", path, &body(outcome));
         assert_eq!(
             head,
             "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nTransfer-Encoding: chunked"
         );
-        let told = |done| format!(r#"{{"contract":"1.4","content":"2.1","progress":{{"done":{done},"total":20}}}}"#);
+        let told = |done| format!(r#"{{"contract":"1.5","content":"2.1","progress":{{"done":{done},"total":20}}}}"#);
         let chunks: String = [told(0), told(12), last.to_owned()]
             .iter()
             .map(|line| format!("{:x}\r\n{line}\n\r\n", line.len() + 1))

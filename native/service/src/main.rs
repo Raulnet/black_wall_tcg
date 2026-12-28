@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use engine_core::config::{self, Config};
-use engine_core::{Machine, Registry, Service, threads};
+use engine_core::{Machine, Registry, Service, memory, threads};
 
 /// La version du service, celle du workspace (`native/Cargo.toml`), lue à la compilation.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -59,6 +59,7 @@ fn serve(registry: &Registry) -> Result<(), String> {
         threads,
         config,
     };
+    memory::given_back_by(engine_service::give_back);
     service.run(registry, &machine);
 
     Ok(())

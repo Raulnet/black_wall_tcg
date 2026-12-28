@@ -2,12 +2,14 @@
 //!
 //! C'est la seule route qui prenne plusieurs fils pour elle : ceux que la configuration demande, ramenés à ce que le service
 //! accorde. La synthèse n'en dépend pas ; le journal du service dit combien ont joué.
+//!
+//! C'est aussi la seule qui dise la mémoire prise ([`memory`], E17/2.7), à côté de la synthèse et jamais dedans.
 
 use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
-use engine_core::{Outcome, Progress, RawJson, Tell, threads};
+use engine_core::{Outcome, Progress, RawJson, Tell, memory, threads};
 use serde_json::{Map, Value};
 
 use super::{DeckList, Read, bad_request, integer, keys, read_deck, search, string};
@@ -58,14 +60,16 @@ pub fn every(body: &Map<String, Value>) -> Read<Option<Duration>> {
     }
 }
 
-/// `200`, la synthèse, et le temps passé à la jouer à côté. Une partie qu'une garde arrête → son erreur nommée, le rang de la
-/// partie dans le message. `told` : à quel rythme dire combien de parties sont finies, et à qui ; la synthèse n'en dépend pas.
+/// `200`, la synthèse, et à côté le temps passé à la jouer et la mémoire du processus au plus haut, la synthèse écrite
+/// comprise. Une partie qu'une garde arrête → son erreur nommée, le rang de la partie dans le message.
+/// `told` : à quel rythme dire combien de parties sont finies, et à qui ; la synthèse n'en dépend pas.
 ///
 /// # Panics
 ///
 /// Sur un défaut du moteur, comme [`super::serve_play`] : `500 engine_failure`, le rang dans le journal du service.
 pub fn serve(campaign: &Campaign, ceiling: NonZeroUsize, told: Option<(Duration, &Tell<'_>)>) -> Read<Outcome> {
     let granted = campaign.threads(ceiling);
+    let watch = memory::watch();
     let started = Instant::now();
     let synthesis = match told {
         None => campaign.play(granted),
@@ -89,9 +93,12 @@ pub fn serve(campaign: &Campaign, ceiling: NonZeroUsize, told: Option<(Duration,
         engine.as_secs_f64()
     );
 
+    let result = RawJson::new(synthesis.write());
+
     Ok(Outcome::Measured {
-        result: RawJson::new(synthesis.write()),
+        result,
         engine,
+        peak_memory: watch.peak(),
     })
 }
 

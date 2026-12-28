@@ -22,9 +22,9 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E14 : Simulations | 20/20 | 0 |
 | Cyberpunk — E15 : Siège MCTS | 12/12 | 0 |
 | Cyberpunk — E16 : Values | 13/13 | 0 |
-| Cyberpunk — E17 : Playbook | 6/17 | 0 |
+| Cyberpunk — E17 : Playbook | 7/17 | 0 |
 | Cyberpunk — E18 : Plans de jeu et mulligan | 0/14 | 0 |
-| **Total** | **366/392** | **0** |
+| **Total** | **367/392** | **0** |
 
 ## cyberpunk
 
@@ -46,7 +46,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E14 | une campagne de simulations de Cyberpunk TCG se décrit par une configuration, se joue sur le moteur Rust, et rend une synthèse que l'on compare à celle d'une autre campagne, pour découvrir comment un deck doit se jouer selon son adversaire, sa position et sa main de départ. | 20/20 | [README](E14-simulations/README.md) |
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 12/12 | [README](E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](E16-values/README.md) |
-| E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 6/17 | [README](E17-playbook/README.md) |
+| E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 7/17 | [README](E17-playbook/README.md) |
 | E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 0/14 | [README](E18-plans-de-jeu-et-mulligan/README.md) |
 
 ### Cyberpunk — E0 : Règlement
@@ -469,7 +469,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [2.4](E17-playbook/2.4-les-plays-nommes-a-une-campagne.md) — Les plays nommés à une campagne · V2
 - [x] [2.5](E17-playbook/2.5-la-coupe-des-combos-reprise.md) — La coupe des combos reprise · V2
 - [x] [2.6](E17-playbook/2.6-les-resultats-indexes-par-combo.md) — Les résultats indexés par combo · V2
-- [ ] [2.7](E17-playbook/2.7-la-memoire-d-une-campagne-affichee.md) — La mémoire d'une campagne, affichée · V2
+- [x] [2.7](E17-playbook/2.7-la-memoire-d-une-campagne-affichee.md) — La mémoire d'une campagne, affichée · V2
 - [ ] [3.1](E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md) — La bibliothèque des plays, dérivée · V3
 - [ ] [3.2](E17-playbook/3.2-le-playbook-d-un-deck-derive.md) — Le playbook d'un deck, dérivé · V3
 - [ ] [3.3](E17-playbook/3.3-un-play-ecarte.md) — Un play écarté · V3

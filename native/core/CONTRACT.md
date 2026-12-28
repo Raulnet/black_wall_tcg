@@ -1,4 +1,4 @@
-# Le contrat HTTP du moteur natif — forme `1.4`
+# Le contrat HTTP du moteur natif — forme `1.5`
 
 <a id="contrat"></a>
 
@@ -19,14 +19,14 @@ Le code qui le tient : `native/core/src/contract.rs` (la version, les routes), `
 Une requête porte tout ce dont le moteur a besoin, une réponse tout ce qu'il a produit. Rien ne se garde d'un appel à
 l'autre : l'état d'une partie **voyage**, comme le moteur est pur
 ([ADR 0662](../../docs/adr/0662-le-moteur-cyberpunk-est-pur-et-sa-partie-est-en-base-des-le-palier-a.md)). Deux
-requêtes identiques rendent deux corps identiques, octet pour octet ; seules [les durées](#durees), dans un en-tête,
-diffèrent.
+requêtes identiques rendent le même `result`, octet pour octet ; seules diffèrent [les durées](#durees), dans un en-tête, et
+[la mémoire](#memoire), à côté du `result`.
 
 <a id="fils"></a>
 ### Plusieurs requêtes à la fois
 
 Le service traite autant de requêtes en même temps qu'il a de fils ; les suivantes attendent, dans l'ordre d'arrivée.
-**Rien d'une réponse n'en dépend** : ni le nombre de fils, ni les requêtes voisines, ni leur ordre ne changent un octet d'un
+**Rien d'une réponse n'en dépend**, [la mémoire](#memoire) exceptée : ni le nombre de fils, ni les requêtes voisines, ni leur ordre ne changent un octet d'un
 corps. Une requête qui échoue (`500`) ne retire aucun fil au service.
 
 **Plusieurs fils ne servent que les simulations ; tout le reste (un plateau, une session, un garde) tourne sur un fil.** Sans
@@ -51,7 +51,7 @@ suivante.
 
 | Version | Ce qu'elle versionne | Où elle se lit | Valeur |
 |---|---|---|---|
-| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.4` |
+| `contract` | la forme : ce document | `native/core/src/contract.rs` (`CONTRACT`), `GET /health`, la première clef de chaque réponse | `1.5` |
 | `content` | le contenu des routes d'UN jeu : son document | le moteur du jeu (`GameEngine::content()`), `GET /health` par jeu, la deuxième clef de chaque réponse d'un moteur | celle du jeu |
 
 Toutes deux s'écrivent `MAJEUR.MINEUR`, des chiffres seulement. **Une requête de jeu porte les deux** dans son
@@ -59,10 +59,10 @@ enveloppe, et le service l'accepte si le majeur est le même que le sien et que 
 (`contract::accepts()`) : un majeur change quand une forme existante change, un mineur ajoute. Sinon,
 `400 unsupported_contract` ou `400 unsupported_content`.
 
-**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.4` ajoute [la réponse en flux](#flux), qu'une requête demande ; la forme `1.3` ajoutait à
+**Monter un numéro change chaque réponse**, puisque chacune commence par les deux. La forme `1.5` ajoute la clef optionnelle [`peakMemory`](#memoire) à côté d'un `result` ; la forme `1.4` ajoutait [la réponse en flux](#flux), qu'une requête demande ; la forme `1.3` ajoutait à
 [`GET /health`](#sante) les clefs `threads` et `settings` ; la forme `1.2` ajoutait [la route `campaign`](#campagne) ; la forme `1.1` annonçait les dix autres routes de jeu et la clef optionnelle `fingerprint` de `play`, écrites sous `1.0` sans changer une réponse existante
 ([ADR 0894](../../docs/adr/0894-une-simulation-refuse-l-empreinte-d-une-partie-par-un-champ-de-la-requete.md#version)). Une requête
-écrite pour une forme `1.x` plus ancienne est toujours acceptée, et sa réponse porte `1.4`.
+écrite pour une forme `1.x` plus ancienne est toujours acceptée, et sa réponse porte `1.5`.
 
 <a id="routes"></a>
 ## Les routes
@@ -130,7 +130,7 @@ une campagne occupe un fil du service jusque-là : à un fil, toute autre requê
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.4","content":"2.0","state":{"version":"1.17","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.5","content":"2.1","state":{"version":"1.17","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
@@ -145,7 +145,7 @@ deux ne se contredisent.
 
 | Statut | Dernière clef | Forme | Ce qu'elle veut dire |
 |---|---|---|---|
-| `200` | `result` | `{"contract","content","result":…}` | le moteur a répondu ; une action acceptée en fait partie |
+| `200` | `result` | `{"contract","content","result":…}`, ou `{"contract","content","peakMemory","result":…}` | le moteur a répondu ; une action acceptée en fait partie. [La mémoire](#memoire) n'est dite que par un moteur qui la mesure |
 | `422` | `refusal` | `{"contract","content","refusal":{"code","rule","message"}}` | une **règle du jeu** refuse : la requête est lue et juste, la réponse est non |
 | `501` | `not_migrated` | `{"contract","content","not_migrated":{"route","message"}}` | l'enveloppe est juste, mais ce moteur ne sait pas **encore** servir cette route, ou cet état sur cette route : la réponse nommée d'un moteur en cours de portage, jamais une erreur. Le moteur de Cyberpunk, porté entier, n'en rend plus |
 | `400`, `404`, `405`, `500` | `error` | `{"contract","error":{"code","message"}}` | la requête n'a pas été traitée |
@@ -171,18 +171,18 @@ HTTP/1.1 200 OK
 Content-Type: application/x-ndjson
 Transfer-Encoding: chunked
 
-{"contract":"1.4","content":"2.0","progress":{"done":0,"total":20000}}
-{"contract":"1.4","content":"2.0","progress":{"done":2412,"total":20000}}
-{"contract":"1.4","content":"2.0","result":{"…":"…"}}
+{"contract":"1.5","content":"2.1","progress":{"done":0,"total":20000}}
+{"contract":"1.5","content":"2.1","progress":{"done":2412,"total":20000}}
+{"contract":"1.5","content":"2.1","result":{"…":"…"}}
 ```
 
 - **Une ligne dont la dernière clef est `progress`** dit ce qui est fini et ce qu'il y a à faire, un compte sans ordre promis. La première part
   au début du travail ; aucune ne promet d'atteindre le total.
-- **La dernière ligne est, à l'octet, le corps qu'aurait eu la réponse sans flux**, et sa dernière clef dit
+- **La dernière ligne est, à l'octet, le corps qu'aurait eu la réponse sans flux**, [la mémoire](#memoire) exceptée, et sa dernière clef dit
   [laquelle des quatre formes](#reponses) c'est. Le statut étant parti avant elle, il vaut `200` même devant un `error`. Un flux coupé avant
   cette ligne est un échec.
 - **Une requête refusée avant de travailler n'est pas un flux** : elle garde son statut et son `application/json`. Un client en HTTP/1.0 non plus.
-- **Un flux n'a pas de `Server-Timing`** : ses en-têtes partent avant que rien ne soit mesuré.
+- **Un flux n'a pas de `Server-Timing`** : ses en-têtes partent avant que rien ne soit mesuré. [La mémoire](#memoire), dans le corps, y est.
 - **Un client qui raccroche n'arrête pas le travail** ; le service cesse de lui écrire.
 
 Un moteur y entre en appelant le `tell` que lui remet `GameEngine::handle_within`, et seulement si la requête le demande ;
@@ -206,6 +206,20 @@ Server-Timing: engine;dur=4.213000, service;dur=15.000021
 **Une durée n'entre jamais dans le corps** : elle change d'un appel à l'autre, et un corps se compare à l'octet. Elle
 n'est pas versionnée : un appelant qui l'ignore lit exactement ce qu'il lisait, un appelant qui en a besoin constate son
 absence ([ADR 0889](../../docs/adr/0889-le-moteur-natif-annonce-ses-durees-a-cote-de-sa-reponse.md)).
+
+<a id="memoire"></a>
+## La mémoire, à côté du `result`
+
+`peakMemory`, un entier d'**octets**, est la mémoire du service au plus haut pendant le travail d'une requête. Un moteur la demande pour les
+routes longues (`Outcome::Measured`) ; son document dit lesquelles. **La clef est absente** quand le moteur ne la mesure pas, ou quand la
+machine ne sait pas la dire : jamais un zéro, jamais `null`. Elle est dans le corps, et non dans un en-tête comme les durées, parce qu'[un flux](#flux)
+n'a plus d'en-tête à la fin de son travail. Elle change d'un appel à l'autre : **ce qui se compare à l'octet est le `result`**, pas le corps.
+
+- **Ce qu'elle compte** : la mémoire résidente de **tout le processus**, celle qu'il tenait avant la requête comprise, et ce que chacun de ses fils
+  a pris. C'est ce que Linux nomme `VmHWM`, que le service remet à la mémoire du moment quand le travail commence, après avoir rendu au système
+  celle qu'il gardait libre ([`memory.rs`](src/memory.rs), et `give_back` de l'exécutable, qui seul nomme l'allocateur) : un petit travail ne rend donc pas le pic d'un gros joué avant lui.
+- **Ce qu'elle ne compte pas** : ce que le noyau tient pour le service, et l'envoi de la réponse.
+- **Deux travaux à la fois ont un seul pic** : chacun peut rendre celui de l'autre, jamais moins que le sien.
 
 <a id="erreurs"></a>
 ## Les erreurs
@@ -235,8 +249,8 @@ ce qui est en cause**, suivi de ` : ` — la garde pour l'une, la forme pour l'a
 n'est un `501` : rien ne reste à porter. Un moteur en cours de portage répond `501` ; porté, il range chacune de ses gardes dans l'une des deux.
 
 ```json
-{"contract":"1.4","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
-{"contract":"1.4","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
+{"contract":"1.5","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.5","error":{"code":"unserved_form","message":"node/unparsed : « [BREACH] If you do, a Rival discards 1 » is no choice nor created trigger."}}
 ```
 
 Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune partie ne produit](../../src/Plugin/CyberpunkTCG/document/engine/http.md#erreurs-nommees).
@@ -244,37 +258,37 @@ Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune part
 <a id="exemples"></a>
 ## Un exemple par route
 
-Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `1.8`) ;
+Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `2.1`) ;
 `{"…":"…"}` abrège un état. Les requêtes entières, avec leurs états, sont dans le document du jeu.
 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.4","games":{"cyberpunk_tcg":"2.0"},"threads":1,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}
+{"service":"engine","version":"0.1.0","contract":"1.5","games":{"cyberpunk_tcg":"2.1"},"threads":1,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.4","content":"2.0","result":{"offer":null}}
+{"contract":"1.5","content":"2.1","result":{"offer":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.4","content":"2.0","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
+{"contract":"1.5","content":"2.1","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.4","content":"2.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+{"contract":"1.5","content":"2.1","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`
 
 ```json
-{"contract":"1.4","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
+{"contract":"1.5","error":{"code":"invalid_state","message":"empty_offer : The `order_effects` request is open with no legal option: 10.7 asks nothing."}}
 ```
 
 Les quatre formes, `501 not_migrated` comprise, sont tenues par les tests du core sur un moteur factice ; les
@@ -283,11 +297,11 @@ erreurs, telles que le service les rend :
 
 | Requête | Statut | Corps |
 |---|---|---|
-| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.4","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
-| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.4","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}` |
-| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.4","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
-| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.4","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
-| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.4","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.2, la requête demande 2.0"}}` |
+| `POST /one_piece/advance`, `{}` | `404` | `{"contract":"1.5","error":{"code":"no_engine","message":"le jeu « one_piece » n'a pas de moteur enregistré"}}` |
+| `POST /cyberpunk_tcg/settle`, `{}` | `404` | `{"contract":"1.5","error":{"code":"no_route","message":"« settle » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}` |
+| `GET /cyberpunk_tcg/advance` | `405` | `{"contract":"1.5","error":{"code":"method_not_allowed","message":"/cyberpunk_tcg/advance ne répond qu'à POST, pas à GET"}}` |
+| `POST /cyberpunk_tcg/advance`, `state=1` | `400` | `{"contract":"1.5","error":{"code":"bad_request","message":"le corps de la requête n'est pas du JSON : expected value at line 1 column 1"}}` |
+| `POST /cyberpunk_tcg/legal-actions`, `{"contract":"2.0",…}` | `400` | `{"contract":"1.5","error":{"code":"unsupported_contract","message":"le service sert « contract » en 1.5, la requête demande 2.0"}}` |
 
 <a id="ecriture"></a>
 ## L'écriture d'une réponse

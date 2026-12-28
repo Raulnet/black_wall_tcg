@@ -50,10 +50,17 @@ impl GameEngine for FakeEngine {
             "measured" => Outcome::Measured {
                 result: RawJson::new(r#"{"zeta":1,"alpha":"é\/"}"#),
                 engine: Duration::from_micros(4213),
+                peak_memory: None,
+            },
+            "measured_memory" => Outcome::Measured {
+                result: RawJson::new(r#"{"zeta":1,"alpha":"é\/"}"#),
+                engine: Duration::from_micros(4213),
+                peak_memory: Some(65_536),
             },
             "measured_not_json" => Outcome::Measured {
                 result: RawJson::new("{pas du json"),
                 engine: Duration::from_micros(4213),
+                peak_memory: None,
             },
             "not_json" => Outcome::Answered(RawJson::new("{pas du json")),
             "panic" => panic!("le moteur factice panique"),
@@ -85,7 +92,7 @@ fn machine(registry: &Registry, threads: usize) -> Machine {
 
 /// `POST /fake_game/{route}` avec l'enveloppe attendue et une issue demandée au moteur factice.
 fn post(registry: &Registry, route_path: &str, outcome: &str) -> Reply {
-    let body = format!(r#"{{"contract":"1.4","content":"2.3","outcome":"{outcome}"}}"#);
+    let body = format!(r#"{{"contract":"1.5","content":"2.3","outcome":"{outcome}"}}"#);
     route(
         registry,
         &machine(registry, 1),
@@ -116,6 +123,17 @@ fn la_duree_du_moteur_est_a_cote_d_un_corps_inchange() {
     assert_eq!(post(&registry, "play", "measured_not_json").status, 500);
 }
 
+/// La clef est avant la dernière, qui dit toujours laquelle des quatre formes c'est.
+#[test]
+fn la_memoire_mesuree_est_a_cote_du_result_qu_elle_ne_change_pas() {
+    let (registry, _) = registry();
+
+    assert_eq!(
+        post(&registry, "campaign", "measured_memory").body,
+        r#"{"contract":"1.5","content":"2.3","peakMemory":65536,"result":{"zeta":1,"alpha":"é\/"}}"#
+    );
+}
+
 #[test]
 fn server_timing_dit_le_moteur_s_il_s_est_mesure_puis_le_service() {
     let service = Duration::from_nanos(15_000_021);
@@ -135,14 +153,14 @@ fn le_moteur_recoit_sa_route_et_son_contenu_sans_l_enveloppe() {
         &machine(&registry, 1),
         "POST",
         "/fake_game/legal-actions?trace=1",
-        r#"{"content":"2.1","outcome":"answered","contract":"1.4","state":{"turn":3}}"#,
+        r#"{"content":"2.1","outcome":"answered","contract":"1.5","state":{"turn":3}}"#,
     );
 
     assert_eq!(
         answered,
         reply(
             200,
-            r#"{"contract":"1.4","content":"2.3","result":{"zeta":1,"alpha":"é\/"}}"#
+            r#"{"contract":"1.5","content":"2.3","result":{"zeta":1,"alpha":"é\/"}}"#
         )
     );
     let mut body = Map::new();
@@ -177,35 +195,35 @@ fn un_refus_de_regle_une_route_non_migree_et_une_erreur_ont_trois_formes() {
         post(&registry, "answer", "refused"),
         reply(
             422,
-            r#"{"contract":"1.4","content":"2.3","refusal":{"code":"fake_rule","rule":"8.10","message":"dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","content":"2.3","refusal":{"code":"fake_rule","rule":"8.10","message":"dit par le moteur factice"}}"#
         )
     );
     assert_eq!(
         post(&registry, "play", "refused_without_rule"),
         reply(
             422,
-            r#"{"contract":"1.4","content":"2.3","refusal":{"code":"fake_list","rule":null,"message":"dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","content":"2.3","refusal":{"code":"fake_list","rule":null,"message":"dit par le moteur factice"}}"#
         )
     );
     assert_eq!(
         post(&registry, "advance", "not_migrated"),
         reply(
             501,
-            r#"{"contract":"1.4","content":"2.3","not_migrated":{"route":"advance","message":"dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","content":"2.3","not_migrated":{"route":"advance","message":"dit par le moteur factice"}}"#
         )
     );
     assert_eq!(
         post(&registry, "advance", "unreadable"),
         reply(
             400,
-            r#"{"contract":"1.4","error":{"code":"unreadable_state","message":"dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","error":{"code":"unreadable_state","message":"dit par le moteur factice"}}"#
         )
     );
     assert_eq!(
         post(&registry, "advance", "anything_else"),
         reply(
             400,
-            r#"{"contract":"1.4","error":{"code":"bad_request","message":"dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","error":{"code":"bad_request","message":"dit par le moteur factice"}}"#
         )
     );
 }
@@ -222,7 +240,7 @@ fn une_route_ecrite_et_pas_encore_servie_repond_qu_elle_ne_l_est_pas() {
             reply(
                 501,
                 &format!(
-                    r#"{{"contract":"1.4","content":"2.3","not_migrated":{{"route":"{path}","message":"dit par le moteur factice"}}}}"#
+                    r#"{{"contract":"1.5","content":"2.3","not_migrated":{{"route":"{path}","message":"dit par le moteur factice"}}}}"#
                 )
             )
         );
@@ -249,14 +267,14 @@ fn un_etat_invalide_et_une_forme_non_servie_sont_deux_erreurs_nommees() {
         post(&registry, "advance", "invalid_state"),
         reply(
             400,
-            r#"{"contract":"1.4","error":{"code":"invalid_state","message":"fake_guard : dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","error":{"code":"invalid_state","message":"fake_guard : dit par le moteur factice"}}"#
         )
     );
     assert_eq!(
         post(&registry, "advance", "unserved_form"),
         reply(
             400,
-            r#"{"contract":"1.4","error":{"code":"unserved_form","message":"fake_form : dit par le moteur factice"}}"#
+            r#"{"contract":"1.5","error":{"code":"unserved_form","message":"fake_form : dit par le moteur factice"}}"#
         )
     );
 }
@@ -278,14 +296,14 @@ fn un_moteur_qui_panique_ou_n_ecrit_pas_du_json_est_un_echec_du_moteur_et_le_ser
 
 fn error_code(reply: &Reply) -> String {
     let body: Value = serde_json::from_str(&reply.body).unwrap();
-    assert_eq!(body["contract"], "1.4");
+    assert_eq!(body["contract"], "1.5");
     body["error"]["code"].as_str().unwrap().to_owned()
 }
 
 #[test]
 fn le_chemin_et_la_methode_sont_verifies_avant_le_moteur() {
     let (registry, received) = registry();
-    let envelope = r#"{"contract":"1.4","content":"2.3"}"#;
+    let envelope = r#"{"contract":"1.5","content":"2.3"}"#;
 
     let no_engine = route(
         &registry,
@@ -309,7 +327,7 @@ fn le_chemin_et_la_methode_sont_verifies_avant_le_moteur() {
         no_engine,
         reply(
             404,
-            r#"{"contract":"1.4","error":{"code":"no_engine","message":"le jeu « unknown_game » n'a pas de moteur enregistré"}}"#
+            r#"{"contract":"1.5","error":{"code":"no_engine","message":"le jeu « unknown_game » n'a pas de moteur enregistré"}}"#
         )
     );
     assert_eq!((nowhere.status, error_code(&nowhere)), (404, "not_found".to_owned()));
@@ -317,7 +335,7 @@ fn le_chemin_et_la_methode_sont_verifies_avant_le_moteur() {
         no_route,
         reply(
             404,
-            r#"{"contract":"1.4","error":{"code":"no_route","message":"« legal_actions » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}"#
+            r#"{"contract":"1.5","error":{"code":"no_route","message":"« legal_actions » n'est pas une route de jeu ; les routes : advance, answer, legal-actions, play, origin, decide, view, step, journal, concede, campaign"}}"#
         )
     );
     assert_eq!(
@@ -339,16 +357,16 @@ fn l_enveloppe_est_lue_avant_le_moteur() {
 
     assert_eq!(at(""), bad);
     assert_eq!(at("{pas du json"), bad);
-    assert_eq!(at(r#"["contract","1.4"]"#), bad);
+    assert_eq!(at(r#"["contract","1.5"]"#), bad);
     assert_eq!(at(r#"{"content":"2.3"}"#), bad);
     assert_eq!(at(r#"{"contract":1.0,"content":"2.3"}"#), bad);
-    assert_eq!(at(r#"{"contract":"1.4"}"#), bad);
+    assert_eq!(at(r#"{"contract":"1.5"}"#), bad);
     assert_eq!(
-        at(r#"{"contract":"1.5","content":"2.3"}"#),
+        at(r#"{"contract":"1.6","content":"2.3"}"#),
         (400, "unsupported_contract".to_owned())
     );
     assert_eq!(
-        at(r#"{"contract":"1.4","content":"3.0"}"#),
+        at(r#"{"contract":"1.5","content":"3.0"}"#),
         (400, "unsupported_content".to_owned())
     );
     assert!(received.lock().unwrap().is_empty());
@@ -359,7 +377,7 @@ fn l_enveloppe_est_lue_avant_le_moteur() {
             &machine(&registry, 1),
             "POST",
             "/fake_game/advance",
-            r#"{"contract":"1.4","content":"2.0","outcome":"answered"}"#
+            r#"{"contract":"1.5","content":"2.0","outcome":"answered"}"#
         )
         .status,
         200
@@ -374,7 +392,7 @@ fn health_rend_les_versions_les_jeux_enregistres_et_les_reglages_lus() {
         route(&registry, &machine(&registry, 4), "GET", "/health", ""),
         reply(
             200,
-            r#"{"service":"engine","version":"9.9.9","contract":"1.4","games":{"fake_game":"2.3"},"threads":4,"settings":{"fake_game":{"maxThreads":12}}}"#
+            r#"{"service":"engine","version":"9.9.9","contract":"1.5","games":{"fake_game":"2.3"},"threads":4,"settings":{"fake_game":{"maxThreads":12}}}"#
         )
     );
     assert_eq!(
@@ -408,7 +426,7 @@ impl GameEngine for CeilingEngine {
 fn le_moteur_sait_combien_de_fils_sa_requete_peut_prendre() {
     let mut registry = Registry::new();
     registry.register(Box::new(CeilingEngine)).unwrap();
-    let body = r#"{"contract":"1.4","content":"1.0"}"#;
+    let body = r#"{"contract":"1.5","content":"1.0"}"#;
     let granted = |threads| {
         route(
             &registry,
@@ -420,6 +438,6 @@ fn le_moteur_sait_combien_de_fils_sa_requete_peut_prendre() {
         .body
     };
 
-    assert_eq!(granted(1), r#"{"contract":"1.4","content":"1.0","result":12}"#);
-    assert_eq!(granted(5), r#"{"contract":"1.4","content":"1.0","result":2}"#);
+    assert_eq!(granted(1), r#"{"contract":"1.5","content":"1.0","result":12}"#);
+    assert_eq!(granted(5), r#"{"contract":"1.5","content":"1.0","result":2}"#);
 }
