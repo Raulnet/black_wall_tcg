@@ -23,18 +23,18 @@ final class StartsExampleTest extends TestCase
 
     private const string VECTOR = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-combos-vector.json';
 
-    public function testTheSchemaTakesTheExampleInFormat14(): void
+    public function testTheSchemaTakesTheExampleInFormat21(): void
     {
         self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(CyberpunkCampaignSynthesis::schema()));
         self::assertSame([], self::refused(self::synthesis()));
     }
 
-    /** ADR 0911: a synthesis in 1.3 has no `starts`, and stays valid. */
+    /** ADR 0911: a synthesis in 2.0 has no `starts`, and stays valid. */
     public function testASynthesisWithoutThemIsStillValid(): void
     {
         $before = self::json(self::VECTOR)['synthesis'];
 
-        self::assertSame('1.3', $before['format']);
+        self::assertSame('2.0', $before['format']);
         self::assertSame([], self::refused($before));
     }
 
@@ -72,8 +72,8 @@ final class StartsExampleTest extends TestCase
         }];
     }
 
-    #[TestWith(['deck', 27, 7])]
-    #[TestWith(['opponent', 23, 7])]
+    #[TestWith(['deck', 14, 4])]
+    #[TestWith(['opponent', 11, 2])]
     public function testItsRowsAreTheStartsOfTheCombosWritten(string $seat, int $starts, int $ofOneCard): void
     {
         $expected = [];
@@ -188,7 +188,7 @@ final class StartsExampleTest extends TestCase
             ],
             [0, 0, 0],
         );
-        self::assertSame([[31, 3, 2], [30, 2, 1]], [$count('deck'), $count('opponent')]);
+        self::assertSame([[18, 3, 2], [14, 1, 0]], [$count('deck'), $count('opponent')]);
     }
 
     /** @param list<string> $cards */
@@ -213,7 +213,7 @@ final class StartsExampleTest extends TestCase
     private static function synthesis(): array
     {
         $synthesis = self::json(self::VECTOR)['synthesis'];
-        $synthesis['format'] = '1.4';
+        $synthesis['format'] = '2.1';
         foreach (SynthesisCombos::SEATS as $seat) {
             $graph = &$synthesis['opponents'][0]['first']['combos'][$seat]['graph'];
             $graph['starts'] = array_values(self::starts($seat));

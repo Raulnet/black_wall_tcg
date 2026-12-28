@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `1.3`
+# La synthèse d'une campagne de simulations — format `2.0`
 
 <a id="synthese"></a>
 
@@ -10,15 +10,16 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `1.3`** — le schéma connaît déjà la `1.4`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.3` quand la configuration demande `combos`, sinon
-`1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. Chacune est la précédente plus une clef facultative, et reste compatible : ce qu'une synthèse plus
-ancienne portait s'y lit aux mêmes clefs, au même sens
+**La version courante est `2.0`** — le schéma connaît déjà la `2.1`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `2.0` quand la configuration demande `combos`, sinon
+`1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. De `1.0` à `1.3`, chacune est la précédente plus une clef facultative : ce qu'une synthèse plus
+ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` est majeure**, pour `combos` seulement ; toutes les autres clefs y gardent le leur
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
-| `1.4` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` | par personne encore : le contrat est écrit, [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) l'écrira quand la configuration les demande |
-| `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges ; `search` y est aussi si un siège cherche | quand la configuration les demande |
+| `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` | par personne encore : le contrat est écrit, [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) l'écrira quand la configuration les demande |
+| `2.0` | dans [`combos`](combos.md), `limit` compte [toutes les longueurs ensemble](combos.md#limite), aucune combo sans value n'est écrite que comme début, et `outside` n'est là que demandée ; `search` y est aussi si un siège cherche | quand la configuration demande `combos` |
+| `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges, `limit` de chaque famille et de chaque longueur | plus jamais ; l'API, l'écran et la comparaison lisent celles qu'une base porte encore |
 | `1.2` | [`search`](#recherche), les comptes de la recherche | sinon, quand un siège cherche |
 | `1.1` | [`values`](#values), que la [configuration](campaign.md#synthese) les demande ou non | sinon |
 | `1.0` | — | plus jamais ; la garde relit celles qu'une base porte encore |
@@ -367,7 +368,7 @@ de l'autre et ses deux comptes, `"games": [3000, 200]`.
   mentir ; et toujours `openingHand.hands`, les mains exactes, neuf dixièmes d'une synthèse et presque toutes dans une seule. Elles se lisent dans chaque
   campagne.
 <a id="cote-a-cote-combos"></a>
-- **Les combos ne sont jamais dans `counts`** : elles pèsent un mégaoctet par position, et une suite que l'une n'a pas écrite n'est pas à zéro. `notCompared` nomme `combos` si l'une seule les a comptées, ou
+- **Les combos ne sont jamais dans `counts`** : une position en porte des centaines de lignes, et une suite que l'une n'a pas écrite n'est pas à zéro. `notCompared` nomme `combos` si l'une seule les a comptées, ou
   si leurs `points` diffèrent ; sinon, elles se lisent [une position à la fois](campaign.md#api-combos) dans chaque campagne, et l'écran met côte à côte celles que les deux écrivent.
 - Les configurations peuvent différer en tout : la réponse les porte, à qui lit de juger. Une campagne sans synthèse, ou d'un autre jeu, est refusée.
 
@@ -391,7 +392,7 @@ parties ont fini.
   `optionalEffects` est la somme des choix `apply_effect` et `decline_effect` de la carte ; un siège n'a pas plus de choix cherchés que de choix dans `actions`,
   pour le deck étudié. Les tirages gagnés et nuls ne dépassent pas les tirages, ni une estimation 100 %.
 - Dans `combos`, [les siennes](combos.md#gardes).
-- Le format est `1.3` si la configuration demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
+- Le format est `2.0` si la configuration demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.

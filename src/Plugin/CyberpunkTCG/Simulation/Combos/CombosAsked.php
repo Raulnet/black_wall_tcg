@@ -16,8 +16,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Values\DeclaredValues;
 final readonly class CombosAsked
 {
     /**
-     * The suites kept by seat, family and length when the settings say nothing (`document/engine/combos.md#limite`): the
-     * number of every campaign stored before `combos.limit` was a setting, so that each replays to the byte.
+     * The suites kept by seat, position and opponent signature when the settings say nothing, every length together
+     * (`document/engine/combos.md#limite`).
      */
     public const int LIMIT = 100;
 

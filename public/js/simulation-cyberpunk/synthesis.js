@@ -27,7 +27,7 @@ export function showSynthesis(host, campaign, names) {
             ...ofPosition(opponent, position, configuration, names),
             ...(opponent[position].combos === undefined || opponent[position].games === 0
                 ? []
-                : [campaignCombos(campaign.id, opponent, position, names)]),
+                : [campaignCombos({ id: campaign.id, format: synthesis.format }, opponent, position, names)]),
         );
     };
     host.replaceChildren(

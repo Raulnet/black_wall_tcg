@@ -35,11 +35,11 @@ final readonly class NativeEngineClient
 
     /** The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. */
     public const string CONTRACT = '1.4';
-    public const string CONTENT = '1.12';
+    public const string CONTENT = '2.0';
 
     public const string GAME = 'cyberpunk_tcg';
 
-    /** A line of progress, whole: `{"contract":"1.4","content":"1.12","progress":{"done":12,"total":104}}`. */
+    /** A line of progress, whole: `{"contract":"1.4","content":"2.0","progress":{"done":12,"total":104}}`. */
     private const string PROGRESS
         = '/^\{"contract":"[\d.]+","content":"[\d.]+","progress":\{"done":(\d+),"total":(\d+)\}\}$/';
 
@@ -51,7 +51,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.4","content":"1.12"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.4","content":"2.0"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);

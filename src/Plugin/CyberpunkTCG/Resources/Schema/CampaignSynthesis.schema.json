@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919) et 1.4 (E17/1.1, ADR 0927 à 0929), que le moteur n'écrit pas encore. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933) et 2.1 (E17/1.1, ADR 0927 à 0929), que le moteur n'écrit pas encore. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,13 +13,14 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `1.4` quand la configuration demande les issues des débuts (`starts`), sinon `1.3` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `2.1` quand la configuration demande les issues des débuts (`starts`), sinon `2.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore, et `1.3`, où `limit` comptait les suites de chaque longueur et où `outside` était toujours écrite.",
       "enum": [
         "1.0",
         "1.1",
         "1.2",
         "1.3",
-        "1.4"
+        "2.0",
+        "2.1"
       ]
     },
     "games": {
@@ -1032,7 +1033,7 @@
       ],
       "properties": {
         "limit": {
-          "description": "Le nombre de suites gardées par siège, par famille et par longueur, la plus grande value totale d'abord. Leurs débuts s'y ajoutent.",
+          "description": "Le nombre de suites gardées par siège, toutes longueurs confondues, la plus grande value totale d'abord, aucune sans value. Leurs débuts s'y ajoutent. Les suites hors du graphe ont autant de places, à elles.",
           "type": "integer",
           "minimum": 1
         },
@@ -1083,12 +1084,11 @@
       }
     },
     "Seat": {
-      "description": "Les suites d'un siège, en deux familles.",
+      "description": "Les suites d'un siège : ses combos et, quand la configuration demande `outside`, celles que rien ne lie.",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "graph",
-        "outside"
+        "graph"
       ],
       "properties": {
         "graph": {
@@ -1123,7 +1123,7 @@
           }
         },
         "others": {
-          "description": "Ce que la limite a écarté : une ligne par longueur, 2, 3 puis 4, même à zéro.",
+          "description": "Ce qui a été joué et n'est pas écrit, que la limite l'écarte ou qu'il n'ait pas de value : une ligne par longueur, 2, 3 puis 4, même à zéro.",
           "type": "array",
           "minItems": 3,
           "maxItems": 3,
@@ -1298,7 +1298,7 @@
           }
         },
         "others": {
-          "description": "Ce que la limite a écarté : une ligne par longueur, 2, 3 puis 4, même à zéro.",
+          "description": "Ce qui a été joué et n'est pas écrit, que la limite l'écarte ou qu'il n'ait pas de value : une ligne par longueur, 2, 3 puis 4, même à zéro.",
           "type": "array",
           "minItems": 3,
           "maxItems": 3,

@@ -224,7 +224,10 @@ meilleure écartée, pour chaque siège qui cherche.
 
 <a id="limite-des-combos"></a>
 **Une campagne qui demande [`combos`](combos.md) recopie de même leur limite**, [`combos.limit`](native-config.md#clefs) : la rejouer garde les mêmes lignes, quel que soit le réglage du moment. Une campagne stockée avant que
-ce réglage existe n'en porte pas ; elle en a gardé 100, et se rejoue à 100.
+ce réglage existe n'en porte pas, et se rejoue à 100.
+
+**Une campagne stockée au [format `1.3`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit aujourd'hui la `2.0`, dont [la coupe](combos.md#limite) est autre. `--replay` dit les deux formats et sort non nul ; la synthèse stockée
+ne change pas.
 
 <a id="signature"></a>
 ## La signature d'un deck
@@ -315,14 +318,15 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `variants` | l'écart entre les variantes d'une même graine | [`variants`](synthesis.md#variantes) |
 | `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values) |
 | `combos` | les suites de cartes que chacun des deux sièges joue en quatre tours, par la value qu'elles creusent | [`combos`](combos.md) |
+| `outside` | en plus de `combos`, et jamais sans elle : les suites que rien ne lie | [`outside`](combos.md#hors-graphe), dans `combos` |
 
 **`values` est un nom de plus dans la liste, pas un format de plus** : la configuration reste en `1.0`, et celles qui existent ne changent pas.
 Le format de la synthèse, lui, est [le même](synthesis.md#versions) qu'elle soit demandée ou non. Relever les values prend un second observateur, qui ne
 regarde que les parties d'une campagne qui les demande ([E16/3.1](../../../../../docs/tasks/cyberpunk/E16-values/3.1-la-campagne-additionne-les-values.md)). Le formulaire de
 l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
-**`combos` pareillement**, avec deux différences : la synthèse qui la porte est au [format `1.3`](synthesis.md#versions), et le formulaire ne la coche pas d'avance, parce qu'elle pèse
-[environ 1 Mo par signature et par position](speed.md#taille-combos). Elle se demande sous tout comportement.
+**`combos` pareillement**, avec deux différences : la synthèse qui la porte est au [format `2.0`](synthesis.md#versions), et le formulaire ne la coche pas d'avance, parce qu'elle pèse
+[environ 0,3 Mo par signature et par position](speed.md#taille-combos), plus que tout le reste. `outside` non plus. Elle se demande sous tout comportement.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

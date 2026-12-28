@@ -69,7 +69,7 @@ première est [liée](#graphe) à au moins une carte d'avant.** Cette liste est 
 | *River Ward* puis *Mantis Blades* au tour 1, *Mantis Blades* au tour 4 | `River Ward → Mantis Blades` | tour 1 seul : −10 ; tours 1 à 4 : +23 | tours 1 à 4, écart 3 : la plus longue |
 | *Royce* au tour 3, *Dexter* au tour 5, *Live with the Aftermath* aux tours 5 et 6 | `Royce → Dexter → Live with…` | tours 3 à 5 : 0 ; tours 3 à 6 : −9 | tours 3 à 5 |
 
-- **Une combo qui coûte est retenue aussi**, par sa fois la moins mauvaise.
+- **Une combo qui coûte est comptée aussi**, par sa fois la moins mauvaise ; [elle ne s'écrit pas](#limite).
 - Dans [la mesure](#mesure), la fois retenue n'est pas la première dans 12 à 26 % des cas pour une combo de deux cartes, et 2 à 14 % pour quatre. Deux fenêtres à égalité : 0 à 3 %.
 
 <a id="hors-definition"></a>
@@ -159,7 +159,7 @@ suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à 
 ### Les autres échelles, mesurées
 
 La limite se coupe dans le moteur, à la fin d'une campagne ; les pourcentages d'E16 se calculent [à la lecture](../values/README.md#lecture), et celui de la Power demande la moyenne du pool d'un
-scénario. « En commun » : combien des 100 suites gardées sont les mêmes que celles de la proposition, sur [la même mesure](#mesure), par siège, famille et longueur, quand il y a plus de 100 suites.
+scénario. « En commun » : combien des 100 suites gardées sont les mêmes que celles de la proposition, sur 2 000 parties par deck, quand la limite se comptait par famille et par longueur.
 
 | Échelle | En commun | Ce qui la porte, ou l'écarte |
 |---|---:|---|
@@ -213,7 +213,8 @@ qui n'a qu'un *Zetatech* a accès à `Zetatech → Zetatech`, qu'elle jouera rar
 <a id="hors-graphe"></a>
 ## Les suites hors du graphe
 
-Une campagne garde aussi les suites **que le graphe ne relie pas** : c'est là qu'une combo imprévue se découvre. Elles suivent les mêmes règles : l'ordre de jeu, la même
+Une campagne peut compter aussi les suites **que le graphe ne relie pas** : c'est là qu'une combo imprévue se découvre. **Elle ne le fait que si sa configuration demande [`outside`](#demander)** ; sinon la clef est absente, ce qui
+n'est pas une liste vide. Elles suivent les mêmes règles : l'ordre de jeu, la même
 [fenêtre](#ecart), le même tour compris, [la fois](#depart) qui creuse le plus, le même classement ; mais **aucune de leurs cartes n'est liée à une autre**.
 
 - **Ce sont des candidates, pas des combos.** Une candidate qui creuse autant qu'une combo est peut-être un lien que le graphe ignore. [Combien](#decouverte).
@@ -226,111 +227,86 @@ Une campagne garde aussi les suites **que le graphe ne relie pas** : c'est là q
 <a id="limite"></a>
 ## Les suites écrites, et leur limite
 
-Par signature adverse et par position, pour chaque siège, chaque famille — [`graph`](#suite), les combos, et [`outside`](#hors-graphe) — et chaque longueur,
-2, 3 et 4 cartes, la synthèse écrit :
+Par signature adverse et par position, pour chaque siège, la synthèse écrit ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)) :
 
-1. **les suites dont la value totale est la plus grande**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
-2. le [début](#derives) de toute suite écrite, même au-delà de cette limite.
+1. **les combos dont la value totale est la plus grande, toutes longueurs confondues**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
+2. le [début](#derives) de toute combo écrite, même au-delà de cette limite.
 
+- **Une combo sans value ne s'écrit pas** : nulle ou négative, elle ne prend aucune place, même s'il en reste. Seul le point 2 peut l'écrire, comme début d'une combo qui en a une.
 - **La value totale** est la somme, sur les parties de la campagne, de celle de [la fois retenue](#depart). Une combo monte si elle est forte et jouée souvent ; `value.total / games` est sa moyenne.
 - **Le classement est décroissant, sans valeur absolue** : ce qu'une combo retire à l'adversaire est déjà dans l'écart creusé, en positif.
-- **Une value totale négative n'exclut rien.** Une combo qui coûte est dernière ; elle n'est écrite que si les places ne sont pas remplies. Chez *yyr_river*, les 78 combos de deux cartes
-  sont toutes écrites, dont 31 négatives. Aucune des 100 premières n'est négative à trois ou quatre cartes.
 - **À value égale**, [l'ordre des lignes](#ligne) départage : la même graine rend la même synthèse à l'octet.
-- Les places qu'une famille ou une longueur n'emplit pas restent vides. Un début ajouté par le point 2 n'en prend pas, et il est toujours de la famille de sa dérive.
-- **`limit` publie la limite que la campagne a eue**, un seul nombre pour toutes : le réglage, ou son défaut si elle a été jouée avant qu'il existe.
+- **Aucun plancher de parties** : une combo jouée une fois peut entrer. Elle porte son nombre de parties.
+- **`limit` publie la limite que la campagne a eue** : le réglage, ou 100 si ses réglages n'en portent pas.
 - **Une limite plus haute ajoute des lignes et n'en change aucune** : chacune est comptée sur toute la campagne, quelle que soit la coupe. Seul `others` diminue de ce qui est écrit en plus.
+- **[Les suites hors du graphe](#hors-graphe)**, quand la campagne les demande, ont la même règle et **autant de places, à elles** : elles n'en prennent aucune aux combos.
 
-**`others` publie ce qui n'est pas écrit**, dans chaque famille de chaque siège, une ligne par longueur, même à zéro : `distinct`, le nombre de suites différentes
-écartées, `plays`, la somme de leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple](#exemple), dont la limite est 15,
-l'adversaire joue 442 combos de quatre cartes ; 15 sont écrites :
+**`others` publie ce qui a été joué et n'est pas écrit**, que la limite l'écarte ou que rien n'y soit gagné, une ligne par longueur, même à zéro : `distinct`, le nombre de suites différentes, `plays`, la somme de
+leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple](#exemple), dont la limite est 20, l'adversaire joue 442 combos de quatre cartes ; 8 sont écrites :
 
 ```json
-{"length": 4, "distinct": 427, "plays": 440, "value": -3016}
+{"length": 4, "distinct": 434, "plays": 447, "value": -2768}
 ```
 
 **La coupe se fait une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
 synthèse qui dépend du partage des parties.
 
 <a id="plafond"></a>
-**Le réglage va de 1 à 200**, et le service refuse de démarrer au-delà, en le disant. Ce n'est pas le moteur qui borne, c'est PHP, qui relit une synthèse entière avec 512 Mo. Mesuré le 2026-12-28 sur
-[96 parties](../../../../../docs/tasks/cyberpunk/E17-playbook/2.3-le-nombre-de-combos-gardees-un-reglage.md#mesures) de *yyr_river* contre *hanako_control_bbg* ; « sept signatures » est la même synthèse recopiée sept fois, le nombre de signatures des dix listes suivies :
+**Le réglage va de 1 à 200**, et le service refuse de démarrer au-delà, en le disant. Ce n'est pas le moteur qui borne, c'est PHP, qui relit une synthèse entière avec 512 Mo. Mesuré le 2026-12-28
+([la fiche](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures)) sur 5 600 parties de *yyr_river* en `baseline` contre sept listes de sept signatures, le nombre de signatures des dix listes suivies, toute la synthèse demandée :
 
-| Limite | La synthèse | Ses combos | Le moteur, au plus haut | PHP, sept signatures, au plus haut |
-|---:|---:|---:|---:|---:|
-| 100 | 2,1 Mo | 2,0 Mo | 64 Mo | 176 Mo |
-| **200** | 3,5 Mo | 3,4 Mo | 79 Mo | **289 Mo** |
-| 300 | 4,8 Mo | 4,6 Mo | 79 Mo | 388 Mo |
-| 400 | 5,8 Mo | 5,6 Mo | 79 Mo | 472 Mo |
+| Limite | La synthèse | Décodée par PHP | PHP, au plus haut |
+|---:|---:|---:|---:|
+| 100 | 5,8 Mo | 54 Mo | 72 Mo |
+| 100, suites hors du graphe demandées | 7,1 Mo | 68 Mo | 90 Mo |
+| **200** | 9,7 Mo | 86 Mo | **108 Mo** |
+| 200, suites hors du graphe demandées | 12,4 Mo | 116 Mo | 138 Mo |
+| 400, au-delà du réglage | 16,6 Mo | 144 Mo | 182 Mo |
 
-Une vraie campagne de sept signatures tient davantage : 184 Mo décodée à 100 ([la mesure](speed.md#taille-combos)), contre 146 ici, parce que plus de parties remplissent plus de places. À 200, elle en demanderait environ 390 *(calculé)* ; à 300, plus que les 512. Ce qui
-reste à 200 est pour [les issues d'un début](#taille-issues), qui ne sont pas encore comptées.
+**200 laisse les trois quarts de la mémoire libres** ; 400 tiendrait aussi. Le plafond ne monte pas pour autant : ce qui reste est pour [les issues d'un début](#taille-issues), qui ne sont pas encore comptées.
 
 <a id="mesure"></a>
-**Ce qu'elle garde à 100, son défaut, mesuré** sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, le deck étudié premier, pour le deck étudié. « Négatives » : leur value totale l'est.
-« Part de la value » : ce que les 100 tiennent de la somme des values totales positives. « Aussi fréquentes » : combien des 100 seraient dans les 100 plus jouées. « La 100ᵉ » :
-sa value totale en points, et ses parties.
+**Ce qu'elle garde à 100, son défaut, mesuré** sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, graine 17, le deck étudié premier, pour le deck étudié. « Part de la value » : ce
+que les 100 tiennent de la somme des values totales positives. « Aussi fréquentes » : combien des 100 seraient dans les 100 plus jouées. « La 100ᵉ » : sa value totale en points, et ses parties.
 
-| Deck | Cartes | Combos | Répétées | Négatives | Part de la value | Aussi fréquentes | La 100ᵉ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| *yyr_river* | 2 | 78 | 78 | 31 | 100 % | 78 sur 78 | — |
-| | 3 | 748 | 711 | 335 | 67 % | 41 | 386, 38 parties |
-| | 4 | 5 318 | 3 821 | 2 269 | 21 % | 28 | 360, 8 parties |
-| *ola_rrg* | 2 | 58 | 58 | 19 | 100 % | 58 sur 58 | — |
-| | 3 | 419 | 387 | 171 | 90 % | 45 | 280, 20 parties |
-| | 4 | 2 018 | 1 476 | 772 | 44 % | 40 | 533, 28 parties |
-| *hanako_control_bbg* | 2 | 102 | 102 | 8 | 100 % | 98 | −3 694, 2 000 parties |
-| | 3 | 1 213 | 1 190 | 105 | 36 % | 50 | 8 511, 656 parties |
-| | 4 | 13 140 | 11 766 | 1 376 | 10 % | 37 | 8 129, 244 parties |
+| Deck | Combos jouées | À value positive | Gardées, de 2, 3 et 4 cartes | Débuts ajoutés, dont sans value | Part de la value | Aussi fréquentes | La 100ᵉ |
+|---|---:|---:|---|---:|---:|---:|---:|
+| *yyr_river* | 6 289 | 3 482 | 27, 44, 29 | 12, dont 2 | 26 % | 52 | 568, 83 parties |
+| *ola_rrg* | 2 392 | 1 389 | 20, 44, 36 | 20, dont 18 | 47 % | 71 | 742, 25 parties |
+| *hanako_control_bbg* | 14 562 | 12 983 | 33, 44, 23 | 11, dont 1 | 12 % | 47 | 11 304, 658 parties |
 
-Les candidates hors du graphe :
+Les suites hors du graphe, quand elles sont demandées :
 
-| Deck | Cartes | Candidates | Répétées | Négatives | Part de la value | Aussi fréquentes | La 100ᵉ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| *yyr_river* | 2 | 386 | 385 | 177 | 86 % | 41 | 599, 54 parties |
-| | 3 | 5 514 | 5 166 | 2 735 | 27 % | 28 | 852, 105 parties |
-| | 4 | 37 467 | 23 353 | 18 084 | 8 % | 16 | 641, 65 parties |
-| *ola_rrg* | 2 | 304 | 298 | 132 | 95 % | 37 | 257, 14 parties |
-| | 3 | 2 552 | 1 910 | 1 274 | 47 % | 28 | 427, 20 parties |
-| | 4 | 5 797 | 3 009 | 2 941 | 24 % | 21 | 231, 5 parties |
-| *hanako_control_bbg* | 2 | 217 | 217 | 3 | 82 % | 85 | 6 259, 312 parties |
-| | 3 | 2 293 | 2 183 | 110 | 27 % | 56 | 6 447, 158 parties |
-| | 4 | 17 235 | 13 067 | 1 280 | 9 % | 61 | 4 166, 87 parties |
+| Deck | Jouées | À value positive | Gardées, de 2, 3 et 4 cartes | Débuts ajoutés, dont sans value | Part de la value | Aussi fréquentes | La 100ᵉ |
+|---|---:|---:|---|---:|---:|---:|---:|
+| *yyr_river* | 43 619 | 21 983 | 45, 37, 18 | 11, dont 6 | 11 % | 47 | 1 167, 75 parties |
+| *ola_rrg* | 8 945 | 4 309 | 47, 38, 15 | 17, dont 16 | 33 % | 69 | 754, 21 parties |
+| *hanako_control_bbg* | 19 639 | 18 310 | 54, 37, 9 | 1, dont 0 | 13 % | 65 | 9 364, 417 parties |
 
-- **Classer par la value change les 100** : à trois et quatre cartes, 28 à 50 combos sur 100 seulement seraient aussi parmi les plus jouées.
-- **Une suite peu jouée peut entrer** : 8 parties à +45 de moyenne passent devant 200 à +1. Elle porte son nombre de parties, et aucun seuil ne l'écarte.
-- **Un deck qui gagne creuse partout** : *hanako_control_bbg*, qui gagne le plus des trois, n'a que 8 à 10 % de combos négatives ; *yyr_river*, qui perd deux parties sur trois, 40 à 45 %.
-- **D'un deck à l'autre** : 41 combos ont été jouées par au moins deux des trois decks, 7 de deux cartes, 15 de trois et 19 de quatre, sur 23 053 ; aucune par les trois. Ces listes partagent peu
-  de cartes. Parmi les lignes écrites, seules les 7 de deux cartes le sont chez deux decks. Sur les neuf listes suivies alors (sans *bbg_meta_2026*), 126 des 231 combos de deux cartes jouées sont accessibles à deux au moins.
-  Hors du graphe, 162 suites sont partagées.
-- **Les suites mêlées**, comptées nulle part, sont plus nombreuses que les deux familles ensemble : 59 984 sur 109 495 chez *yyr_river*.
-- **La taille** : 620 à 639 lignes par siège, 20 à 64 débuts ajoutés compris, et 0,41 à 0,53 Mo avec [les façons](#facons). Pour les deux sièges, c'est
-  environ 1 Mo par signature et par position.
+- **Classer par la value change les 100** : la moitié environ seulement seraient aussi parmi les plus jouées.
+- <a id="longueurs"></a>**Les longueurs se mêlent, et les longues prennent plus de place dans une campagne courte.** En 2 000 parties, 23 à 36 des 100 ont quatre cartes, et aucune n'a été jouée une seule fois. En 104 parties de `mcts`,
+  34 à 57 ont quatre cartes et 10 à 24 en ont deux ; 88 lignes sur 400 n'ont qu'une partie. Une combo longue y vaut souvent autant que celle qu'elle contient, parce qu'elle a [la même fenêtre](#mesures) : 38 des 400 ont exactement les
+  mêmes nombres qu'une plus courte, gardée aussi. En 2 000 parties, 0 à 2 sur 100.
+- **Un deck qui gagne creuse partout** : *hanako_control_bbg*, qui gagne le plus des trois, n'a que 11 % de combos sans value ; *yyr_river*, qui perd deux parties sur trois, 45 %.
+- **Les suites mêlées**, comptées nulle part, sont plus nombreuses que les deux familles ensemble : 59 984 sur 109 495 chez *yyr_river* *(mesuré par une copie jetable du moteur, d'avant le comptage)*.
+- **La taille** : 111 à 120 lignes par siège, 0,11 à 0,13 Mo avec [les façons](#facons) ; environ 0,25 Mo par signature et par position pour les deux sièges. Les suites hors du graphe y ajoutent 0,1 Mo.
 
 <a id="decouverte"></a>
-**Ce qui se découvre hors du graphe.** Combien de candidates creusent plus que la 100ᵉ combo du graphe de même longueur, et ce que donnerait une liste unique des 100 meilleures, combos et candidates mêlées :
+**Ce qui se découvre hors du graphe**, dans les mêmes parties : combien de candidates creusent plus que la 100ᵉ combo, et ce que donnerait une liste unique des 100 meilleures, combos et candidates mêlées :
 
-| Deck | Cartes | Au-dessus de la 100ᵉ combo | Au-dessus de la première | Dans une liste unique de 100 |
-|---|---:|---:|---:|---:|
-| *yyr_river* | 2 | — : 78 combos | 7 | 77 |
-| | 3 | 347 | 4 | 79 |
-| | 4 | 335 | 10 | 81 |
-| *ola_rrg* | 2 | — : 58 combos | 1 | 75 |
-| | 3 | 176 | 0 | 44 |
-| | 4 | 19 | 0 | 16 |
-| *hanako_control_bbg* | 2 | 217, toutes : la 100ᵉ combo est négative | 0 | 59 |
-| | 3 | 52 | 0 | 35 |
-| | 4 | 15 | 0 | 14 |
+| Deck | Au-dessus de la 100ᵉ combo | Au-dessus de la première | Dans une liste unique de 100 |
+|---|---:|---:|---:|
+| *yyr_river* | 336 | 11 | 84 |
+| *ola_rrg* | 102 | 1 | 47 |
+| *hanako_control_bbg* | 58 | 0 | 44 |
 
 *yyr_river* est donc celui où le graphe en ignore le plus. Ses premières candidates de deux cartes contiennent presque toutes une Legend appelée à chaque partie : elles disent d'abord quand ce deck va bien. Les
 départager demande de les comparer à ce que creuse n'importe quelle fenêtre du même deck, ce que cette partie ne compte pas.
 
 <a id="liees"></a>
 **Les cartes liées qui ne font aucune combo** : dans la fenêtre, aucune, puisque le même tour compte. Restent les paires jouées seulement à plus de trois tours l'une de l'autre, une par
-partie : 2 613 chez *yyr_river*, 2 529 chez *ola_rrg* et 3 182 chez *hanako_control_bbg*, contre 21 595, 19 146 et 56 896 dans la fenêtre. Parmi celles-ci, 10 à 12 % ne le sont qu'au même tour.
-
-Ces nombres viennent d'une copie jetable du moteur, d'avant le comptage ; ils situent la limite et ne sont pas une référence. Le moteur retrouve ceux de *yyr_river* étudié : 78, 748 et 5 318 combos, les mêmes
-100ᵉ, et les 347 et 335 candidates [au-dessus](#decouverte). **L'échelle retenue les porte tous**, hormis le nombre de suites et leurs répétitions.
+partie : 2 613 chez *yyr_river*, 2 529 chez *ola_rrg* et 3 182 chez *hanako_control_bbg*, contre 21 595, 19 146 et 56 896 dans la fenêtre. Parmi celles-ci, 10 à 12 % ne le sont qu'au même tour. Ces nombres viennent
+de la même copie jetable ; ils situent la définition et ne sont pas une référence.
 
 <a id="ligne"></a>
 ## Ce qu'une ligne porte
@@ -340,9 +316,11 @@ l'adversaire, comme dans [`values`](synthesis.md#values) :
 
 ```text
 {"limit": 100, "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
- "deck":     {"graph": {"suites": […], "others": […]}, "outside": {"suites": […], "others": […]}},
- "opponent": {"graph": …, "outside": …}}
+ "deck":     {"graph": {"suites": […], "others": […]}},
+ "opponent": {"graph": {"suites": […], "others": […]}}}
 ```
+
+Chaque siège porte en plus `outside`, de la même forme que `graph`, quand la campagne demande [les suites hors du graphe](#hors-graphe).
 
 La position est celle du **deck étudié** : sous `first`, l'adversaire joue second.
 
@@ -351,7 +329,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `cards` | la suite, dans l'ordre joué : elle nomme la ligne | — |
 | `games` | les parties où ce siège l'a jouée | `games` de la position |
 | `wins` | celles que **ce siège** a gagnées | `games` de la ligne |
-| `value` | [la value](#value) de la fois retenue, en points ; elle peut être négative | `games` : **la value moyenne par partie** |
+| `value` | [la value](#value) de la fois retenue, en points ; `total` n'est négatif ou nul que pour un [début](#limite) | `games` : **la value moyenne par partie** |
 | `startTurn` | le tour propre du siège où cette fois commence | `games` : **le tour moyen de départ** |
 | `gap` | [l'écart](#ecart) : les tours entre sa première carte et sa dernière | `games` : **l'écart moyen** |
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
@@ -399,6 +377,8 @@ une suite. Le début d'une combo est toujours une combo.
 
 **Le lien est le préfixe, et aucun identifiant ne le répète** : le début de `[A, B, C]` est la ligne dont `cards` est `[A, B]`. Il est
 [toujours écrit](#limite), et l'ordre des lignes range les dérives juste après lui.
+
+**Il en ajoute peu** : 94 lignes à côté de 400 dans une campagne de 96 parties, 114 dans une de 104, dont la moitié sans value ; 11 à 20 par siège en 2 000 parties.
 
 **Il tient, quelle que soit la fois retenue** : dans une partie qui joue la dérive, ses premières cartes sont jouées dans la même fenêtre, donc le début l'est aussi. `games` d'un début est au moins celui de
 chacune de ses dérives. **C'est tout ce qui se compare** :
@@ -499,15 +479,15 @@ Deux précautions, que l'exemple montre :
 
 - **Être suivi d'abord par une autre carte n'empêche pas de tenir la ligne.** `River Ward → Zetatech` est la combo de *River Ward* qui creuse le plus, et les deux parties l'ont jouée ; mais *Mantis Blades* ou *Meredith* a suivi
   *River Ward* avant *Zetatech*. Lu sur la seule première carte, ce sont deux DRIFT ; lu sur toute la fenêtre, la ligne est tenue deux fois. **Les deux comptes sont dans la synthèse** : les parties où la ligne est tenue
-  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`, au total et [non dérive par dérive](../playbook/README.md#manque). Sur les débuts du deck étudié dont la ligne continue, 13 parties : la carte de la ligne suit la première dans 8, et est jouée dans la fenêtre dans 12.
-  Chez l'adversaire, 7 et 16 sur 21.
+  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`, au total et [non dérive par dérive](../playbook/README.md#manque). Sur les débuts du deck étudié dont la ligne continue, 10 parties : la carte de la ligne suit la première dans 5, et est jouée dans la fenêtre dans 9.
+  Chez l'adversaire, 2 et 6 sur 8.
 - **Un début qui est toute la ligne n'a ni DRIFT ni BREAK** : si `A → B` creuse plus que `A → B → C`, le play finit à `B`, et rien n'est interrompu après lui.
 
 <a id="exemple-issues"></a>
 #### L'exemple, à la main
 
-[`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 27 pour le deck étudié, dont 7 d'une carte, et 23 pour
-l'adversaire, dont 7. Ce que *hanako_control_bbg* joue, à chacun de ses tours, qui suit le tour de même numéro de *yyr_river* :
+[`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 14 pour le deck étudié, dont 4 d'une carte, et 11 pour
+l'adversaire, dont 2. Ce que *hanako_control_bbg* joue, à chacun de ses tours, qui suit le tour de même numéro de *yyr_river* :
 
 | Tour | Rang 0 | Rang 1 |
 |---|---|---|
@@ -526,9 +506,9 @@ l'adversaire, dont 7. Ce que *hanako_control_bbg* joue, à chacun de ses tours, 
 | `Zetatech`, une seule carte | rang 0, tour 4 | **fini avec la partie** : fermée à la fin du tour 7, elle s'arrête à l'ouverture du sixième | — | *Alt*, *Hanako*, *Maman Brigitte* |
 | | rang 1, tour 4 | suivi, la seconde *Zetatech* | (40 − 21) − (17 − 11) = +13 | aucune |
 
-*River Ward* est donc suivi vers deux dérives, DRIFT mutuels, 25 points d'écart entre elles. Les 36 issues du deck étudié : 31 suivis, 3 interrompus, 2 finis avec la partie ; les 33 de l'adversaire : 30, 2 et 1.
+*River Ward* est donc suivi vers deux dérives, DRIFT mutuels, 25 points d'écart entre elles. Les 23 issues du deck étudié : 18 suivis, 3 interrompus, 2 finis avec la partie ; les 15 de l'adversaire : 14, 1 et 0.
 
-**Ce que changeraient les autres lectures**, sur ces 69 issues :
+**Ce que changeraient les autres lectures**, sur les 69 issues que ces deux parties donnaient quand quinze suites de chaque longueur étaient écrites :
 
 | Au lieu de | Lire | Changent |
 |---|---|---|
@@ -541,29 +521,29 @@ Aucune des deux parties n'a de réaction : ce cas du [contre](#contre) demandera
 <a id="taille-issues"></a>
 #### Ce que cela pèse, estimé
 
-**Rien n'est mesuré : le compte n'existe pas.** L'estimation part de la campagne n° 12 de la base de développement, *yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100 : ses combos disent
+**Rien n'est mesuré : le compte n'existe pas.** L'estimation part de la campagne n° 12 de la base de développement, *yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100, [sa coupe refaite hors ligne](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures) : ses combos disent
 combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exemple](#exemple-issues) : 237 octets par début, 121 par dérive, 49 par carte d'un contre.
 
 | Par signature, par position | *yyr_river* | *hanako_control_bbg* |
 |---|---:|---:|
-| Débuts écrits | 109 à 112 | 122 à 124 |
-| — dont d'une seule carte | 17 ou 18 | 17 ou 18 |
-| Lignes de `followed`, au plus environ | 300 | 700 |
-| Sans aucun contre | 0,06 Mo | 0,11 Mo |
-| Trois cartes par contre | 0,14 Mo | 0,25 Mo |
-| **Toutes les cartes**, chaque contre plein | 0,5 Mo | 1,1 Mo |
+| Débuts écrits | 65 à 73 | 57 à 67 |
+| — dont d'une seule carte | 11 ou 12 | 9 à 13 |
+| Lignes de `followed`, au plus environ | 200 | 380 |
+| Sans aucun contre | 0,04 Mo | 0,06 Mo |
+| Trois cartes par contre | 0,09 Mo | 0,14 Mo |
+| **Toutes les cartes**, chaque contre plein | 0,3 Mo | 0,6 Mo |
 
-- **Les débuts d'une seule carte ajoutent environ 15 % des lignes et du poids** : 17 ou 18 lignes par siège, au plus une par nom de la liste, quel que soit le nombre de parties.
-- **Le contre fait presque tout le poids.** Garder toutes les cartes ajouterait au plus 1,6 Mo par signature et par position, plus que [le mégaoctet des combos](speed.md#taille-combos). C'est un plafond : il suppose que chaque issue a vu
+- **Les débuts d'une seule carte sont environ un sur six** : 9 à 13 lignes par siège, au plus une par nom de la liste, quel que soit le nombre de parties.
+- **Le contre fait presque tout le poids.** Garder toutes les cartes ajouterait au plus 0,9 Mo par signature et par position, trois fois [ce que pèsent les combos](speed.md#taille-combos). C'est un plafond : il suppose que chaque issue a vu
   toutes les cartes de l'adversaire, ce qu'une campagne courte n'approche pas. Dans l'exemple, un contre a moins de deux cartes en moyenne.
-- **À mesurer par la 2.1 et la 2.2.** Contre une ou deux signatures, le plafond tient. Contre sept, aux deux positions, il ferait plus que doubler une synthèse que PHP relit déjà [avec 184 Mo](speed.md#taille-combos) sur 512 : si la
+- **À mesurer par la 2.1 et la 2.2.** Contre une ou deux signatures, le plafond tient. Contre sept, aux deux positions, il ajouterait jusqu'à 13 Mo à une synthèse de 6, que PHP relit [avec 72 Mo](#plafond) sur 512 : si la
   mesure l'approche, le contre devra recevoir une limite, publiée comme celle des suites.
 
 <a id="demander-issues"></a>
 #### Les demander
 
 **`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander), sans laquelle elle n'a pas de sens : ses lignes sont les débuts des combos écrites. La configuration l'acceptera quand le moteur la comptera ; d'ici là elle la refuse.
-La synthèse sera alors au [format `1.4`](synthesis.md#versions), une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+La synthèse sera alors au [format `2.1`](synthesis.md#versions), une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 <a id="facons"></a>
 ### Les façons dont une combo a été jouée
@@ -578,7 +558,7 @@ l'ordre de jeu est perdu, une carte jouée deux fois y est deux fois.
 `ways` porte `distinct`, le nombre de façons différentes, et `most`, **les trois plus jouées**, chacune avec ses parties et ses victoires, par `games` décroissant puis dans l'ordre
 de `turns`. Une partie donne à une combo une façon. Les parties que `most` ne montre pas sont `games` moins la somme des siennes.
 
-- **Une façon se répète peu** : parmi les 100 gardées, les trois premières tiennent 13 à 29 % des parties d'une combo de deux cartes selon le deck, et 3 à 40 % de
+- **Une façon se répète peu** : parmi les 100 premières de chaque longueur, les trois premières tiennent 13 à 29 % des parties d'une combo de deux cartes selon le deck, et 3 à 40 % de
   quatre cartes. C'est un aperçu de la combo, pas son résumé.
 - **Une suite hors du graphe n'en a pas** : elle n'est qu'une candidate.
 
@@ -609,7 +589,7 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
 - **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap` et les quatre mesures ; et tout ce que porte [une issue](#ligne-issue), contre compris.
 - **Ne s'additionnent pas** : `opponentLists`, une même liste pouvant être dans les deux ; `examples`, un rang n'ayant de sens que dans sa campagne ; `ways`, dont seules
   trois façons sont gardées.
-- **Une ligne absente n'est pas un zéro** quand `others` a écarté des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, et son nombre de parties est inconnu, peut-être
+- **Une ligne absente n'est pas un zéro** quand `others` compte des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, ou elle est sans value, et son nombre de parties est inconnu, peut-être
   grand. Une combo gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
@@ -619,8 +599,11 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `1.3`** ([les versions](synthesis.md#versions)), une version mineure : une clef facultative de plus, tout le reste au même sens
-([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+**`outside` demande en plus [les suites hors du graphe](#hors-graphe)**. C'est une famille de `combos` : seule, elle est refusée.
+
+**La synthèse est alors au format `2.0`**, avec ou sans `outside` ([les versions](synthesis.md#versions)). C'est une version majeure, parce que `limit` a changé de sens et qu'`outside` n'est plus toujours là
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : au format `1.3`, `limit` comptait les suites de chaque famille et de chaque longueur, sans value comprises. Une
+synthèse stockée en `1.3` se lit toujours ; [la rejouer](campaign.md#lancer) en rend une en `2.0`, et la commande le dit. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 <a id="exemple"></a>
 ## Un exemple entier
@@ -724,15 +707,16 @@ Son sixième tour ne compte pas : les sept Gigs y sont constatés avant la Main 
 
 Value moyenne : 38 / 2 = +19, presque quatre tours d'avance. Écart moyen : 6 / 2 = 3 tours. Power jouée par tour : 35 / (6 + 2) = 4,4.
 
-[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 15 et non [celle d'une campagne](#limite)** : à 100, le fichier pèse 417 Ko et ne se lit plus ;
-à 15, il en pèse 123, et montre ce que la limite écarte et les débuts qu'elle fait ajouter. Les suites jouées, et celles qui sont écrites, débuts compris :
+[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 20 et non [celle d'une campagne](#limite)**, et les suites hors du graphe demandées :
+le fichier reste lisible, à 56 Ko, et montre ce que la limite écarte et les débuts qu'elle fait ajouter. Les suites jouées, et celles qui sont écrites, débuts compris :
 
 | | Combos jouées | Écrites | Hors du graphe, jouées | Écrites |
 |---|---:|---:|---:|---:|
-| `deck` | 54 | 45, dont 1 début | 372 | 55, dont 10 débuts |
-| `opponent` | 649 | 46, dont 1 début | 86 | 53, dont 8 débuts |
+| `deck` | 54 | 21, dont 1 début | 372 | 25, dont 5 débuts |
+| `opponent` | 649 | 22, dont 2 débuts | 86 | 21, dont 1 début |
 
-Le début ajouté chez les combos du deck étudié est `Zetatech → Zetatech → Dexter`, à −10 : 16ᵉ de sa longueur, il est là pour ses dérives. L'adversaire gagne le rang 1, donc ses `wins` y sont. Aucune des deux
+Le début ajouté chez les combos du deck étudié est `6th Street → Royce`, à +5 : 27 combos ont une value positive, il n'est pas dans les vingt premières, et il est là pour `6th Street → Royce → Zetatech`. Hors du graphe, le début
+ajouté chez l'adversaire est sans value : il ne serait pas écrit pour lui-même. L'adversaire gagne le rang 1, donc ses `wins` y sont. Aucune des deux
 parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin pendant un tour.
 
 <a id="a-ecrire"></a>
@@ -744,18 +728,18 @@ parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin 
 - **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : les liens entre les cartes de toutes les listes de la campagne, lus de
   `Deck/Interaction/CyberpunkInteractionIndex` sur les deux cartes seules, jamais de `CyberpunkDeckInteractions`, dont les liens [dépendent du deck](#graphe) ; et l'échelle, les points et ce que la règle donne à
   chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). L'index et ce fichier entrent donc dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
-- **La limite est un paramètre de la requête** : [`combos.limit`](native-config.md#clefs), telle que la campagne l'a recopiée, 15 dans [l'exemple](#exemple). Le plafond est celui du réglage ; la requête n'en a pas.
+- **La limite est un paramètre de la requête** : [`combos.limit`](native-config.md#clefs), telle que la campagne l'a recopiée, 20 dans [l'exemple](#exemple). Le plafond est celui du réglage ; la requête n'en a pas.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 
-- `combos` est écrite sans être demandée, ou demandée et pas écrite ;
+- `combos` ou `outside` est écrite sans être demandée, ou demandée et pas écrite ;
 - une ligne n'est pas dans l'ordre de `cards`, a plus de victoires que de parties, ou plus de parties que la position ;
 - un début manque, ou a moins de parties qu'une de ses dérives ;
-- plus de `limit` suites d'une longueur ne sont le début d'aucune autre, ou des suites sont écartées alors qu'il reste des places ;
+- une suite au-delà des `limit` premières, ou sans value, n'est le début d'aucune autre ; ou une value positive est écartée alors qu'il reste des places ;
 - `gap.total` dépasse `3 × games`, ou `examples` n'est pas fait des trois premiers rangs, croissants ;
 - les façons sont plus nombreuses que les parties, un tour vide en ouvre ou en ferme une, ou une façon ne contient pas les cartes de sa combo dans des tours qui se suivent.
 
-Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` compare ligne à ligne ce que le moteur rend à [`combos-example.json`](combos-example.json), écrit avant lui, et la requête à celle que PHP envoie.
+Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` compare ligne à ligne ce que le moteur rend à [`combos-example.json`](combos-example.json), et la requête à celle que PHP envoie.
 
 <a id="memoire"></a>
 ### La mémoire : tout compter avant de couper
@@ -764,10 +748,10 @@ Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` 
 passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 
 1. **un premier passage** ne garde de chaque suite que sa value totale et ses parties, soit 24 octets ;
-2. **la coupe**, une seule fois, sur le compte entier ;
+2. **la coupe**, une seule fois, sur le compte entier : les `limit` premières de la famille, sans trier les autres, puis leurs débuts ;
 3. **un second passage** compte tout des seules suites gardées, dont les façons des combos.
 
-Seuls les tours joués s'accumulent avec les parties, et rien ne les borne : **environ 3 Ko par partie**. Mesuré à 8 fils, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+**Non demandées, les suites hors du graphe ne sont pas comptées du tout**, ni au premier passage ni au second. Seuls les tours joués s'accumulent avec les parties, et rien ne les borne : **environ 3 Ko par partie**. Mesuré à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
 
 | Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
 |---:|---:|---:|---:|

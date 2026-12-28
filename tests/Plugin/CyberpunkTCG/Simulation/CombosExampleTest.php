@@ -17,10 +17,9 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * **The whole example of `document/engine/combos.md`** (cyberpunk E15/3.3): `combos-example.json` was written before the
- * engine counted anything, by hand and by a throwaway program; the synthesis the engine returns for it, held by a test
- * of `native/cyberpunk` (`campaign-combos-vector.json`), is compared to it row by row. What PHP sends with it is
- * compared too, so nothing of the example is assumed.
+ * **The whole example of `document/engine/combos.md`** (cyberpunk E15/3.3, E17/2.5): the synthesis the engine returns for
+ * it, held by a test of `native/cyberpunk` (`campaign-combos-vector.json`), is compared to `combos-example.json` row by
+ * row. What PHP sends with it is compared too, so nothing of the example is assumed.
  */
 final class CombosExampleTest extends TestCase
 {
@@ -33,13 +32,13 @@ final class CombosExampleTest extends TestCase
         $expected = self::json(self::DOCUMENT . 'combos-example.json');
         $first = self::vector()['synthesis']['opponents'][0]['first'];
 
-        self::assertSame([15, 15], [$expected['limit'], $first['combos']['limit']]);
-        self::assertSame(['deck' => [45, 55], 'opponent' => [46, 53]], array_map(
+        self::assertSame([20, 20], [$expected['limit'], $first['combos']['limit']]);
+        self::assertSame(['deck' => [21, 25], 'opponent' => [22, 21]], array_map(
             static fn (array $seat): array => [\count($seat['graph']['suites']), \count($seat['outside']['suites'])],
             array_intersect_key($first['combos'], ['deck' => 0, 'opponent' => 0]),
         ), 'the rows the document says are written');
         foreach (SynthesisCombos::SEATS as $seat) {
-            foreach (SynthesisCombos::FAMILIES as $family) {
+            foreach (['graph', SynthesisCombos::OUTSIDE] as $family) {
                 foreach ($expected[$seat][$family]['suites'] as $rank => $row) {
                     self::assertSame(
                         $row,
@@ -74,14 +73,14 @@ final class CombosExampleTest extends TestCase
         }
 
         self::assertSame(100, $sent['combos']['limit'] ?? null);
-        $sent['combos']['limit'] = 15;
+        $sent['combos']['limit'] = 20;
         unset($sent['contract'], $sent['content']);
         self::assertSame($request, $sent);
     }
 
     /**
-     * Cyberpunk E17/2.3 — the limit is the one the campaign copied. Settings that do not carry it, as those of every
-     * campaign stored before it was a setting, send the very body they sent then: the same campaign, to the byte.
+     * Cyberpunk E17/2.3 — the limit is the one the campaign copied; settings that do not carry it, as those of every
+     * campaign stored before it was a setting, ask for a hundred.
      */
     public function testTheLimitIsTheOneOfTheSettingsAndAHundredWithoutIt(): void
     {
@@ -178,23 +177,28 @@ final class CombosExampleTest extends TestCase
             static function (array $combos): array {
                 $suites = &$combos['deck']['graph']['suites'];
                 $suites = array_values(array_filter($suites, static fn (array $suite): bool => $suite['cards']
-                    !== ['zetatech-faceplate', 'zetatech-faceplate', 'dexter-deshawn-one-last-chance']));
+                    !== ['river-ward-detective-on-the-hunt', 'mantis-blades', 'zetatech-faceplate']));
 
                 return $combos;
             },
             'son début manque',
         ];
         yield 'plus que la limite' => [
-            static fn (array $combos): array => ['limit' => 14] + $combos,
-            'plus de 14 suites écrites',
+            static fn (array $combos): array => ['limit' => 19] + $combos,
+            'au-delà des 19 premières, et le début d\'aucune',
+        ];
+        yield 'une suite sans value qui n\'est le début d\'aucune' => [
+            $set('zetatech-faceplate/zetatech-faceplate', ['value' => ['total' => 0]]),
+            'une value nulle ou négative, et le début d\'aucune',
         ];
         yield 'des places restent' => [
-            static fn (array $combos): array => ['limit' => 100] + $combos,
+            static fn (array $combos): array => ['limit' => 100]
+                + array_replace_recursive($combos, ['deck' => ['graph' => ['others' => [['value' => 1]]]]]),
             'alors qu\'il reste des places',
         ];
         yield 'des suites écartées sans partie' => [
             static fn (array $combos): array => array_replace_recursive($combos, ['opponent' => ['graph' => ['others' => [
-                2 => ['plays' => 426],
+                2 => ['plays' => 433],
             ]]]]),
             'sans partie',
         ];
@@ -216,13 +220,25 @@ final class CombosExampleTest extends TestCase
         self::assertStringContainsString('first.combos demandé, pas compté', implode("\n", self::violations($asked)));
 
         $asked = self::vector();
-        $asked['synthesis']['format'] = '1.1';
-        self::assertStringContainsString('le format 1.3', implode("\n", self::violations($asked)));
+        foreach (['1.1', '1.3'] as $format) {
+            $asked['synthesis']['format'] = $format;
+            self::assertStringContainsString('le format 2.0', implode("\n", self::violations($asked)));
+        }
+
+        $asked = self::vector();
+        unset($asked['synthesis']['opponents'][0]['first']['combos']['deck']['outside']);
+        $said = implode("\n", self::violations($asked));
+        self::assertStringContainsString('first.combos.deck.outside demandé, pas compté', $said);
+
+        $graph = self::vector();
+        $graph['configuration']['synthesis'] = ['measures', 'combos'];
+        $said = implode("\n", self::violations($graph));
+        self::assertStringContainsString('second.combos.opponent.outside compté sans être demandé', $said);
 
         $unasked = self::vector();
         $unasked['configuration']['synthesis'] = ['measures'];
         $said = implode("\n", self::violations($unasked));
-        self::assertStringContainsString('le format 1.3', $said);
+        self::assertStringContainsString('le format 2.0', $said);
         self::assertStringContainsString('second.combos compté sans être demandé', $said);
     }
 

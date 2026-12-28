@@ -1,8 +1,8 @@
 {
   "format": "1.0",
-  "fingerprint": "c7c51d85bd1ac9d3449bb6acc3c88a9b9ff47b65567944170f696e1ab6715c20",
+  "fingerprint": "21ad041fdc30bab4a9768a523a10ac0cfa4a57659f0c3ac61f1e343312303081",
   "deck": {"list": "yyr_river", "signature": "yyr", "legends": ["adam-smasher-ender-of-legends", "river-ward-detective-on-the-hunt", "viktor-vektor-sit-down-and-relax"]},
-  "library": "9a9e36606709ace9409d94ef38232e95e7fc8ab5f706c52bc1b29317f48ea9d7",
+  "library": "9e9fc73c98f9891f129c9350c85e5dc7fa6db2569990c7ccd9f4532bd839bdda",
   "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
   "matchups": [
     {"signature": "bbg", "first": {"campaigns": [{"id": "7b719fc7d0c8", "games": 2, "wins": 1}]}, "second": {"campaigns": []}}

@@ -133,7 +133,7 @@
       }
     },
     "combos": {
-      "description": "Ce qu'une campagne garde de ses combos (E17/2.3, ADR 0928). `document/engine/combos.md#limite`.",
+      "description": "Ce qu'une campagne garde de ses combos (E17/2.3 et 2.5, ADR 0928 et 0933). `document/engine/combos.md#limite`.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -141,7 +141,7 @@
       ],
       "properties": {
         "limit": {
-          "description": "Les suites gardées par siège, famille et longueur ; au plus 200 (`document/engine/combos.md#plafond`).",
+          "description": "Les suites gardées par siège, par position et par signature adverse, toutes longueurs confondues ; au plus 200 (`document/engine/combos.md#plafond`).",
           "type": "integer",
           "minimum": 1,
           "maximum": 200

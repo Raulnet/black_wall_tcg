@@ -2,7 +2,7 @@
  * LES COMBOS À L'ÉCRAN (cyberpunk E15/3.3, `document/engine/combos.md`) : ce que chaque siège a joué, la value totale la
  * plus grande d'abord, et à part les suites que rien ne lie.
  *
- * Une position en pèse environ un mégaoctet : elle se demande quand on la choisit, et se garde ensuite.
+ * Une position en porte des centaines de lignes : elle se demande quand on la choisit, et se garde ensuite.
  */
 
 import { ask } from '../simulation/api.js';
@@ -39,18 +39,18 @@ function awaited(attributes, promise, draw) {
 }
 
 /** Les deux sièges d'une campagne, à une position du deck étudié. */
-export function campaignCombos(id, opponent, position, names) {
+export function campaignCombos({ id, format }, opponent, position, names) {
     const { games } = opponent[position];
     const where = `${POSITIONS[position].toLowerCase()} against ${opponent.signature}`;
 
     return awaited({ 'data-combos': true, 'aria-label': 'Combos' }, load(id, opponent.signature, position), ({ combos }) => (
         combos === null ? [] : [
             title(`The combos, ${where}`),
-            ...explained(combos),
+            ...explained(combos, format),
             ...Object.entries(SEARCHERS).map(([seat, who]) => el('div', { 'data-combos-seat': seat },
                 title(`The combos of ${who}, ${where}`),
                 sorted(`${seat}-graph`, combos[seat].graph, 'Combos', games, names),
-                folded(`${FAMILIES.outside} (${number(combos[seat].outside.suites.length)} written)`, () => [
+                combos[seat].outside === undefined ? null : folded(`${FAMILIES.outside} (${number(combos[seat].outside.suites.length)} written)`, () => [
                     note('Candidates, not combos: no card of these is linked to another by the interaction index. One that digs as '
                         + 'much as a combo may be a link the index does not read, or two cards that are simply played early.'),
                     sorted(`${seat}-outside`, combos[seat].outside, 'Suites without any link', games, names),
@@ -58,13 +58,18 @@ export function campaignCombos(id, opponent, position, names) {
         ]));
 }
 
-function explained({ limit, points }) {
+/** Le format 1.3 gardait `limit` suites de chaque longueur ; les suivants, toutes longueurs confondues et aucune sans value. */
+function explained({ limit, points }, format) {
+    const kept = format === '1.3'
+        ? `the ${number(limit)} largest total values of each length`
+        : `the ${number(limit)} largest total values, all lengths together, never a zero or a negative one`;
+
     return [
         note('A combo is 2 to 4 linked cards, in the order they were played, the last one at most three turns after the first. '
             + 'Its value is what its player gained over those turns minus what the other player gained, in points: '
             + `${points.eddies} per eddie, ${points.cards} per card and ${points.gigs} per Gig above what the rules give, `
             + `${points.power} per Power. It is the value of the turns, not of the cards alone.`),
-        note(`Written: the ${number(limit)} largest total values of each length, and the start of each of them. A combo counts once `
+        note(`Written: ${kept}, and the start of each of them. A combo counts once `
             + 'per game, where it dug the most. The gap is the number of turns between its first and last card. Wins are those of '
             + 'the player who played it.'),
     ];
@@ -90,7 +95,7 @@ function sorted(id, { suites, others }, caption, games, names) {
             picker(`combos-${id}-length`, 'Length', LENGTHS, (length) => { state.length = Number(length); draw(); })),
         rows,
         others.every(({ distinct }) => distinct === 0) ? null : folded('Played, not written', () => (
-            table('What the limit put aside', ['Length', num('Different suites'), num('Sum of their games'), num('Sum of their values')],
+            table('What was played and is not written', ['Length', num('Different suites'), num('Sum of their games'), num('Sum of their values')],
                 others.map(({ length, distinct, plays, value }) => [
                     `${length} cards`, number(distinct), number(plays), signed(value),
                 ])))));
@@ -122,6 +127,9 @@ export function comparedCombos(campaigns, signature, position, sides, names) {
 
     return awaited({ 'data-combos': true, 'aria-label': 'Combos' }, Promise.all(loads), (answers) => {
         const [one, other] = answers.map(({ combos }) => combos);
+        // Une famille que l'une des deux n'a pas demandée ne s'y compare pas : elle y est inconnue, pas vide.
+        const families = Object.entries(FAMILIES)
+            .filter(([family]) => [one, other].every((combos) => combos.deck[family] !== undefined));
         const state = { seat: 'deck', family: 'graph' };
         const rows = el('div');
         const draw = () => {
@@ -148,7 +156,7 @@ export function comparedCombos(campaigns, signature, position, sides, names) {
             title(`The combos, ${where}`),
             el('div', { class: 'row g-3 mb-3' },
                 picker('compared-combos-seat', 'Played by', Object.entries(SEARCHERS), (seat) => { state.seat = seat; draw(); }),
-                picker('compared-combos-family', 'Family', Object.entries(FAMILIES), (family) => { state.family = family; draw(); })),
+                picker('compared-combos-family', 'Family', families, (family) => { state.family = family; draw(); })),
             rows,
         ];
     });

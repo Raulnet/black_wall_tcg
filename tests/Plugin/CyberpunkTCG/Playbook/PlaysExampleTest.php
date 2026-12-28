@@ -32,7 +32,7 @@ final class PlaysExampleTest extends TestCase
         $library = self::library();
 
         self::assertSame([], self::refused($library, 'PlayLibrary'));
-        self::assertCount(14, $library['plays']);
+        self::assertCount(21, $library['plays']);
         foreach ($library['plays'] as $play) {
             self::assertSame([], self::refused($play, 'Play'), self::named($play['cards']));
         }
@@ -81,7 +81,7 @@ final class PlaysExampleTest extends TestCase
     public function testThePlaysAreTheTwoTreesOfTheCombosAndTheirDrifts(): void
     {
         $expected = [
-            ...self::tree('opponent', 'jackie-welles-pour-one-out-for-me'),
+            ...self::tree('opponent', 'alt-cunningham-soulkiller-architect'),
             ...self::tree('deck', 'river-ward-detective-on-the-hunt'),
         ];
         $plays = self::library()['plays'];

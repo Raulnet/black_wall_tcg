@@ -324,6 +324,11 @@ fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
             json!(["combos"]),
             "la synthèse demande « combos »",
         ),
+        (
+            "/configuration/synthesis",
+            json!(["outside"]),
+            "demande « outside » sans « combos »",
+        ),
         ("/configuration/synthesis", json!(["plans"]), "plans"),
         ("/configuration/behaviours/deck", json!("mcts"), "mcts"),
         (
@@ -555,7 +560,7 @@ fn example() -> Map<String, Value> {
     body.clone()
 }
 
-/// Les deux familles, les deux sièges, les deux positions, deux listes d'une même signature.
+/// Les deux sièges, les deux positions, deux listes d'une même signature.
 fn combining(parts: &Value) -> Map<String, Value> {
     let mut body = Value::Object(request(2, &four(), parts, 4));
     body["configuration"]["opponents"] = json!({"signature": "xyz"});
@@ -585,7 +590,7 @@ fn les_combos_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
 #[test]
 fn une_limite_plus_haute_garde_chaque_ligne_et_ses_nombres() {
     let played = |limit: usize| -> Value {
-        let mut body = combining(&json!(["combos"]));
+        let mut body = combining(&json!(["combos", "outside"]));
         body["combos"]["limit"] = json!(limit);
         let written = read(&body).unwrap().play(threads(4)).unwrap().write();
 
@@ -600,6 +605,9 @@ fn une_limite_plus_haute_garde_chaque_ligne_et_ses_nombres() {
                 let (narrow, wide) = (counted(&narrow), counted(&wide));
                 let rows = |of: &Value| of["suites"].as_array().unwrap().clone();
                 let (fewer, more) = (rows(&narrow), rows(&wide));
+                for (rows, limit) in [(&fewer, 100), (&more, 200)] {
+                    assert!(ranked(rows) <= limit, "{position}, {seat}, {family}, {limit}");
+                }
                 for row in &fewer {
                     assert!(more.contains(row), "{position}, {seat}, {family} : {row}");
                 }
@@ -612,10 +620,46 @@ fn une_limite_plus_haute_garde_chaque_ligne_et_ses_nombres() {
             }
         }
     }
-    assert!(
-        added > 0,
-        "aucune longueur n'a plus de cent suites : ce test ne garde rien"
-    );
+    assert!(added > 0, "aucun siège n'a plus de cent suites : ce test ne garde rien");
+}
+
+/// Les lignes qui tiennent une place de la limite : toutes, moins celles qui ne sont là qu'en début d'une autre — les moins grandes, et
+/// celles sans value.
+fn ranked(rows: &[Value]) -> usize {
+    let cards = |row: &Value| row["cards"].as_array().unwrap().clone();
+    let starts = |one: &Value| {
+        let start = cards(one);
+        rows.iter().any(|row| {
+            let suite = cards(row);
+            suite.len() > start.len() && suite.starts_with(&start)
+        })
+    };
+    let total = |row: &Value| row["value"]["total"].as_i64().unwrap();
+    let least = rows.iter().filter(|row| !starts(row)).map(total).min().unwrap_or(1);
+    assert!(least > 0, "une suite sans value n'est écrite qu'en début d'une autre");
+
+    // À la value du dernier rang, un début peut être gardé ou ajouté : il n'est pas compté ici.
+    rows.iter().filter(|row| total(row) > least || !starts(row)).count()
+}
+
+/// Demander les suites hors du graphe ajoute leur clef à chaque siège, et ne change rien d'autre (ADR 0933).
+#[test]
+fn les_suites_hors_du_graphe_se_demandent() {
+    let played = |parts: &Value| -> Value {
+        let campaign = read(&combining(parts)).unwrap();
+        serde_json::from_str(&campaign.play(threads(2)).unwrap().write()).unwrap()
+    };
+    let bare = played(&json!(["combos"]));
+    let mut with = played(&json!(["combos", "outside"]));
+    for position in ["first", "second"] {
+        for seat in ["deck", "opponent"] {
+            assert!(bare["opponents"][0][position]["combos"][seat].get("outside").is_none());
+            let seat = &mut with["opponents"][0][position]["combos"][seat];
+            let outside = seat.as_object_mut().unwrap().remove("outside").unwrap();
+            assert!(!outside["suites"].as_array().unwrap().is_empty());
+        }
+    }
+    assert_eq!(with, bare);
 }
 
 /// Les compter ne change aucun autre compte, les values comprises : seuls le format et la clef `combos` s'ajoutent.
@@ -628,6 +672,7 @@ fn demander_les_combos_n_ajoute_que_leur_clef() {
     let others = ["actions", "measures", "opening_hand", "variants", "values"];
     let bare = played(&others);
     let mut with = played(&[&others[..], &["combos"]].concat());
+    let mut written = 0;
 
     assert_eq!(
         (&bare["format"], &with["format"]),
@@ -638,11 +683,12 @@ fn demander_les_combos_n_ajoute_que_leur_clef() {
         for position in ["first", "second"] {
             let combos = opponent[position].as_object_mut().unwrap().remove("combos").unwrap();
             for seat in ["deck", "opponent"] {
-                assert!(!combos[seat]["graph"]["suites"].as_array().unwrap().is_empty());
+                written += combos[seat]["graph"]["suites"].as_array().unwrap().len();
             }
         }
     }
     assert_eq!(with, bare);
+    assert!(written > 0, "aucune combo écrite : ce test ne garde rien");
 }
 
 /// Des liens qu'aucune synthèse ne lirait sont refusés, comme une synthèse qui les demande sans eux.
@@ -661,7 +707,7 @@ fn les_liens_et_la_synthese_vont_ensemble() {
 /// ce crate ne voit pas : la garde PHP le compare ligne à ligne à la synthèse tenue ici (`CombosExampleTest`).
 #[test]
 fn les_combos_suivies_sont_celles_que_le_moteur_compte() {
-    let what = "Les deux parties de l'exemple de combos.md et leurs combos, à la limite de 15 (cyberpunk E15/3.3) ; \
+    let what = "Les deux parties de l'exemple de combos.md et leurs combos, à la limite de 20 (cyberpunk E17/2.5) ; \
                 CAMPAIGN_WRITE=1 la réécrit.";
 
     held("campaign-combos-vector.json", what, &example());

@@ -27,7 +27,9 @@ final class PlaybookExampleTest extends TestCase
     /** The seat of the two games each example is read from, and the position it had there. */
     private const array SEATS = ['river' => ['deck', 'first'], 'hanako' => ['opponent', 'second']];
 
-    private const string JACKIE = 'jackie-welles-pour-one-out-for-me';
+    private const string ALT = 'alt-cunningham-soulkiller-architect';
+
+    private const string HANAKO = 'hanako-arasaka-daughter-of-the-emperor';
 
     private const string RIVER = 'river-ward-detective-on-the-hunt';
 
@@ -74,18 +76,19 @@ final class PlaybookExampleTest extends TestCase
         yield 'a play that copies its drifts' => [self::put(['plays', 0, 'drifts'], []), '$.plays[0].drifts'];
         yield 'a line without outcomes' => [self::put(['starts', 0, 'matchups', 0, 'second', 'line'], null), $start];
         yield 'a DRIFT of no game' => [
-            self::put(['starts', 0, 'matchups', 0, 'second', 'outcomes', 'drifts', 0, 'games'], 0), $start,
+            self::put(['starts', 1, 'matchups', 0, 'second', 'outcomes', 'drifts', 0, 'games'], 0),
+            '$.starts[1].matchups[0].second',
         ];
         yield 'a local discard without its reason' => [
-            self::put(['discarded'], [['cards' => [self::JACKIE, 'memory-relapse']]]), '$.discarded[0].reason',
+            self::put(['discarded'], [['cards' => [self::ALT, self::HANAKO]]]), '$.discarded[0].reason',
         ];
-        yield 'two Legends' => [self::put(['deck', 'legends'], [self::JACKIE, self::RIVER]), '$.deck.legends'];
+        yield 'two Legends' => [self::put(['deck', 'legends'], [self::ALT, self::RIVER]), '$.deck.legends'];
     }
 
     /** ADR 0928, point 8: a row no campaign wrote carries no number, and a play nobody played carries a zero. */
     public function testTheThreeAnswersAreDistinct(): void
     {
-        $line = [self::JACKIE, 'memory-relapse'];
+        $line = [self::ALT, self::HANAKO, self::HANAKO];
         $hanako = self::book('hanako');
         $never = ['answer' => 'weighed', 'campaigns' => ['7b719fc7d0c8'], 'games' => 0, 'wins' => 0,
             'value' => ['total' => 0, 'inWins' => 0]];
@@ -108,7 +111,7 @@ final class PlaybookExampleTest extends TestCase
 
         self::assertSame([], self::strangers($book, $library));
 
-        $stranger = [self::JACKIE, 'pepe-najarro-working-doubles'];
+        $stranger = [self::ALT, 'pepe-najarro-working-doubles'];
         $book['plays'][] = ['cards' => $stranger, 'matchups' => []];
         self::assertSame([], self::refused($book));
         self::assertSame([self::named($stranger)], self::strangers($book, $library));
@@ -185,8 +188,7 @@ final class PlaybookExampleTest extends TestCase
         $document = (string) file_get_contents(self::PLUGIN . 'document/playbook/README.md');
         self::assertSame(1, preg_match('/<a id="exemple-break"><\/a>.*?```json\n(.*?)```/s', $document, $found));
         $written = json_decode($found[1], true, 512, \JSON_THROW_ON_ERROR);
-        $start = ['hanako-arasaka-daughter-of-the-emperor', 'alt-cunningham-soulkiller-architect',
-            'hanako-arasaka-daughter-of-the-emperor'];
+        $start = [self::HANAKO, self::HANAKO];
 
         self::assertSame(1, $written['outcomes']['break']['games']);
         self::assertSame(

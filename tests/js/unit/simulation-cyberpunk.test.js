@@ -134,7 +134,7 @@ test('the combos of the contract are ranked by what they dig, and none is droppe
     const { suites } = combos.deck.graph;
     const two = suitesBy(suites, 'value', 2);
 
-    assert.deepEqual(two.map(({ value }) => value.total), [43, 38, 30, 23, 15, 13, 10, 5, 0, -9, -10, -19, -19, -23]);
+    assert.deepEqual(two.map(({ value }) => value.total), [43, 38, 30, 23, 15, 13, 10, 5]);
     assert.equal(suiteLabel(two[0].cards, names), '6th-street-recruits → zetatech-faceplate');
     for (const order of ['value', 'mean', 'games', 'gap']) {
         assert.equal(suitesBy(suites, order).length, suites.length);
