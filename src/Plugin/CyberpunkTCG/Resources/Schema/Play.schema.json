@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/play.schema.json",
+  "title": "Cyberpunk TCG — un play de la bibliothèque",
+  "description": "Ce qu'est un play, par ses cartes, sans aucun poids : ce qu'il vaut est dans le playbook de chaque liste. Le document : `document/playbook/README.md`.",
+  "$comment": "Version 1.0 (cyberpunk E17/1.2, ADR 0927 à 0929 et 0931). Sa version est le `format` de la bibliothèque qui le porte (`PlayLibrary.schema.json`). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). Que `start` soit `cards` sans sa dernière carte, et ce que `drifts` doit contenir, le document le dit : un schéma ne sait pas le tenir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cards",
+    "start",
+    "drifts",
+    "lifecycle",
+    "provenance",
+    "conditions",
+    "abandonWhen",
+    "afterBreak"
+  ],
+  "properties": {
+    "cards": {
+      "description": "Son identité : ses cartes liées, dans l'ordre de jeu, celle d'une combo.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "start": {
+      "description": "Son début : ses cartes sans la dernière. Le premier de tous est sa première carte, seule.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "drifts": {
+      "description": "Ses dérives : les autres cartes qui ont suivi le même début, chacune nommant la suite `start` et elle. Dans l'ordre des octets ; vide quand aucune autre n'est connue. Une dérive peut n'être aucun play de la bibliothèque.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "lifecycle": {
+      "description": "Où il en est, une liste fermée : découvert, ou écarté avec son motif.",
+      "anyOf": [
+        {
+          "description": "Découvert : il est au livre.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "discovered"
+            }
+          }
+        },
+        {
+          "description": "Écarté pour tous les decks : il reste dans la bibliothèque et sort des playbooks.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "discarded"
+            },
+            "reason": {
+              "description": "Pourquoi, en une phrase, recopiée du fichier des plays écartés.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "description": "Les campagnes dont il sort. Leur graine, leurs comportements et leur budget sont sur elles, une fois, dans `campaigns` de la bibliothèque.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enteredBy",
+        "weighedBy"
+      ],
+      "properties": {
+        "enteredBy": {
+          "description": "Celle qui l'a fait entrer : la première, dans l'ordre de `campaigns`, à l'avoir gardé parmi ses combos.",
+          "$ref": "#/$defs/Campaign"
+        },
+        "weighedBy": {
+          "description": "Celles qui ont écrit sa ligne, dans l'ordre de `campaigns`, celle qui l'a fait entrer comprise.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Campaign"
+          }
+        }
+      }
+    },
+    "conditions": {
+      "description": "Point d'extension : ce qui doit être vrai pour le jouer (E18). Vide en `1.0` : `null` dit que rien ne l'a encore écrit, jamais qu'il n'y en a pas.",
+      "type": "null"
+    },
+    "abandonWhen": {
+      "description": "Point d'extension : ce qui le fait abandonner en partie (E19). Vide en `1.0` : `null` dit que rien ne l'a encore écrit, jamais qu'il n'y en a pas.",
+      "type": "null"
+    },
+    "afterBreak": {
+      "description": "Point d'extension : le retour après un BREAK (E18). Vide en `1.0` : `null` dit que rien ne l'a encore écrit, jamais qu'il n'y en a pas.",
+      "type": "null"
+    }
+  },
+  "$defs": {
+    "Card": {
+      "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Campaign": {
+      "description": "Une campagne de la bibliothèque, par son `id`.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    }
+  }
+}
