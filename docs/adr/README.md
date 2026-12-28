@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**856 ADR.**
+**857 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -862,3 +862,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0930](0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md) | 2026-12-28 | acceptée | Un plan de jeu est une suite de plays dans le temps, découverte par le parcours des parties, et le mulligan se calcule des poids des cartes |
 | [0931](0931-les-neuf-lectures-du-contrat-des-issues-d-un-debut-sont-validees.md) | 2026-12-28 | acceptée | Les neuf lectures du contrat des issues d'un début sont validées |
 | [0932](0932-les-huit-lectures-du-contrat-d-un-play-sont-validees.md) | 2026-12-28 | acceptée | Les huit lectures du contrat d'un play sont validées |
+| [0933](0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md) | 2026-12-28 | acceptée ; amende l'[ADR 0918](0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md) (le grain de la limite) et le point 9 de l'[ADR 0928](0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) | Une campagne garde ses cent combos les plus fortes par siège et par position, aucune sans value, et leurs résultats s'indexent par combo |
