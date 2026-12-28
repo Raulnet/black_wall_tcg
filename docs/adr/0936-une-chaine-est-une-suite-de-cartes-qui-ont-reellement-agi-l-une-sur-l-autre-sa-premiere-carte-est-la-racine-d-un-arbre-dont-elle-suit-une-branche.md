@@ -17,10 +17,21 @@ Une chaîne est une suite où chaque carte a réellement agi sur une carte d'ava
 
 La première carte est la racine. La chaîne suit ensuite l'arbre ; si un événement la perturbe, elle peut dériver sur une autre branche, s'il y en a une.
 
+**Précisé le 2026-12-29** : le lien ne va pas forcément à la carte d'à côté, ni dans le sens du jeu. Dans une chaîne A-B-C-D, la carte D peut servir à activer de façon optimale la capacité de la carte A.
+
+**Précisé le 2026-12-29** : une chaîne peut en ouvrir une autre, et la racine change alors, ce qui est un DRIFT. Le contexte est ouvert : les cartes d'une combo peuvent être en main ou sur le board.
+
 ## Conséquences
 
 - **Une carte jouée puis des actions sans rapport avec elle ne font pas une chaîne**, seulement une suite d'événements : elles ne sont plus comptées.
 - **Le moteur relève les liens réels pendant la partie** *(lecture de Fable)* : qui a posé quoi, sur qui, par l'effet de qui, déclenché par qui. Il exécute déjà ces faits ; il ne les garde pas.
+- **Une chaîne peut revenir à sa racine** *(lecture de Fable)* : A est jouée d'abord, B, C et D préparent, puis la capacité de A s'exerce au mieux. Le lien de D va à A, pas à C ; et c'est D qui sert A, alors que A est venue avant.
+- **« De façon optimale » demande une mesure** *(lecture de Fable)* : la capacité de A aurait pu s'exercer sans D, moins bien. Le contrat dit ce que le moteur en voit : que la capacité a lu ou pris ce que D a apporté.
+- **L'arbre d'une racine se lit branche par branche, chacune avec sa value** (exemple de Raulnet) : ABC vaut 50, ABCD 200, ABD 10. Prolonger la ligne par D est un DRIFT comme en sortir ; il peut valoir plus qu'elle ou moins. ABCD et ACBD sont deux branches : l'ordre nomme toujours.
+- **L'événement qui ouvre un DRIFT** *(lecture de Fable)* : ce qui a permis de jouer D n'est pas relevé par E17, qui garde seulement ce que l'adversaire a joué avant. Les conditions d'un play sont à E18 ([ADR 0932](0932-les-huit-lectures-du-contrat-d-un-play-sont-validees.md), lecture 8).
+- **Le DRIFT de racine** *(lecture de Fable)* : jusqu'ici un DRIFT passait d'une branche à l'autre sous la même racine ; il passe aussi d'un arbre à un autre. Jouer C puis B fait piocher A : la chaîne C-B a ouvert l'arbre de A, où B et C sont déjà en place. Le relevé doit le lire comme un changement d'arbre, pas comme deux chaînes sans rapport.
+- **La racine n'est plus forcément la première carte jouée** *(question ouverte, fiche 1.4)* : dans cet exemple A arrive après C et B, et c'est pourtant son arbre. Soit la racine reste la première carte jouée et la partie se lit C-B puis A, soit elle est la carte que les autres servent.
+- **Reconnaître une combo possible depuis la main et le board est une lecture du livre par un siège**, pas une mesure de campagne *(lecture de Fable)* : le lien de l'index des interactions y retrouve son rôle. Elle est à E18, qui pèse les cartes en main, et à E19, le siège qui joue son livre.
 - **Les quatre formes du lien réel sont celles que Fable a proposées et que Raulnet a acceptées** : posée sur elle (un Gear et son porteur), jouée par son effet, ciblée, déclenchée par elle. Le contrat (fiche 1.4) dit pour chacune ce que le moteur en voit, et ce qu'il laisse dehors.
 - **L'arbre** *(lecture de Fable)* : toutes les chaînes d'une même racine font son arbre, chaque chaîne en est une branche. C'est le début et ses dérives de l'[ADR 0929](0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md), lus sur des liens réels ; le DRIFT et le BREAK de l'[ADR 0927](0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) ne changent pas de sens.
 - **Un effet déclenché peut devenir un maillon** *(question ouverte, fiche 1.4)* : aujourd'hui il n'est pas une carte jouée, « personne ne le joue ».
@@ -47,6 +58,22 @@ Puis, Fable ayant répondu que la suite ne garde ni le Gear ni son porteur :
 À la question de Fable, « Une chaîne est-elle une suite où chaque carte a réellement agi sur une carte d'avant ou grâce à elle (posée sur elle, jouée par son effet, ciblée, ou déclenchée par elle), le lien sur le papier ne suffisant plus ? » :
 
 > « oui, écris l'ADR et cadre la fiche, C'est pour çà que je parle de chaine ou d'arbre de combo. La première carte est Root en ensuite on suis l'arbre et Si un evenemnt perturbe la chiane celui-ci peu drift sur une autre branche (si il a une autre branche) »
+
+Raulnet, 2026-12-29 :
+
+> « Autre point pour la liason d'une chaine, on peut très bien avoir un combo A-b-c-d, ou la Carte D sert à activer de façon optimal la capacité de la carte A »
+
+Puis, sur ce que cela donne à lire :
+
+> « c'est ici qu'arrive la notion de drift, ABC est un combo mais un event nous permet de jouer D et de declencher A: Example ABC = 50 values, ABCD = 200 value, ABD = 10 values Voilà ce qu'on pourrais voir. Evidementt c'est un example à 4 carte ABCD, mais on peut avoir des combo a 3 carte ou même un combo a DRIFT ABCD ou ACBD, etc... »
+
+Puis :
+
+> « Si on garde notre logique, Le moteur devrais pouvoir detecter des combo potentiel, Si ma pioche me donne C-B ma que ensuite je trouve A, Alors je retrouve le combo ABC et donc je peu DRIFT pour jouer A puis D, ma racine à changer "DRIFT" »
+
+À la question de Fable, les cartes C et B sont-elles déjà jouées ou encore en main :
+
+> « En vrai le context est ouvert, les carte peuvent être en main ou sur le board, Example: je commence pour tour j'ai B et C en main, je selectionne le combo C B (car il me fait piocher une carte docn + values) et la carte piocher est A, mon action B et C vienne de mouvrir le combo A »
 
 ## Origine
 
