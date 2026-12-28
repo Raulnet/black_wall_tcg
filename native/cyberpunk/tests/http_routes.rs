@@ -798,7 +798,8 @@ fn une_campagne_mal_dite_est_une_erreur_et_une_liste_refusee_un_422() {
     );
 }
 
-/// `progressEvery` dit d'abord le total, et finit par la réponse ordinaire, à l'octet, sa mémoire exceptée ; un rythme qui n'en est pas un est refusé avant de jouer.
+/// `progressEvery` dit d'abord le total, et finit par la réponse ordinaire, à l'octet, sa mémoire exceptée ;
+/// un rythme qui n'en est pas un est refusé avant de jouer.
 #[test]
 fn une_campagne_qui_dit_sa_progression_rend_la_meme_reponse() {
     let asked = |every: Value| {

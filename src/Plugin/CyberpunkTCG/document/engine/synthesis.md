@@ -13,7 +13,8 @@ et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-s
 **La version courante est `2.0`** — le schéma connaît déjà la `2.1`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `2.0` quand la configuration demande `combos`, sinon
 `1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. De `1.0` à `1.3`, chacune est la précédente plus une clef facultative : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` est majeure**, pour `combos` seulement ; toutes les autres clefs y gardent le leur
-([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). **Ce numéro n'est pas
+[celui du contenu HTTP](http.md#contrat)**, qui monte pour lui-même : un contenu `2.1` rend une synthèse `2.0`.
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|

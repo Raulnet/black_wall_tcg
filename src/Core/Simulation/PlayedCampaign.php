@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Core\Simulation;
 
 /**
- * Ce que jouer une campagne rend : combien de parties, et leur synthèse, que le Core ne lit pas. À côté, la mémoire du moteur
- * au plus haut pendant qu'il la jouait : le Core la transporte et **ne la stocke pas**
+ * Ce que jouer une campagne rend : combien de parties, et leur synthèse, que le Core ne lit pas. À côté, la mémoire du
+ * moteur au plus haut pendant qu'il la jouait : le Core la transporte et **ne la stocke pas**
  * ([ADR 0934](../../../docs/adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)).
  */
 final readonly class PlayedCampaign

@@ -18,6 +18,12 @@ final class CampaignCostTest extends TestCase
         );
     }
 
+    /** To the second: Symfony would add the milliseconds of a short one. */
+    public function test_a_short_time_is_said_to_the_second(): void
+    {
+        self::assertSame('Durée : 9 s', CampaignCost::lines(null, 0, 9.112)[1]);
+    }
+
     /** An engine that does not write the key, never a zero. */
     public function test_a_memory_the_engine_does_not_say_is_not_measured(): void
     {

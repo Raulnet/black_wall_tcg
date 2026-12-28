@@ -63,6 +63,21 @@ Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : l
 | `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
 | `-v` | [montre la progression](#progression) ; sans elle, le moteur ne compte rien et ne dit rien avant la fin |
 
+<a id="memoire"></a>
+**Ce qu'elle a pris s'affiche à la fin**, sous le tableau, avec ou sans `-v`, sous `--dry-run` et pour un `--replay` ; rien n'en est stocké, ni dans la synthèse ni à côté
+([ADR 0934](../../../../../docs/adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)). Une campagne lancée par l'écran ou par l'API ne la montre pas.
+
+```
+Mémoire au plus haut : moteur 59,9 Mio, PHP 48,0 Mio
+Durée : 4 min, 15 s
+```
+
+- **Le moteur** : [la mémoire de tout le service](../../../../../native/core/CONTRACT.md#memoire) au plus haut pendant la campagne, dans l'unité de `docker stats` (1 Mio = 1 048 576 octets). Elle compte
+  ce qu'il tenait avant elle, moins ce qu'il gardait libre et qu'il rend au système en la commençant : une petite campagne après une grosse affiche donc le sien. Deux lancers de la
+  même campagne n'affichent pas le même chiffre. Avec `ENGINE_THREADS` au-dessus de 1, une autre campagne jouée en même temps y est aussi. « non mesurée » : le service est d'avant cette clef, ou sa machine ne la dit pas.
+- **PHP** : ce que la commande a pris au plus haut, à lire et à stocker la synthèse. Sa limite est la sienne, pas celle du moteur.
+- **La durée** : l'attente de la commande, du lancement à la synthèse stockée.
+
 <a id="progression"></a>
 **La progression se demande par `-v`** : les parties finies sur le total, le temps écoulé, et ce qui reste au rythme tenu depuis le début, « inconnu »
 tant qu'aucune n'est finie.

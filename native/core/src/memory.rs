@@ -1,11 +1,13 @@
 //! La mémoire du processus au plus haut pendant un travail (cyberpunk E17/2.7, ADR 0934).
 //!
 //! Le noyau tient le pic d'un processus depuis son démarrage (`VmHWM`) ; un service vit plus longtemps qu'une requête, donc
-//! ce pic-là est celui du plus gros travail qu'il ait fait. [`watch`] le remet à la mémoire du moment, [`Watch::peak`] le
-//! relit : deux accès à `/proc`, rien entre les deux, donc rien qui ralentisse le travail.
+//! ce pic-là est celui du plus gros travail qu'il ait fait. [`watch`] fait d'abord rendre au système ce que l'allocateur garde
+//! de libre ([`given_back_by`]), sans quoi un petit travail après un gros en rendrait presque le pic ; puis il remet le pic
+//! à la mémoire du moment, et [`Watch::peak`] le relit. Rien n'est relevé entre les deux, donc rien ne ralentit le travail.
 //!
 //! <a id="ce-qui-est-compte"></a>
-//! **Ce qui est compté** : la mémoire résidente de TOUT le processus, celle qu'il tenait avant comprise.
+//! **Ce qui est compté** : la mémoire résidente de TOUT le processus, celle qu'il tenait avant comprise. Le peu que
+//! l'allocateur ne sait pas rendre, des pages libres en partie seulement, y reste.
 //!
 //! **Plusieurs travaux à la fois** : un seul pic pour tous. Seul le premier le remet à zéro, tant qu'un autre court ; un
 //! travail peut donc rendre le pic d'un voisin, jamais moins que le sien.
@@ -13,7 +15,7 @@
 //! Hors de Linux, ou si `/proc` ne se laisse pas écrire, il n'y a pas de mesure : `None`, jamais un pic d'un autre âge.
 
 use std::fs;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 /// Écrire `5` dans ce fichier ramène `VmHWM` à la mémoire du moment, et ne change rien d'autre (`proc(5)`, Linux 4.0).
 const RESET: (&str, &str) = ("/proc/self/clear_refs", "5");
@@ -25,16 +27,28 @@ struct Running {
     reset: bool,
 }
 
+/// Ce qui rend au système la mémoire libre que garde l'allocateur.
+static GIVE_BACK: OnceLock<fn()> = OnceLock::new();
+
 static RUNNING: Mutex<Running> = Mutex::new(Running { works: 0, reset: false });
 
 /// Un travail dont on suit la mémoire ; il finit quand cette valeur disparaît, une panique comprise.
 #[must_use]
 pub struct Watch(());
 
+/// Dit comment l'allocateur rend sa mémoire libre : c'est à l'exécutable, qui le choisit (ADR 0893), jamais au core. Sans
+/// cet appel, un pic compte ce que l'allocateur garde du travail d'avant. Seul le premier appel compte.
+pub fn given_back_by(give_back: fn()) {
+    let _ = GIVE_BACK.set(give_back);
+}
+
 /// Commence à suivre un travail.
 pub fn watch() -> Watch {
     let mut running = running();
     if running.works == 0 {
+        if let Some(give_back) = GIVE_BACK.get() {
+            give_back();
+        }
         running.reset = fs::write(RESET.0, RESET.1).is_ok();
     }
     running.works += 1;

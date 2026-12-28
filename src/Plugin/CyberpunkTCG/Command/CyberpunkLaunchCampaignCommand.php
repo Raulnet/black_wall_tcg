@@ -143,7 +143,10 @@ final class CyberpunkLaunchCampaignCommand extends Command
         $io->writeln(sprintf('Graine %d', $seed));
         if (true === $input->getOption('dry-run')) {
             $campaign = new SimulationCampaign($game, $configuration, $seed, $scenario);
-            self::played($io, fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress));
+            self::played(
+                $io,
+                fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
+            );
             $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
 
             return Command::SUCCESS;

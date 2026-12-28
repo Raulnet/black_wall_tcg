@@ -23,6 +23,21 @@ pub const ALLOCATOR: Option<&str> = if cfg!(feature = "profile-alloc") {
     Some("mimalloc")
 };
 
+/// Rend au système la mémoire que mimalloc garde libre pour s'en resservir : ce qu'une grosse campagne lui a fait prendre y
+/// resterait jusqu'au milieu de la suivante. Le service le donne au core (`engine_core::memory::given_back_by`), qui
+/// l'appelle avant chaque campagne et jamais pendant.
+pub fn give_back() {
+    #[cfg(not(feature = "profile-alloc"))]
+    {
+        // Déclarée ici : `libmimalloc-sys` ne la publie que sous une option qui ajoute une dépendance.
+        unsafe extern "C" {
+            fn mi_collect(force: bool);
+        }
+        // SAFETY : `mi_collect` ne prend aucun pointeur, s'appelle de n'importe quel fil et ne touche à aucun bloc alloué.
+        unsafe { mi_collect(true) };
+    }
+}
+
 /// Le registre de tous les moteurs.
 pub fn registry() -> Result<Registry, DuplicateSlug> {
     let mut registry = Registry::new();

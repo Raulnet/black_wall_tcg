@@ -1,13 +1,15 @@
-# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `2.0`
+# Le contrat HTTP du moteur Rust de Cyberpunk TCG — contenu `2.1`
 
 <a id="contrat"></a>
 
 Ce document dit le **contenu** des onze routes de jeu de `cyberpunk_tcg`, toutes servies : ce que chacune lit sous
 l'enveloppe, et ce qu'elle rend sous `result` ou `refusal`. La **forme** commune — l'enveloppe,
 les deux versions, les statuts, les erreurs — est [`native/core/CONTRACT.md`](../../../../../native/core/CONTRACT.md) ;
-la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `2.0`** change ce que `combos.limit` compte dans une [`campaign`](#campaign),
-[toutes longueurs confondues](combos.md#limite), et n'écrit les suites hors du graphe que si `synthesis` demande `outside` ([E17/2.5](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#livree)) : une forme existante change, donc la version est majeure, et un client d'avant est refusé.
-Une campagne sans `combos` et toute autre route rendent la même réponse. Le contenu `1.12` ajoutait déjà
+la version du contenu est `routes::CONTENT` (`native/cyberpunk/src/routes.rs`), publiée par `GET /health`. **Le contenu `2.1`** ajoute [`peakMemory`](#memoire) à côté de la synthèse d'une [`campaign`](#campaign) ([E17/2.7](../../../../../docs/tasks/cyberpunk/E17-playbook/2.7-la-memoire-d-une-campagne-affichee.md#livree)) ;
+un client d'avant l'ignore. **Ce numéro n'est pas [celui de la synthèse](synthesis.md#versions)**, qui ne change pas ici : les deux montent chacun pour soi, et peuvent s'écrire pareil sans dire la même chose.
+Le contenu `2.0` changeait ce que `combos.limit` compte dans une [`campaign`](#campaign),
+[toutes longueurs confondues](combos.md#limite), et n'écrivait plus les suites hors du graphe que si `synthesis` demande `outside` ([E17/2.5](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#livree)) : une forme existante changeait, donc la version est majeure, et un client en `1.x` est refusé.
+Une campagne sans `combos` et toute autre route rendaient la même réponse. Le contenu `1.12` ajoutait déjà
 à la requête d'une [`campaign`](#campaign) la clef optionnelle [`progressEvery`](#progression) ([E14/5.3](../../../../../docs/tasks/cyberpunk/E14-simulations/5.3-la-progression-d-une-campagne.md#livree)) ;
 une campagne qui ne la demande pas reçoit la même réponse. Le contenu `1.11` ajoutait déjà
 à la requête d'une [`campaign`](#campaign) la clef optionnelle [`combos`](#combos), et à sa synthèse les combos des deux sièges ([E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md#livree)) ;
@@ -71,7 +73,7 @@ chaque objet dans l'ordre de clefs que le contrat d'état écrit, `/` écrit `\/
 
 **Comparer à l'octet** : le corps d'une réponse `200` est exactement
 `{"contract":"1.5","content":"2.1","result":` + *result* + `}`. Les deux versions étant fixées par la requête, le préfixe est connu
-d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet.
+d'avance : ce qui reste, sans le `}` final, est le `result` à l'octet. Une [`campaign`](#campaign) exceptée : `peakMemory` y précède `result`, et change d'un appel à l'autre.
 
 <a id="l-etat"></a>
 ## L'état
@@ -621,6 +623,11 @@ dort entre deux lignes ([ce que ça coûte](../../../../../docs/tasks/cyberpunk/
 listes et des variantes de la requête ; la durée `engine` est le temps passé à la jouer. **Les fils** :
 `configuration.threads`, ramené à [ce que le service accorde](../../../../../native/core/CONTRACT.md#campagne).
 
+<a id="memoire"></a>
+**`peakMemory`** — la mémoire du service au plus haut pendant la campagne, en octets, **à côté de `result`** et jamais dans la synthèse ; dans la dernière
+ligne d'[un flux](#progression). C'est [celle du processus entier](../../../../../native/core/CONTRACT.md#memoire), du début de la campagne à sa synthèse écrite, les
+arbres de la recherche de chaque fil compris ; la clef manque quand la machine ne sait pas la dire. `campaign` est la seule route qui la rende.
+
 | Refus | Quand |
 |---|---|
 | `422 deck_refused` | une liste que la règle 7.3 refuse, comme pour `play` |
@@ -636,7 +643,7 @@ Quand plusieurs parties échouent, c'est la première dans l'ordre joué qui est
 {"contract":"1.5","content":"2.1","configuration":{"format":"1.0","deck":"gig_control_ggy","opponents":{"lists":["hanako_control_bbg"]},"behaviours":{"deck":"baseline","opponent":"baseline"},"seeds":4,"variants":[{"deckHand":"keep","opponentHand":null,"first":"deck"}],"synthesis":["measures"],"threads":12},"seed":7,"deck":{"name":"gig_control_ggy","list":"…","signature":"ggy"},"opponents":[{"name":"hanako_control_bbg","list":"…","signature":"bbg"}]}
 ```
 
-→ `200 {"contract":"1.5","content":"2.1","result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
+→ `200 {"contract":"1.5","content":"2.1","peakMemory":…,"result":{"format":"1.1","games":4,"opponents":[{"signature":"bbg","lists":["hanako_control_bbg"],"first":{"games":4,…},"second":{"games":0,…},"variants":null}]}}`
 
 <a id="erreurs-nommees"></a>
 ## Les deux erreurs nommées

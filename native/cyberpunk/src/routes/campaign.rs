@@ -60,8 +60,9 @@ pub fn every(body: &Map<String, Value>) -> Read<Option<Duration>> {
     }
 }
 
-/// `200`, la synthèse, et à côté le temps passé à la jouer et la mémoire du processus au plus haut, la synthèse écrite comprise. Une partie qu'une garde arrête → son erreur nommée, le rang de la
-/// partie dans le message. `told` : à quel rythme dire combien de parties sont finies, et à qui ; la synthèse n'en dépend pas.
+/// `200`, la synthèse, et à côté le temps passé à la jouer et la mémoire du processus au plus haut, la synthèse écrite
+/// comprise. Une partie qu'une garde arrête → son erreur nommée, le rang de la partie dans le message.
+/// `told` : à quel rythme dire combien de parties sont finies, et à qui ; la synthèse n'en dépend pas.
 ///
 /// # Panics
 ///
