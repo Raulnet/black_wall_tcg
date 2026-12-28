@@ -10,13 +10,14 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `1.3`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.3` quand la configuration demande `combos`, sinon
+**La version courante est `1.3`** — le schéma connaît déjà la `1.4`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `1.3` quand la configuration demande `combos`, sinon
 `1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. Chacune est la précédente plus une clef facultative, et reste compatible : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)).
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
+| `1.4` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` | par personne encore : le contrat est écrit, [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) l'écrira quand la configuration les demande |
 | `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges ; `search` y est aussi si un siège cherche | quand la configuration les demande |
 | `1.2` | [`search`](#recherche), les comptes de la recherche | sinon, quand un siège cherche |
 | `1.1` | [`values`](#values), que la [configuration](campaign.md#synthese) les demande ou non | sinon |

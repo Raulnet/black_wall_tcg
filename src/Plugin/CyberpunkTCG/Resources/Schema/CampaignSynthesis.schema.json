@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2) et 1.3 (E15/3.3, ADR 0915 à 0919). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919) et 1.4 (E17/1.1, ADR 0927 à 0929), que le moteur n'écrit pas encore. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,12 +13,13 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `1.3` quand la configuration demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `1.4` quand la configuration demande les issues des débuts (`starts`), sinon `1.3` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore.",
       "enum": [
         "1.0",
         "1.1",
         "1.2",
-        "1.3"
+        "1.3",
+        "1.4"
       ]
     },
     "games": {
@@ -1114,6 +1115,13 @@
             "$ref": "#/$defs/Combo"
           }
         },
+        "starts": {
+          "description": "Écrite quand la configuration demande les issues des débuts, et seulement alors : une ligne par début d'une combo de `suites`, d'une à trois cartes, dans l'ordre de `cards`. Le sens : `document/engine/combos.md#issues`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Start"
+          }
+        },
         "others": {
           "description": "Ce que la limite a écarté : une ligne par longueur, 2, 3 puis 4, même à zéro.",
           "type": "array",
@@ -1122,6 +1130,154 @@
           "items": {
             "$ref": "#/$defs/Others"
           }
+        }
+      }
+    },
+    "Start": {
+      "description": "Un début, et ce qui l'a suivi : une seule issue par partie, donc `games` est la somme des parties de ses issues.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "games",
+        "wins",
+        "followed",
+        "interrupted",
+        "gameOver"
+      ],
+      "properties": {
+        "cards": {
+          "description": "Ce qui nomme la ligne : ses cartes liées, dans l'ordre où elles ont été jouées. Une carte seule est un début, sans être une combo.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Card"
+          }
+        },
+        "games": {
+          "description": "Les parties où ce siège l'a joué au moins une fois.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "followed": {
+          "description": "Suivi : une ligne par carte liée jouée la première après lui, dans l'ordre de `card`, que la dérive soit écrite dans `suites` ou non ; vide quand il n'a jamais eu de suite.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Followed"
+          }
+        },
+        "interrupted": {
+          "description": "Interrompu : sa fenêtre s'est fermée, à la fin du troisième tour propre après sa première carte, sans carte liée de plus.",
+          "$ref": "#/$defs/Ended"
+        },
+        "gameOver": {
+          "description": "Fini avec la partie : elle s'est terminée avant que sa fenêtre se ferme.",
+          "$ref": "#/$defs/Ended"
+        }
+      }
+    },
+    "Followed": {
+      "description": "Les parties où un début a été suivi vers une même dérive.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "games",
+        "wins",
+        "value",
+        "counter"
+      ],
+      "properties": {
+        "card": {
+          "description": "La carte qui suit : la dérive est le début et elle.",
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value de la dérive, en points, du tour de sa première carte à celui de la carte qui suit ; `total` divisé par `games` est sa moyenne.",
+          "$ref": "#/$defs/Balance"
+        },
+        "counter": {
+          "$ref": "#/$defs/Counter"
+        }
+      }
+    },
+    "Ended": {
+      "description": "Les parties où un début n'a pas eu de suite, zéro comprise.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins",
+        "counter"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "counter": {
+          "$ref": "#/$defs/Counter"
+        }
+      }
+    },
+    "Counter": {
+      "description": "Le contre d'une issue : ce que l'autre siège a joué, appelé ou activé après la dernière carte du début, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie, ses réactions comprises. Il ne dit pas ce qui a causé l'issue.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "none",
+        "cards"
+      ],
+      "properties": {
+        "none": {
+          "description": "Les parties de l'issue où il n'a rien joué dans cet intervalle.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Toutes ses cartes, une ligne chacune, dans l'ordre de `card` : une carte absente compte zéro.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CounterCard"
+          }
+        }
+      }
+    },
+    "CounterCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "games"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "description": "Les parties de l'issue où il l'a jouée, une fois ou plusieurs.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
