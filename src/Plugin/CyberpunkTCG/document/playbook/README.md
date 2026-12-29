@@ -31,8 +31,10 @@ Toutes sont requises, et aucune autre n'est admise.
 <a id="identite"></a>
 ### Son identité : ses cartes
 
-**Un play est nommé par ses cartes, dans l'ordre où elles se jouent, et par rien d'autre** : ni numéro, ni titre, ni deck. C'est [l'identité d'une combo](../engine/combos.md#suite), et un play en est toujours une ; une suite
+**Un play est nommé par ses cartes, dans l'ordre où elles se jouent, et par rien d'autre** : ni numéro, ni titre, ni deck. C'est [l'identité d'une combo](../engine/combos.md#graphe), et un play en est toujours une ; une suite
 [hors du graphe](../engine/combos.md#hors-graphe) n'en est pas un. `River Ward → Mantis Blades` et `Mantis Blades → River Ward` sont deux plays.
+
+**Un play sortira des [chaînes](../engine/combos.md#chaine)**, dont l'identité porte aussi [leurs liens](../engine/combos.md#identite) : ce contrat, écrit sur les combos, est à reprendre par [E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
 
 **Quels decks y ont accès** se demande aux listes, [comme pour une combo](../engine/combos.md#acces) : un exemplaire de chaque carte suffit, et rien n'est stocké.
 

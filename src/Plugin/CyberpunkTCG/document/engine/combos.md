@@ -1,9 +1,9 @@
-# Les combos d'une campagne — le contrat de la partie `combos`
+# Les chaînes d'une campagne — le contrat de la partie `combos`
 
 <a id="combos"></a>
 
-Une combo est une **suite de cartes liées**, jouées dans une fenêtre de quatre tours : *6th Street Recruits*, puis *Royce* le même tour, ou un, deux ou trois
-tours plus tard. Elle appartient à ses cartes, pas à un deck : **tout deck qui les a y a accès**
+Une chaîne est une **suite de cartes qui ont réellement agi l'une sur l'autre**, jouées dans une fenêtre de quatre tours : *River Ward*, puis *Zetatech Faceplate* posée sur lui, le même tour ou un, deux ou trois tours
+plus tard. Que deux cartes **puissent** se servir ne suffit plus ([ADR 0936](../../../../../docs/adr/0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md)). Elle appartient à ses cartes, pas à un deck : **tout deck qui les a y a accès**
 ([ADR 0915](../../../../../docs/adr/0915-une-combo-appartient-a-ses-cartes-tout-deck-qui-les-a-y-a-acces-son-identite-est-ses-cartes-liees.md)).
 Une [campagne](campaign.md) garde celles qui creusent le plus de [value](#value), sans qu'aucun seuil n'en fasse une
 ([ADR 0918](../../../../../docs/adr/0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md) ; avant lui,
@@ -12,68 +12,227 @@ Une [campagne](campaign.md) garde celles qui creusent le plus de [value](#value)
 [0916](../../../../../docs/adr/0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md) et
 [0917](../../../../../docs/adr/0917-les-cinq-lectures-du-contrat-des-combos-sont-validees.md)). Ce document dit ce qui se compte, avec [un exemple entier](#exemple).
 
-> **[Comment la value se chiffre](#chiffrer) est tranché** ([ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md)) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
+> **Rien ne compte encore une chaîne.** Le moteur écrit toujours [les combos du format `2.0`](#graphe), liées sur le papier ; le relevé des liens réels vient avec [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md). Ce contrat est celui du
+> [format `3.0`](#demander), et [ses lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.4-le-contrat-d-une-chaine.md#lectures) attendent Raulnet.
 
-Une campagne la compte quand [sa configuration la demande](#demander) ([E15/3.3](../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md#livree)) ; [comment](#a-ecrire). Elle se lit
-[par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
+La value est chiffrée depuis l'[ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
+Une campagne compte cette partie quand [sa configuration la demande](#demander) ; [comment](#a-ecrire). Elle se lit [par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
-- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), sa définition `Combos`.
-- **L'exemple** : [`combos-example.json`](combos-example.json), deux parties qui se rejouent, et [`starts-example.json`](starts-example.json), [ce que leurs débuts sont devenus](#exemple-issues).
+- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`) et `Graph` (`2.0`).
+- **Les exemples** : [`chains-example.json`](chains-example.json), les faits de trois vraies parties et leurs chaînes ; [`combos-example.json`](combos-example.json), ce que le moteur compte aujourd'hui de deux d'entre elles ;
+  [`starts-example.json`](starts-example.json), [ce que leurs débuts sont devenus](#exemple-issues).
 
-**Le contrat a une part que rien ne compte encore** : [les issues d'un début](#issues) ([E17/1.1](../../../../../docs/tasks/cyberpunk/E17-playbook/1.1-le-contrat-des-issues-d-un-debut.md#livree)).
+<a id="mots"></a>
+**Un mot par chose** :
+
+| Mot | Ce qu'il dit |
+|---|---|
+| **chaîne** | la suite de 2 à 4 cartes liées par des faits : c'est ce qui se compte |
+| **maillon** | une de ses cartes, à la place où elle a été jouée |
+| **lien** | un fait de la partie par lequel une de ses cartes a agi sur une autre |
+| **racine** | sa première carte |
+| **arbre** | toutes les chaînes d'une même racine ; chacune en est une **branche** |
+| **combo** | ce que comptent les formats `1.3` et `2.0`. Le mot reste dans des noms écrits, la clef `combos` et le réglage `combos.limit`, et ne désigne plus rien d'autre |
+
+<a id="inchange"></a>
+**Ce qui ne bouge pas** : [la value](#value) et ses points, [le classement et la coupe](#limite), [la fenêtre de quatre tours](#ecart), [la fois retenue](#depart), [l'index](#index) et ce qui
+[s'additionne](#additionner) ; et ce que veulent dire un DRIFT, une chaîne qui change en route, subi ou choisi, et un BREAK, plus aucun chemin valide. **Ce qui change** : le lien, l'identité, et les suites hors du graphe, qui disparaissent.
 
 <a id="suite"></a>
-## Ce qu'est une combo
+<a id="chaine"></a>
+## Ce qu'est une chaîne
 
-**Une combo est une liste de 2, 3 ou 4 cartes, dans l'ordre où elles ont été jouées, la dernière au plus trois tours après la première, où chaque carte après la
-première est [liée](#graphe) à au moins une carte d'avant.** Cette liste est toute son identité : ni deck, ni siège, ni tours, ni ce qui a été joué à côté.
+**Une chaîne est une liste de 2, 3 ou 4 cartes, dans l'ordre où elles ont été jouées, la dernière au plus trois tours après la première, où chaque carte après la première a [un lien réel](#lien) avec au moins une carte d'avant.**
 
-| Joué, tour après tour | Combo | Pourquoi |
+<a id="identite"></a>
+**Son identité est ses cartes, dans l'ordre, et tout ce qui les lie.** Ni deck, ni siège, ni tours, ni ce qui a été joué à côté. Les mêmes cartes liées autrement sont une autre chaîne. Dans la partie de rang 3 de [l'exemple](#exemple),
+*River Ward* est appelé, puis activé, et son activation joue *Zetatech* sur lui-même :
+
+| Chaîne | Lien | Ce qu'elle dit |
 |---|---|---|
-| *6th Street* + Viktor, puis *Royce* + Adam Smasher | `6th Street → Royce` | liées par `gig:street_cred` ; ni Viktor ni Adam Smasher n'est lié à une autre de ces cartes |
-| *6th Street*, un tour d'autres cartes, puis *Royce* | `6th Street → Royce` | la même : [l'écart](#ecart) n'y change rien |
-| *6th Street* puis *Royce*, le même tour | `6th Street → Royce` | la même, écart 0 |
-| *Royce* puis *6th Street*, le même tour | `Royce → 6th Street` | une autre : c'est l'ordre de jeu qui nomme |
-| *Zetatech*, puis *Dexter*, puis *River Ward* | `Zetatech → Dexter → River Ward` | *River Ward* n'est pas liée à *Dexter*, mais elle l'est à *Zetatech* : une carte d'avant suffit |
+| `River Ward → Zetatech` | *Zetatech* **posée sur** *River Ward* | l'appeler, puis l'équiper |
+| `River Ward → Zetatech` | *Zetatech* **jouée par** *River Ward* | l'activer pour la jouer gratuitement, sur n'importe quel porteur |
+
+**Le porteur d'un Gear s'y lit donc** : c'est la carte où mène le lien « posée sur elle ». Quand il n'est pas dans la chaîne, elle ne le nomme pas.
+
+| Joué | Chaîne | Pourquoi |
+|---|---|---|
+| *River Ward* appelé au tour 1, *Zetatech* équipée à lui au tour 4 | `River Ward → Zetatech` | posée sur lui |
+| *6th Street Recruits*, puis *Royce* | aucune | `gig:street_cred` les lie sur le papier ; dans la partie, aucune n'a touché l'autre |
+| *Royce* au tour 3, vaincu par *Live with the Aftermath* au tour 5 | `Royce → Live with the Aftermath` | ciblé par lui, alors que [le papier](#papier) ne les lie pas |
+| *River Ward*, *Mantis Blades*, puis *Zetatech*, posées toutes deux sur lui | `River Ward → Mantis Blades → Zetatech` | *Zetatech* n'a rien fait à *Mantis Blades*, mais elle est posée sur la racine : une carte d'avant suffit |
+| *Zetatech*, puis une seconde *Zetatech* | aucune | rien ne les fait agir l'une sur l'autre |
 
 <a id="ordre"></a>
-- **L'ordre est celui des coups**, d'un tour à l'autre comme dans un même tour. Le moteur le connaît en jouant : une carte prend sa place quand son siège la joue, l'appelle ou
+- **L'ordre est celui du jeu**, d'un tour à l'autre comme dans un même tour. Le moteur le connaît en jouant : une carte prend sa place quand son siège la joue, l'appelle ou
   l'active ; une carte qu'un effet fait jouer vient après celle dont l'effet la joue. La partie [`actions`](synthesis.md#actions) de la synthèse, elle, ne garde aucun ordre dans le tour.
-- **Plusieurs cartes d'un même tour peuvent être dans la même combo**, jusqu'aux quatre.
-- **Une carte compte autant de fois qu'elle a été jouée.** `Zetatech → Zetatech` demande deux coups, au même tour ou non ; une seule *Zetatech* jouée n'est pas une combo avec elle-même.
-- **Une combo en contient d'autres** : toute partie de ses cartes, prise dans l'ordre et qui est elle-même une combo, est comptée aussi. `6th Street → Zetatech` l'est dans toute partie qui
-  joue `6th Street → Royce → Zetatech`.
+- **Une carte compte autant de fois qu'elle a été jouée**, et chaque fois est un maillon à elle. La jouer ou l'activer de nouveau n'allonge une chaîne que si cette fois-là a agi : `River Ward → River Ward` n'en est plus une.
+- **Une chaîne en contient d'autres** : toute partie de ses cartes, prise dans l'ordre et qui est elle-même une chaîne, est comptée aussi, avec les seuls liens de ses cartes à elle.
+- **2 à 4 cartes et quatre tours restent**. Le lien borne déjà la suite : l'exemple passe de 703 combos à 17 chaînes. Mais une racine qui sert longtemps, *River Ward* ou *Jackie Welles*, en ferait une par sous-ensemble
+  de ce qu'elle a porté ou entendu.
+
+<a id="lien"></a>
+## Le lien réel
+
+**Un lien est un fait de la partie qui nomme deux cartes jouées par le même siège : l'une a agi, l'autre a reçu.** Un seul fait, deux cartes, jamais une déduction. La liste des formes est fermée ; `form` est leur nom dans la synthèse.
+
+| Forme | `form` | De → vers | Ce que le moteur en voit |
+|---|---|---|---|
+| **posée sur elle** | `equipped` | le Gear → son porteur | le porteur choisi en jouant le Gear, ou `holder` quand un effet le joue |
+| **jouée par son effet** | `played` | la source de l'effet → la carte jouée ou appelée | l'instruction résolue nomme sa source et la carte |
+| **ciblée** | `targeted` | la source de l'effet → la carte touchée | les cartes vaincues, redressées, inclinées, déplacées du jeu, bonifiées ou interdites par une instruction exécutée |
+| **déclenchée par elle** | `triggered` | la carte dont le play a fait l'événement → celle dont la capacité s'exerce | la capacité retient la carte de son événement, et une de ses instructions s'est exécutée |
+
+**Chacune, dans une partie de l'exemple**, avec le pas de sa trace :
+
+| Forme | Le fait | Laisse dehors |
+|---|---|---|
+| `equipped` | rang 1, tour 1, pas 15 : *Mantis Blades* est jouée sur *River Ward* | ce que le porteur fait ensuite avec : attaquer, voler, se battre |
+| `played` | rang 3, tour 3, pas 141 : l'activation de *River Ward* joue *Zetatech* gratuitement, sur *Meredith Stout* | une carte **cherchée ou piochée** par un effet, puis jouée de la main : c'est [une ouverture](#ouvre). Une carte dont un effet baisse le coût (*Alt Cunningham*) |
+| `targeted` | rang 1, tour 6, pas 404 : *Live with the Aftermath* vainc *Dexter DeShawn*, que son siège a choisi | une carte en main, dans le deck ou au trash ; un Gig ; une carte lue ou comptée sans être touchée ; le Gear parti avec l'Unit ciblée |
+| `triggered` | rang 0, tour 3, pas 126 à 134 : jouer *Jacked-In Voodoo Boy*, une Unit bleue, déclenche *Jackie Welles* | une capacité déclenchée par un paiement, une attaque, un vol, une étape du tour ou l'adversaire |
+
+<a id="a-qui"></a>
+**À quelle fois d'une carte le lien va-t-il ?** Une carte appelée puis activée deux fois est trois maillons possibles. **Une activation ne porte que ce que sa ligne a fait et l'événement de s'incliner pour elle ; tout le reste, porter un Gear, être ciblée, une
+capacité déclenchée, va à la fois où la carte est entrée en jeu.**
+
+<a id="grace-a-elle"></a>
+### Où « grâce à elle » s'arrête
+
+- **Un paiement ne lie rien.** Un €$ ne dit pas d'où il vient, et n'importe quelle carte du même coût aurait fait pareil. Au rang 0, tour 5, payer *Johnny Silverhand* incline *River Ward*, ce qui déclenche *Zetatech* : *Johnny* n'est lié ni à l'un ni à l'autre. Activer *River Ward*,
+  qui s'incline pour sa propre ligne ({Spend}), déclenche *Zetatech* et les lie.
+- **Une attaque, un vol ou un combat ne lient rien** : personne ne joue de carte. Les deux premières cartes sont déjà liées quand l'une porte l'autre ; *6th Street Recruits*, qui réagit au vol d'un d6, ne se liera donc à aucune Unit.
+- **Un lien se fait au plus tard pendant le tour où la seconde des deux cartes est jouée.** Une chaîne ne change donc plus une fois sa dernière carte jouée, et [la value](#moments) couvre toujours ce qu'elle a fait. Au rang 1, *Pepe Najarro*, joué au tour 3,
+  attaque au tour 5 et redresse *Jackie Welles* et *Alt Cunningham* : ces deux liens-là, trop tardifs, ne comptent pas. Une Unit, qui n'attaque presque jamais le tour où elle arrive, y perd ce que son {Attack} fait.
+- **Une capacité a servi dès qu'une de ses instructions s'est exécutée**, même sans rien changer d'utile. Le moteur ne sait pas de combien elle a été meilleure : « de façon optimale » se lira en comparant la value de deux branches, avec et sans la carte. Si rien ne s'exécute, choix refusé
+  ou condition fausse, il n'y a pas de lien.
+
+<a id="adversaire"></a>
+**L'adversaire n'est jamais un maillon.** *Royce* qui vainc une Unit adverse agit, mais sur une carte qui n'est pas de la chaîne ; ce que cela rapporte est dans la value. Ce que l'adversaire joue est [le contre](#contre).
+
+<a id="papier"></a>
+**Un lien réel que [l'index des interactions](../deck-analyse/interactions.md#lecture) ignore est gardé** : `Royce → Live with the Aftermath` n'y est pas. L'index dit le possible, la campagne ce qui s'est produit ; un tel lien est peut-être une clef qui manque à l'index. Il se retrouve en
+relisant les chaînes écrites contre lui, sans rien stocker de plus.
+
+<a id="retour"></a>
+### Le lien qui revient en arrière
+
+**Le lien d'une carte va à n'importe quelle carte d'avant, et c'est souvent elle qui sert la première.** Dans la synthèse, `from` est la carte qui a agi : `{"from": 3, "to": 0, "form": "triggered"}` dit que la quatrième a déclenché la racine.
+
+Au rang 3, *Zetatech* est sur *River Ward* depuis le tour 1. Au tour 4, activer *River Ward* l'incline, ce qui la déclenche une fois de plus : le deck a maintenant trois Gigs de valeurs différentes, et elle fait piocher.
+`Zetatech → River Ward → Zetatech → River Ward` finit donc par servir sa racine, trois tours après elle.
+
+- **La chaîne finit à sa dernière carte jouée** : la capacité de la racine qui s'exerce à la fin n'est pas un maillon de plus, le lien suffit à le dire. A-B-C-D, jamais A-B-C-D-A.
+- **Un effet déclenché n'est pas un maillon non plus** : personne ne le joue. Il est ce que le lien raconte. La reprise de *Meredith Stout*, que l'adversaire déclenche en touchant un Gig, ne fait donc aucun lien.
+
+<a id="deux-parents"></a>
+**Une carte peut avoir plusieurs liens, mais la chaîne reste une suite.** Deux cartes sans rapport qui se rejoignent sur une troisième font deux chaînes, qui ont cette carte en commun, et jamais une seule : la deuxième, à sa place, n'aurait agi sur
+rien. Le rang 3 en a un cas :
+
+<a id="meredith"></a>
+### `Meredith Stout → River Ward → River Ward → River Ward`
+
+**Ce n'est plus une chaîne, et ce ne peut plus en être une** : activer *River Ward* ne fait rien à *Meredith*, ni à *River Ward* lui-même. La partie de rang 3 l'a jouée, sous l'ancienne définition ; voici ce qui s'y est passé, et ce qui en reste :
+
+| Joué | Ce que cela a fait | La chaîne |
+|---|---|---|
+| tour 2, *Meredith Stout* | rien à une autre carte | — |
+| tour 3, *River Ward* activé | joue une *Zetatech* **sur *Meredith*** ; s'incline, ce qui déclenche celle qu'il porte | `River Ward → Zetatech` (jouée par lui) ; `Meredith → Zetatech` (posée sur elle) ; `Zetatech → River Ward` (déclenchée par lui) |
+| tour 4, *River Ward* activé | aucun Gear à jouer ; déclenche la *Zetatech* qu'il porte, qui fait piocher | `Zetatech → River Ward → River Ward` |
+| tour 5, *River Ward* activé | la déclenche encore | plus aucune avec les précédentes : elle a été jouée au tour 1, la fenêtre est fermée |
+
+**Ce que cette lecture perd** : aucune ligne ne dit d'un trait « *River Ward* a équipé *Meredith* ». Lier *River Ward* à *Meredith* parce que le Gear qu'il joue va sur elle ferait `Meredith → River Ward → Zetatech`, mais rendrait aussi la suite ci-dessus à toute partie où les trois
+activations l'équipent, sans dire de quoi.
+
+<a id="arbre"></a>
+## L'arbre d'une racine
+
+**La racine est la première carte jouée. Toutes les chaînes qui commencent par elle font son arbre**, chacune en est une branche, et chaque branche a sa value et ses parties. Raulnet le dit ainsi : ABC vaut 50 ; ABCD, 200, où D déclenche A ; ABD, 10.
+Le même arbre au rang 3, avec A = *Zetatech*, B et D = *River Ward* activé, C = la *Zetatech* que B joue. Une seule partie, gagnée :
+
+```text
+A  Zetatech, tour 1
+└─ AB    River Ward activé, déclenche A             +19   (−3 s'il ne l'est qu'au tour 3)
+   ├─ ABC   Zetatech, jouée par B, tour 3            −3
+   │  └─ ABCD  River Ward activé, déclenche A       +19
+   └─ ABD   River Ward activé, déclenche A          +19
+```
+
+- **La ligne est la branche qui creuse le plus**, par adversaire et par position ; la synthèse ne la nomme pas ([DRIFT et BREAK](#drift-break)).
+- **Un DRIFT prolonge la ligne ou en sort.** Si la ligne est ABC, jouer D ensuite est un DRIFT qui la prolonge, de −3 à +19 ici ; jouer D à la place de C en est un qui en sort. Il peut valoir plus ou moins : ce n'est pas un échec.
+- **La value est celle des tours**, donc ABCD et ABD, qui finissent au même tour, valent ici autant. Seules les parties où l'une est jouée sans l'autre les séparent.
+- **L'ordre nomme toujours** : au rang 1, `River Ward → Mantis Blades → Zetatech` et `River Ward → Zetatech → Mantis Blades`, toutes deux jouées, sont deux branches.
+
+<a id="ouvre"></a>
+### Une chaîne qui en ouvre une autre : le DRIFT de racine
+
+Raulnet : jouer C puis B fait piocher A, et l'arbre de A s'ouvre, B et C déjà en place. **La partie s'écrit en deux chaînes, chacune avec sa racine, et la première porte le passage**, dans `opens`. Au rang 1 :
+
+| | Tour | |
+|---|---|---|
+| C, *River Ward* | 1 | |
+| B, *Zetatech*, posée sur lui | 4 | son effet fait piocher *Dexter DeShawn* |
+| A, *Dexter DeShawn* | 5 | sans lien avec C ni B |
+| D, *Live with the Aftermath*, qui le cible | 6 | |
+
+```text
+River Ward → Zetatech        opens: [{"card": "dexter-deshawn-one-last-chance", "games": 1, "wins": 0}]
+Dexter DeShawn → Live with the Aftermath
+```
+
+**Une chaîne ouvre A quand** :
+
+1. un effet d'une de ses cartes met A en main, piochée, cherchée ou reprise du trash, au plus tard pendant le tour de sa dernière carte ; cette dernière carte est la source de l'effet, ou l'a déclenché ;
+2. A est ensuite jouée, au plus trois tours après ;
+3. **A n'est liée à aucune carte de la chaîne** ; sinon elle la prolonge, sous la même racine ;
+4. A est la racine d'au moins une chaîne de cette partie. Sinon, c'est une carte piochée et jouée.
+
+- **`opens` compte des parties**, une ligne par carte, une fois par partie. Il ne dit pas quelle branche de A a suivi.
+- **Une carte seule n'ouvre rien** : *Viktor Vektor* cherche une *Zetatech*, mais n'est dans aucune chaîne.
+- **Ce que cela ne voit pas** : que B et C, encore en place, servent l'arbre de A. Si l'une agit sur une carte de cet arbre, un lien le dit, dans une chaîne dont elle est la racine.
+
+<a id="racine"></a>
+**La racine peut se lire autrement** : la carte que les autres servent, même arrivée après elles. Sur le même exemple :
+
+| | Racine = la première jouée, **ce contrat** | Racine = la carte servie |
+|---|---|---|
+| Rang 1 | `River Ward → Zetatech`, qui ouvre `Dexter → Live with the Aftermath` | l'arbre de *Dexter*, avec *Zetatech* et *River Ward* dedans |
+| Ce que cela perd | que C et B **préparaient** A : il faut suivre `opens` pour le voir | l'ordre de jeu ne nomme plus la chaîne ; [un début](#derives) n'est plus la chaîne sans sa dernière carte ; et une chaîne à deux cartes servies aurait deux racines |
+
+<a id="en-place"></a>
+**Une carte déjà en place depuis plus de trois tours n'est pas un maillon.** La fenêtre vaut pour toutes les cartes de la chaîne. Au rang 1, les *Mantis Blades* du tour 5 vont sur *River Ward*, appelé au tour 1 : aucune chaîne. Une activation, elle, est un nouveau play et peut commencer
+la sienne. **Reconnaître une chaîne possible depuis la main et le board est une lecture du livre par un siège**, pas un compte de campagne : E18 et E19.
 
 <a id="ecart"></a>
 ### L'écart, et la fenêtre de quatre tours
 
-**L'écart est le nombre de tours entre la première carte et la dernière** : 0 quand elles sont du même tour, 3 au plus. *6th Street* au tour 2 et *Royce* au tour 5 font
-`6th Street → Royce`, écart 3 ; *Royce* au tour 6 n'en fait rien. Entre les deux, **un tour peut être sauté** : aucune carte de la combo n'y est, le siège y a joué autre chose, ou rien.
+**L'écart est le nombre de tours entre la première carte et la dernière** : 0 quand elles sont du même tour, 3 au plus. *River Ward* au tour 1 et *Zetatech* au tour 4 font
+`River Ward → Zetatech`, écart 3 ; *Zetatech* au tour 5 n'en fait rien. Entre les deux, **un tour peut être sauté** : aucune carte de la chaîne n'y est, le siège y a joué autre chose, ou rien.
 
-**La fenêtre d'une combo est faite de ses tours**, du tour de la première carte à celui de la dernière, tours sautés compris. Sa [value](#value), ses [mesures](#mesures) et sa
+**La fenêtre d'une chaîne est faite de ses tours**, du tour de la première carte à celui de la dernière, tours sautés compris. Sa [value](#value), ses [mesures](#mesures) et sa
 [façon](#facons) se lisent toutes sur cette même fenêtre.
 
 <a id="depart"></a>
 ### La fois retenue
 
-**Une partie compte une combo une fois par siège, là où elle a creusé le plus de value.** Quand ses cartes ont été jouées dans plusieurs fenêtres, on garde :
+**Une partie compte une chaîne une fois par siège, là où elle a creusé le plus de value.** Quand ses cartes ont été jouées dans plusieurs fenêtres, on garde :
 
 1. la fenêtre dont la [value](#value) est la plus grande ;
 2. à value égale, celle qui commence le plus tôt, puis la plus courte.
 
 `startTurn`, `gap`, la value, les mesures et la façon sont tous ceux de cette fenêtre. Seuls comptent son premier et son dernier tour : la place des cartes du milieu ne change aucun de ces nombres.
 
-| Joué dans [l'exemple](#exemple), rang 1 | Combo | Ses fenêtres, et leur value | Retenue |
+| Joué dans [l'exemple](#exemple) | Chaîne | Ses fenêtres, et leur value | Retenue |
 |---|---|---|---|
-| *Live with the Aftermath* au tour 5, deux fois au tour 6, puis *River Ward* | `Live with the Aftermath → River Ward` | tours 5 à 6 : −32 ; tour 6 seul : −9 | tour 6, écart 0 : **la seconde fois** |
-| *River Ward* puis *Mantis Blades* au tour 1, *Mantis Blades* au tour 4 | `River Ward → Mantis Blades` | tour 1 seul : −10 ; tours 1 à 4 : +23 | tours 1 à 4, écart 3 : la plus longue |
-| *Royce* au tour 3, *Dexter* au tour 5, *Live with the Aftermath* aux tours 5 et 6 | `Royce → Dexter → Live with…` | tours 3 à 5 : 0 ; tours 3 à 6 : −9 | tours 3 à 5 |
+| rang 1 : *River Ward* puis *Mantis Blades* au tour 1, *Mantis Blades* au tour 4 | `River Ward → Mantis Blades` | tour 1 seul : −10 ; tours 1 à 4 : +23 | tours 1 à 4, écart 3 : la plus longue |
+| rang 3 : *Zetatech* au tour 1, *River Ward* activé aux tours 3 et 4 | `Zetatech → River Ward` | tours 1 à 3 : −3 ; 1 à 4 : +19 | tours 1 à 4 : **la seconde fois** |
+| rang 0, l'adversaire : *Jackie Welles* au tour 3, *Maman Brigitte* aux tours 4 et 5 | `Jackie Welles → Maman Brigitte` | tours 3 à 4 : −26 ; 3 à 5 : −33 | tours 3 à 4 |
 
-- **Une combo qui coûte est comptée aussi**, par sa fois la moins mauvaise ; [elle ne s'écrit pas](#limite).
-- Dans [la mesure](#mesure), la fois retenue n'est pas la première dans 12 à 26 % des cas pour une combo de deux cartes, et 2 à 14 % pour quatre. Deux fenêtres à égalité : 0 à 3 %.
+- **Une chaîne qui coûte est comptée aussi**, par sa fois la moins mauvaise ; [elle ne s'écrit pas](#limite).
+- Pour les combos, dans [la mesure](#mesure), la fois retenue n'est pas la première dans 12 à 26 % des cas à deux cartes, et 2 à 14 % à quatre. Deux fenêtres à égalité : 0 à 3 %.
 
 <a id="hors-definition"></a>
-**Ce que la définition laisse dehors** : deux cartes liées jouées à plus de trois tours l'une de l'autre, [et rien d'autre](#liees).
+**Ce que la définition laisse dehors** : deux cartes qui ont agi l'une sur l'autre à plus de trois tours d'écart, ou [trop tard](#grace-a-elle), et tout ce que [les quatre formes](#lien) ne voient pas.
 
 <a id="action"></a>
 ### Une action est une carte jouée, par son nom
@@ -85,7 +244,7 @@ première est [liée](#graphe) à au moins une carte d'avant.** Cette liste est 
 | une Legend appelée, par l'action ou par un effet | 8.12, 11.14.1 |
 | une capacité activée, sous la carte dont la ligne est activée | 8.14, 10.18 |
 
-- **Le nom seul** : jouer *River Ward* et l'activer s'écrivent pareil. Un Gear s'écrit sans son porteur, un choix fait pendant un effet ne
+- **Le nom seul** : jouer *River Ward* et l'activer s'écrivent pareil, et c'est [le lien](#identite) qui les distingue. Un choix fait pendant un effet ne
   s'écrit pas.
 - **N'y entrent pas** : vendre (8.11), attaquer (8.15), passer (8.9), et un effet déclenché, que personne ne joue.
 
@@ -99,9 +258,9 @@ première est [liée](#graphe) à au moins une carte d'avant.** Cette liste est 
 - **Un tour sans carte compte dans l'écart** comme un autre : il peut être sauté, jamais être le premier ni le dernier d'une fenêtre.
 
 <a id="value"></a>
-## La value d'une combo
+## La value d'une chaîne
 
-**Un seul nombre : l'écart qu'elle creuse.** C'est ce que gagne celui qui la joue, moins ce que gagne son adversaire, sur les tours de la combo
+**Un seul nombre : l'écart qu'elle creuse.** C'est ce que gagne celui qui la joue, moins ce que gagne son adversaire, sur les tours de la chaîne
 ([ADR 0918](../../../../../docs/adr/0918-une-combo-se-classe-par-la-value-qu-elle-creuse-et-deux-cartes-du-meme-tour-en-font-une.md), point 3).
 Retirer à l'adversaire et gagner pour soi montent donc le même nombre. Une value négative dit que l'adversaire a gagné plus.
 
@@ -120,7 +279,7 @@ Elle se lit dans les quatre relevés qui font [la value agrégée](../values/REA
 ```text
 avance d'un joueur à un moment = 5 × (€$ + cartes + Gigs, chacun moins ce que la règle donne) + Power
 gain d'un joueur               = son avance après la fenêtre − son avance avant
-value de la combo              = gain de celui qui la joue − gain de son adversaire
+value de la chaîne             = gain de celui qui la joue − gain de son adversaire
 ```
 
 **Pourquoi ces points.** À chaque tour, la règle donne 1 €$, 1 carte et 1 Gig de plus : en avoir un de plus que prévu, c'est **un tour d'avance**. Elle ne donne aucune Power ; un deck
@@ -128,21 +287,21 @@ moyen en gagne 4,4 à 4,7 par tour du tour 3 au tour 7 ([la table des neuf liste
 sur une ressource. Une value de +15 : trois tours d'avance pris, toutes ressources mêlées. Le 5 est un nombre écrit une fois, il ne suit aucun pool.
 
 <a id="moments"></a>
-**Les deux moments, pour une fenêtre du tour `a` au tour `b` de celui qui joue la combo** :
+**Les deux moments, pour une fenêtre du tour `a` au tour `b` de celui qui joue la chaîne** :
 
 | Le joueur relevé | Avant la fenêtre | Après la fenêtre |
 |---|---|---|
 | celui qui la joue | fin de son tour `a − 1` | fin de son tour `b` |
 | l'adversaire | fin de son dernier tour avant `a` | fin de son premier tour après `b` |
 
-Chacun est relevé à la fin de **ses propres** tours, là où sa courbe se trace, et autant de tours sont lus chez l'un et chez l'autre. En numéros, pour l'adversaire : de `a − 1` à `b` si celui qui joue la combo
+Chacun est relevé à la fin de **ses propres** tours, là où sa courbe se trace, et autant de tours sont lus chez l'un et chez l'autre. En numéros, pour l'adversaire : de `a − 1` à `b` si celui qui joue la chaîne
 joue premier, de `a` à `b + 1` s'il joue second. L'adversaire est donc relevé **après sa réponse** : une Unit vaincue pendant le tour `b` ne manque à sa Power qu'à son tour
-suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à ce tour-là est retiré à la combo.
+suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à ce tour-là est retiré à la chaîne.
 
 | Cas | Ce qui se lit |
 |---|---|
 | **écart 0** | `a = b` : le même calcul, sur un seul tour |
-| **la combo part au tour 1** | avant la partie, chacun est à ce que la règle donne : une avance de 0, sans Power |
+| **la chaîne part au tour 1** | avant la partie, chacun est à ce que la règle donne : une avance de 0, sans Power |
 | **la partie finit pendant un tour** dont la Main Phase était ouverte | ce tour existe : on le relève à la fin de la partie. C'est en overtime (1.11), 26 à 41 % des parties de [la mesure](#mesure) |
 | **la partie finit avant le tour adverse suivant**, ou à son ouverture (1.10.1) | ce tour n'existe pas : la dernière avance connue de l'adversaire est répétée, il n'a rien gagné ni perdu. 7 à 17 % des fenêtres |
 | **une référence nulle** | la question ne se pose pas : rien n'est divisé. La Power entre telle quelle |
@@ -150,7 +309,7 @@ suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à 
 - **Entière, déterministe, additionnable** : que des entiers, aucune moyenne, aucun arrondi. Elle ne dépend ni du pool d'un scénario, ni des autres parties, ni du partage des fils.
 - **Deux fenêtres qui se suivent s'additionnent** : la value des tours 2 à 5 est celle de 2 à 3 plus celle de 4 à 5.
 - **Ce que la règle donne s'annule presque toujours** entre les deux joueurs ; le retirer ne sert qu'au premier tour du premier joueur, au plafond des six Gigs et aux tours répétés.
-- **C'est la value des tours, pas des cartes**, comme les [mesures](#mesures) : ce que Viktor fait pendant `6th Street → Royce` y est. Seule la moyenne sur beaucoup de parties en dit plus.
+- **C'est la value des tours, pas des cartes**, comme les [mesures](#mesures) : ce que Viktor fait pendant `River Ward → Zetatech` y est. Seule la moyenne sur beaucoup de parties en dit plus.
 
 **À la main**, `River Ward → Zetatech`, tours 1 à 4 du premier joueur ([les avances](#exemple)) : au rang 0, de 0 à 25 pour lui, de 0 à 10 pour l'adversaire, donc **+15** ; au rang 1, de 0 à 40 et de 0 à
 17, donc **+23**. Total sur la campagne : 38.
@@ -164,7 +323,7 @@ scénario. « En commun » : combien des 100 suites gardées sont les mêmes que
 | Échelle | En commun | Ce qui la porte, ou l'écarte |
 |---|---:|---|
 | **5 points, 1 par Power** — retenue | — | le moteur la calcule seul ; on la lit en tours d'avance |
-| 10 points, 1 par Power | 89 à 100 | 10 de Power est le pas de la règle du vol (9.20.1.2) : 1 Gig de plus par attaque. La Power y pèse moitié moins ; presque les mêmes combos |
+| 10 points, 1 par Power | 89 à 100 | 10 de Power est le pas de la règle du vol (9.20.1.2) : 1 Gig de plus par attaque. La Power y pèse moitié moins ; presque les mêmes chaînes |
 | tout en brut, 1 point chacun | 47 à 100 | une Power vaut alors un Gig : on classe surtout la Power |
 | **les pourcentages d'E16**, la Power contre [la table des neuf listes](../study/values/tables.md#power), figée | 33 à 99 | la plus proche de l'écran des values. Mais à une fin de tour, un point de Power y vaut de 5 à 340 % selon le tour, et la Power fait 51 à 58 % des écarts. La table est à envoyer au moteur, et son pool n'est pas celui du scénario |
 | les mêmes, la Power contre la moyenne de la campagne | 33 à 99 | connue seulement à la fin, et deux campagnes ne s'additionnent plus |
@@ -176,11 +335,24 @@ la proposition, 75 avec les pourcentages. L'adversaire relevé **avant** sa rép
 
 **`points` publie l'échelle** dans la synthèse : `{"eddies": 5, "cards": 5, "power": 1, "gigs": 5}`. Une autre s'écrirait au même endroit.
 
-<a id="graphe"></a>
-## Le lien entre deux cartes
+<a id="acces"></a>
+## Quels decks y ont accès
 
-**Deux cartes sont liées quand l'une fournit une clef que l'autre demande**, au sens de [l'index des interactions](../deck-analyse/interactions.md#lecture).
-*6th Street Recruits* fournit `gig:street_cred`, que *Royce: Don't Call Me Simon* demande.
+**Un deck a accès à une chaîne quand sa liste, Legends et main deck, contient chacune de ses cartes. Un exemplaire de chaque suffit**, même pour une carte qui y est
+deux fois. Le sideboard ne compte pas. Rien n'est stocké : la question se pose aux listes le jour où on la lit.
+
+Un exemplaire suffit parce qu'il peut servir à plusieurs tours : une Legend s'active à chacun, un Program peut revenir. Demander autant d'exemplaires que d'apparitions
+refuserait à *yyr_river* 609 des 6 144 combos qu'il a jouées [dans la mesure](#mesure), presque toutes par *River Ward*, qu'il a en un exemplaire. En contrepartie, une liste qui n'a qu'une *Zetatech* a accès à
+`River Ward → Zetatech → Zetatech`, qu'elle jouera rarement.
+
+`River Ward → Zetatech` est accessible aux listes qui ont *River Ward* en Legend et *Zetatech* au main deck, *yyr_river* par exemple.
+
+<a id="graphe"></a>
+## Ce que le moteur compte encore : les combos, liées sur le papier
+
+**Jusqu'à [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md), une campagne écrit des combos**, au format `2.0` : les mêmes suites de 2 à 4 cartes, dans la même fenêtre, mais où **deux cartes sont liées quand l'une fournit une clef que
+l'autre demande**, au sens de [l'index des interactions](../deck-analyse/interactions.md#lecture). *6th Street Recruits* fournit `gig:street_cred`, que *Royce: Don't Call Me Simon* demande : jouer l'une puis l'autre est une combo, qu'elles se soient servies
+ou non. Leur identité est leurs cartes seules.
 
 **Le lien se lit sur les deux cartes seules, jamais dans [le graphe d'un deck](../deck-analyse/interactions.md#graphe).** Le graphe d'un deck passe par une clef
 commune, et une troisième carte peut y élargir ce que la clef accepte : *Radioport* demande une **Legend** ARASAKA et *Saburo* une **Unit** ARASAKA. Dans
@@ -195,23 +367,12 @@ autres. Une combo qui en dépendrait changerait d'un deck à l'autre.
 - **N'en font pas** : une clef de la famille `rival`, que rien ne fournit, et ce que le règlement seul nourrit, qui ne relie aucune carte.
 
 Sur les 156 cartes du corpus, 1 646 paires sont liées, dont 17 d'une carte avec elle-même, soit 13 % des paires possibles. Un lien dit que les cartes **peuvent**
-se servir, pas qu'elles l'ont fait.
-
-<a id="acces"></a>
-## Quels decks y ont accès
-
-**Un deck a accès à une combo quand sa liste, Legends et main deck, contient chacune de ses cartes. Un exemplaire de chaque suffit**, même pour une carte qui y est
-deux fois. Le sideboard ne compte pas. Rien n'est stocké : la question se pose aux listes le jour où on la lit.
-
-Un exemplaire suffit parce qu'il peut servir à plusieurs tours : une Legend s'active à chacun, un Program peut revenir. Demander autant d'exemplaires que d'apparitions
-refuserait à *yyr_river* 609 des 6 144 combos qu'il a jouées [dans la mesure](#mesure), presque toutes par *River Ward*, qu'il a en un exemplaire. En contrepartie, une liste
-qui n'a qu'un *Zetatech* a accès à `Zetatech → Zetatech`, qu'elle jouera rarement.
-
-`6th Street → Royce` est accessible à une seule des dix listes, *yyr_river* ; `Peace Offering → Pepe Najarro` à quatre, *bbg_meta_2026*, *hanako_control_bbg*,
-*ola_rrg* et *ola_rrg_jackie*.
+se servir, pas qu'elles l'ont fait. C'est ce que [le lien réel](#lien) corrige.
 
 <a id="hors-graphe"></a>
-## Les suites hors du graphe
+### Les suites hors du graphe, au format `2.0`
+
+**Elles n'ont pas de suite au format `3.0`** : des cartes qu'aucun fait ne lie sont une suite d'événements, et une chaîne que l'index ignore est [une chaîne comme une autre](#papier). `outside` y disparaît, dans la synthèse comme dans la configuration.
 
 Une campagne peut compter aussi les suites **que le graphe ne relie pas** : c'est là qu'une combo imprévue se découvre. **Elle ne le fait que si sa configuration demande [`outside`](#demander)** ; sinon la clef est absente, ce qui
 n'est pas une liste vide. Elles suivent les mêmes règles : l'ordre de jeu, la même
@@ -229,20 +390,20 @@ n'est pas une liste vide. Elles suivent les mêmes règles : l'ordre de jeu, la 
 
 Par signature adverse et par position, pour chaque siège, la synthèse écrit ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)) :
 
-1. **les combos dont la value totale est la plus grande, toutes longueurs confondues**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
-2. le [début](#derives) de toute combo écrite, même au-delà de cette limite.
+1. **les chaînes dont la value totale est la plus grande, toutes longueurs confondues**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
+2. le [début](#derives) de toute chaîne écrite, même au-delà de cette limite.
 
-- **Une combo sans value ne s'écrit pas** : nulle ou négative, elle ne prend aucune place, même s'il en reste. Seul le point 2 peut l'écrire, comme début d'une combo qui en a une.
-- **La value totale** est la somme, sur les parties de la campagne, de celle de [la fois retenue](#depart). Une combo monte si elle est forte et jouée souvent ; `value.total / games` est sa moyenne.
-- **Le classement est décroissant, sans valeur absolue** : ce qu'une combo retire à l'adversaire est déjà dans l'écart creusé, en positif.
+- **Une chaîne sans value ne s'écrit pas** : nulle ou négative, elle ne prend aucune place, même s'il en reste. Seul le point 2 peut l'écrire, comme début d'une chaîne qui en a une.
+- **La value totale** est la somme, sur les parties de la campagne, de celle de [la fois retenue](#depart). Une chaîne monte si elle est forte et jouée souvent ; `value.total / games` est sa moyenne.
+- **Le classement est décroissant, sans valeur absolue** : ce qu'une chaîne retire à l'adversaire est déjà dans l'écart creusé, en positif.
 - **À value égale**, [l'ordre des lignes](#ligne) départage : la même graine rend la même synthèse à l'octet.
-- **Aucun plancher de parties** : une combo jouée une fois peut entrer. Elle porte son nombre de parties.
+- **Aucun plancher de parties** : une chaîne jouée une fois peut entrer. Elle porte son nombre de parties.
 - **`limit` publie la limite que la campagne a eue** : le réglage, ou 100 si ses réglages n'en portent pas.
 - **Une limite plus haute ajoute des lignes et n'en change aucune** : chacune est comptée sur toute la campagne, quelle que soit la coupe. Seul `others` diminue de ce qui est écrit en plus.
-- **[Les suites hors du graphe](#hors-graphe)**, quand la campagne les demande, ont la même règle et **autant de places, à elles** : elles n'en prennent aucune aux combos.
+- **Au format `2.0`, [les suites hors du graphe](#hors-graphe)**, quand la campagne les demande, ont la même règle et **autant de places, à elles** : elles n'en prennent aucune aux chaînes.
 
 **`others` publie ce qui a été joué et n'est pas écrit**, que la limite l'écarte ou que rien n'y soit gagné, une ligne par longueur, même à zéro : `distinct`, le nombre de suites différentes, `plays`, la somme de
-leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple](#exemple), dont la limite est 20, l'adversaire joue 442 combos de quatre cartes ; 8 sont écrites :
+leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple des combos](#exemple-combos), dont la limite est 20, l'adversaire joue 442 combos de quatre cartes ; 8 sont écrites :
 
 ```json
 {"length": 4, "distinct": 434, "plays": 447, "value": -2768}
@@ -250,6 +411,8 @@ leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'
 
 **La coupe se fait une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
 synthèse qui dépend du partage des parties.
+
+**Les mesures qui suivent sont celles des combos du format `2.0`.** Les chaînes seront bien moins nombreuses, 17 contre 703 dans l'exemple : [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md) dira combien, et si la limite les écarte encore.
 
 <a id="plafond"></a>
 **Le réglage va de 1 à 200**, et le service refuse de démarrer au-delà, en le disant. Ce n'est pas le moteur qui borne, c'est PHP, qui relit une synthèse entière avec 512 Mo. Mesuré le 2026-12-28
@@ -312,21 +475,22 @@ de la même copie jetable ; ils situent la définition et ne sont pas une réfé
 ## Ce qu'une ligne porte
 
 `combos` est sous chaque position, `opponents[].first` et `.second`. **Les deux sièges y sont comptés, chacun dans sa part**, `deck` pour le deck étudié et `opponent` pour
-l'adversaire, comme dans [`values`](synthesis.md#values) :
+l'adversaire, comme dans [`values`](synthesis.md#values). Au format `3.0` :
 
 ```text
 {"limit": 100, "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
- "deck":     {"graph": {"suites": […], "others": […]}},
- "opponent": {"graph": {"suites": […], "others": […]}}}
+ "deck":     {"chains": {"suites": […], "others": […]}},
+ "opponent": {"chains": {"suites": […], "others": […]}}}
 ```
 
-Chaque siège porte en plus `outside`, de la même forme que `graph`, quand la campagne demande [les suites hors du graphe](#hors-graphe).
+**`chains` prend la place de `graph` et d'`outside`** du format `2.0`, qui avaient tous deux cette forme : un lecteur des combos ne peut donc pas lire des chaînes par erreur.
 
 La position est celle du **deck étudié** : sous `first`, l'adversaire joue second.
 
 | Clef | Ce qu'elle compte | Se divise par |
 |---|---|---|
-| `cards` | la suite, dans l'ordre joué : elle nomme la ligne | — |
+| `cards` | la suite, dans l'ordre joué, la racine d'abord ; avec `links`, elle nomme la ligne | — |
+| `links` | tous [les liens](#lien) entre ses cartes : `from` et `to`, leurs rangs dans `cards` comptés de 0, et `form` | — |
 | `games` | les parties où ce siège l'a jouée | `games` de la position |
 | `wins` | celles que **ce siège** a gagnées | `games` de la ligne |
 | `value` | [la value](#value) de la fois retenue, en points ; `total` n'est négatif ou nul que pour un [début](#limite) | `games` : **la value moyenne par partie** |
@@ -335,12 +499,13 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
 | `examples` | [quelques rangs](#exemples) | — |
-| `ways` | dans `graph` seulement : [les façons dont elle a été jouée](#facons) | — |
+| `opens` | [les racines qu'elle a ouvertes](#ouvre) : `card`, `games`, `wins` ; `[]` quand il n'y en a pas | `games` de la ligne |
+| `ways` | [les façons dont elle a été jouée](#facons) ; au format `2.0`, dans `graph` seulement | — |
 
 `value`, `startTurn`, `gap` et les mesures portent `total` et `inWins`, comme [`measures`](synthesis.md#mesures) : `inWins` se divise par `wins`. `value.inWins` peut dépasser `value.total`,
 quand les défaites coûtent.
 
-- **Les lignes sont dans l'ordre de `cards`**, carte par carte, par octets, la plus courte d'abord quand l'une commence l'autre. Le classement par value se refait en lisant `value.total`.
+- **Les lignes sont dans l'ordre de `cards`**, carte par carte, par octets, la plus courte d'abord quand l'une commence l'autre ; à cartes égales, dans l'ordre de `links`. Les liens d'une ligne vont par carte la plus tardive des deux, puis par l'autre, puis dans l'ordre des [quatre formes](#lien). Le classement par value se refait en lisant `value.total`.
 - **Un taux de victoire se compare entre suites de même longueur et d'écart moyen voisin** : une suite qui prend quatre tours n'existe que dans une partie qui en a quatre.
 - **Rien ne s'additionne d'une ligne à l'autre** : une même partie est dans des dizaines de lignes.
 
@@ -355,7 +520,7 @@ dernière. Deux lectures en sortent :
 | `gap.total / games` | l'écart moyen, de 0 à 3 |
 | `gap.total + games` | les tours des fenêtres retenues : `powerPlayed.total` divisé par eux est la Power jouée **par tour** |
 
-Il est de 1,5 en moyenne pour deux cartes, 2,2 pour trois et 2,5 pour quatre dans [la mesure](#mesure), à peu près pareil dans les trois decks. À deux cartes, 13 à 17 % des fois retenues ont un écart de 0.
+Pour les combos, il est de 1,5 en moyenne pour deux cartes, 2,2 pour trois et 2,5 pour quatre dans [la mesure](#mesure), à peu près pareil dans les trois decks. À deux cartes, 13 à 17 % des fois retenues ont un écart de 0.
 
 <a id="mesures"></a>
 ### Les quatre mesures
@@ -363,27 +528,27 @@ Il est de 1,5 en moyenne pour deux cartes, 2,2 pour trois et 2,5 pour quatre dan
 Ce sont celles de [`measures`](synthesis.md#mesures), prises pour le siège sur [la fenêtre retenue](#depart), **tours sautés compris** : pour chacun de ses
 propres tours, de son début au début du tour adverse qui suit, effets de fin de tour compris. Les tours adverses n'y sont pas, alors que [la value](#moments) relève l'adversaire à la fin des siens.
 
-- **Ce sont les mesures des tours entiers, pas des cartes** : ce que Viktor fait pendant `6th Street → Royce` y est. Elles disent ce que le siège a fait pendant qu'il
-  jouait la combo, pas ce qu'elle a causé.
-- **Plus l'écart est grand, plus les mesures le sont** : deux combos d'écarts différents se comparent [par tour](#ecart-publie), pas par partie. La value n'a pas ce défaut : elle retire ce que
+- **Ce sont les mesures des tours entiers, pas des cartes** : ce que Viktor fait pendant `River Ward → Zetatech` y est. Elles disent ce que le siège a fait pendant qu'il
+  jouait la chaîne, pas ce qu'elle a causé.
+- **Plus l'écart est grand, plus les mesures le sont** : deux chaînes d'écarts différents se comparent [par tour](#ecart-publie), pas par partie. La value n'a pas ce défaut : elle retire ce que
   l'adversaire a gagné pendant les mêmes tours.
-- **Deux combos qui ont la même fenêtre ont la même value et les mêmes mesures** pour cette partie, quel que soit leur nombre de cartes. Seules les parties où l'une est jouée sans l'autre les séparent.
+- **Deux chaînes qui ont la même fenêtre ont la même value et les mêmes mesures** pour cette partie, quel que soit leur nombre de cartes. Seules les parties où l'une est jouée sans l'autre les séparent.
 
 <a id="derives"></a>
 ### Les dérives
 
 **Le début d'une suite est cette suite sans sa dernière carte ; elle en est une dérive.** Une suite de deux cartes n'a pas de début : une seule carte n'est pas
-une suite. Le début d'une combo est toujours une combo.
+une suite. Le début d'une chaîne est toujours une chaîne.
 
-**Le lien est le préfixe, et aucun identifiant ne le répète** : le début de `[A, B, C]` est la ligne dont `cards` est `[A, B]`. Il est
+**Le lien est le préfixe, et aucun identifiant ne le répète** : le début de `[A, B, C]` est la ligne dont `cards` est `[A, B]` et dont `links` sont ceux d'entre eux qui ne touchent pas `C`. Il est
 [toujours écrit](#limite), et l'ordre des lignes range les dérives juste après lui.
 
-**Il en ajoute peu** : 94 lignes à côté de 400 dans une campagne de 96 parties, 114 dans une de 104, dont la moitié sans value ; 11 à 20 par siège en 2 000 parties.
+**Il en ajoute peu**, pour les combos : 94 lignes à côté de 400 dans une campagne de 96 parties, 114 dans une de 104, dont la moitié sans value ; 11 à 20 par siège en 2 000 parties.
 
 **Il tient, quelle que soit la fois retenue** : dans une partie qui joue la dérive, ses premières cartes sont jouées dans la même fenêtre, donc le début l'est aussi. `games` d'un début est au moins celui de
 chacune de ses dérives. **C'est tout ce qui se compare** :
 
-- **la fois retenue peut différer** : le début ne part pas du même tour que sa dérive dans 7 à 9 % des cas chez les combos de trois cartes, 3 à 5 % chez celles de quatre. Les mesures d'une dérive ne sont donc pas toujours
+- **la fois retenue peut différer** : le début ne part pas du même tour que sa dérive dans 7 à 9 % des cas chez les chaînes de trois cartes, 3 à 5 % chez celles de quatre. Les mesures d'une dérive ne sont donc pas toujours
   celles de son début plus quelques tours ;
 - **un début peut valoir plus que sa dérive**, dans 25 à 48 % des cas : jouer la carte de plus a pris un tour où l'adversaire a gagné davantage ;
 - **la somme des dérives ne fait pas le début** : une partie peut finir là, une dérive être écartée, et une même partie en porter plusieurs.
@@ -396,6 +561,8 @@ chacune de ses dérives. **C'est tout ce qui se compare** :
 [0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md),
 [0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)).
 **Ce contrat est écrit, le compte ne l'est pas** : il vient avec [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) et [2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
+
+**Écrit sur les combos, à reprendre sur les chaînes** : [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) le relit quand les liens réels sont relevés. « Une carte liée » y voudra dire un [lien réel](#lien), un début d'au moins deux cartes sera nommé par ses cartes et ses liens, et `starts` ira dans `chains`, au format `3.1`. Les nombres et l'exemple de cette section restent ceux des combos jusque-là.
 
 **Ici, un début a une, deux ou trois cartes.** `A → B` et `A → N` ont `A` pour début commun. Rien d'autre ne change : une carte seule n'est toujours [pas une combo](#suite), et n'a pas de ligne
 dans `suites`. Une suite [hors du graphe](#hors-graphe) n'a pas d'issues : elle n'est qu'une candidate, et un play est fait de cartes liées.
@@ -546,21 +713,21 @@ combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exempl
 La synthèse sera alors au [format `2.1`](synthesis.md#versions), une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 <a id="facons"></a>
-### Les façons dont une combo a été jouée
+### Les façons dont une chaîne a été jouée
 
 Une façon est **tout ce que le siège a joué pendant [la fenêtre retenue](#depart)**, tours sautés compris, les cartes liées
 et les autres. Un tour s'y écrit comme la liste de ses cartes, une entrée par action, dans l'ordre de leurs clefs, comme [une main de départ](synthesis.md#main) :
 l'ordre de jeu est perdu, une carte jouée deux fois y est deux fois.
 
-**Une façon a donc `écart + 1` tours, d'un à quatre** ; un tour sauté où rien n'a été joué s'y écrit `[]`. La même combo jouée
+**Une façon a donc `écart + 1` tours, d'un à quatre** ; un tour sauté où rien n'a été joué s'y écrit `[]`. La même chaîne jouée
 à deux écarts différents a deux façons. Sa première carte est au premier tour, sa dernière au dernier.
 
 `ways` porte `distinct`, le nombre de façons différentes, et `most`, **les trois plus jouées**, chacune avec ses parties et ses victoires, par `games` décroissant puis dans l'ordre
-de `turns`. Une partie donne à une combo une façon. Les parties que `most` ne montre pas sont `games` moins la somme des siennes.
+de `turns`. Une partie donne à une chaîne une façon. Les parties que `most` ne montre pas sont `games` moins la somme des siennes.
 
-- **Une façon se répète peu** : parmi les 100 premières de chaque longueur, les trois premières tiennent 13 à 29 % des parties d'une combo de deux cartes selon le deck, et 3 à 40 % de
-  quatre cartes. C'est un aperçu de la combo, pas son résumé.
-- **Une suite hors du graphe n'en a pas** : elle n'est qu'une candidate.
+- **Une façon se répète peu** : parmi les 100 premières de chaque longueur, les trois premières tiennent 13 à 29 % des parties d'une chaîne de deux cartes selon le deck, et 3 à 40 % de
+  quatre cartes. C'est un aperçu de la chaîne, pas son résumé.
+- **Au format `2.0`, une suite hors du graphe n'en a pas** : elle n'est qu'une candidate.
 
 <a id="exemples"></a>
 ### Les parties en exemple
@@ -572,7 +739,7 @@ Ils ne sont choisis ni pour leur résultat ni pour leur value : une suite peut n
 <a id="additionner"></a>
 ## Additionner d'une campagne à l'autre
 
-**La clef est `cards`, et elle est la même partout** : pour le deck étudié ou l'adversaire, dans toute campagne. Deux lignes de même clef s'additionnent quand
+**La clef est `cards` et `links`, et elle est la même partout** : pour le deck étudié ou l'adversaire, dans toute campagne. Deux lignes de même clef s'additionnent quand
 elles décrivent la même situation :
 
 | Doit être pareil | Où cela se lit |
@@ -580,17 +747,18 @@ elles décrivent la même situation :
 | la signature d'en face | `signature` pour la part `deck` ; celle du deck étudié pour la part `opponent` |
 | la position du siège | celle de la ligne pour `deck`, **l'autre** pour `opponent` |
 | les comportements des deux sièges, et les variantes imposées | la configuration de chaque campagne |
+| [ce qui se compte](#mots) | `format` : une combo et une chaîne des mêmes cartes ne sont pas la même mesure |
 | les cartes et le moteur | une campagne rejouée avant et après leur changement n'est pas la même mesure |
 | l'échelle de la value | `points` |
 
-Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first`, quand *yyr_river* est étudié, s'ajoute à la même combo comptée dans `deck` sous `second`, quand
+Exemple : une chaîne de *hanako_control_bbg* comptée dans `opponent` sous `first`, quand *yyr_river* est étudié, s'ajoute à la même chaîne comptée dans `deck` sous `second`, quand
 *hanako_control_bbg* est étudié contre la signature `yyr`. Ne comparer que des clefs, sans ces conditions, reste permis ; l'addition, elle, mélangerait des situations.
 
-- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap` et les quatre mesures ; et tout ce que porte [une issue](#ligne-issue), contre compris.
+- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap`, les quatre mesures et `opens` ; et tout ce que porte [une issue](#ligne-issue), contre compris.
 - **Ne s'additionnent pas** : `opponentLists`, une même liste pouvant être dans les deux ; `examples`, un rang n'ayant de sens que dans sa campagne ; `ways`, dont seules
   trois façons sont gardées.
 - **Une ligne absente n'est pas un zéro** quand `others` compte des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, ou elle est sans value, et son nombre de parties est inconnu, peut-être
-  grand. Une combo gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
+  grand. Une chaîne gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
 <a id="index"></a>
@@ -605,6 +773,9 @@ Exemple : une combo de *hanako_control_bbg* comptée dans `opponent` sous `first
 - **Y entrent les combos écrites, débuts compris** : un début sans value y est, parce qu'une dérive a besoin de lui. **Les [suites hors du graphe](#hors-graphe) n'y entrent pas** : elles ne peuvent pas devenir un play.
 - **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou n'a pas compté ses combos.
 - **La signature du deck étudié est lue de sa liste**, la seule chose que la synthèse ne dit pas.
+
+**Pour les chaînes, la table reste et gagne deux colonnes** *(proposé, à écrire par [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md))* : les liens, en texte, qui complètent la clef, et la définition dont vient la ligne, combo ou chaîne. [La clef des cartes](#clef) ne change pas : elle rend toutes les
+chaînes des mêmes cartes, quels que soient leurs liens. Une ligne de combos ne s'additionne pas à une ligne de chaînes, et n'entre pas dans le playbook.
 
 <a id="clef"></a>
 **La clef est la suite des cartes en un seul texte, une espace entre deux** : `6th-street-recruits zetatech-faceplate`. Une empreinte serait plus courte, mais ne se lirait pas et ne rendrait qu'une combo à la fois. L'espace n'est dans aucun nom de carte et se range avant tous leurs
@@ -654,11 +825,14 @@ tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la 
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : au format `1.3`, `limit` comptait les suites de chaque famille et de chaque longueur, sans value comprises. Une
 synthèse stockée en `1.3` se lit toujours ; [la rejouer](campaign.md#lancer) en rend une en `2.0`, et la commande le dit. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
+**Les chaînes sont le format `3.0`**, une version majeure : ce qu'une ligne compte change de sens, `graph` et `outside` disparaissent, `links` et `opens` arrivent. Le schéma la connaît, **rien ne l'écrit** : [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md) l'ouvrira, la configuration refusant
+alors `outside`. Une synthèse en `2.0` ou en `1.3` se lira toujours. La `2.1`, que rien n'a jamais écrite, ne le sera pas : les issues d'un début viendront en `3.1`.
+
 <a id="exemple"></a>
 ## Un exemple entier
 
 *yyr_river* contre *hanako_control_bbg* : deux graines, une variante, `baseline` des deux côtés, donc deux parties, de rangs 0 et
-1. Ce sont de vraies parties, qui se rejouent :
+1. Ce sont de vraies parties, qui se rejouent. Une troisième, de rang 3, montre ce que ces deux-là n'ont pas ; elle n'entre [dans aucun compte](#rang-3) :
 
 ```json
 {
@@ -705,7 +879,77 @@ Son sixième tour ne compte pas : les sept Gigs y sont constatés avant la Main 
 
 **La vérification** : les deux parties font 49 de Power jouée, 59 €$, 17 de Power vaincue et 7 Gigs, ce que `measures` de cette campagne rend.
 
-**Ses combos** : 7 dans le rang 0, 52 dans le rang 1, dont 5 dans les deux, soit 54 lignes : 14 de deux cartes, 20 de trois et 20 de quatre. Les 14 de deux cartes, dans l'ordre de leur value totale :
+<a id="exemple-chaines"></a>
+### Ses chaînes
+
+**Tous les liens du deck étudié**, avec le pas de la trace qui les fonde :
+
+| Partie | Lien | Forme | Tours |
+|---|---|---|---|
+| rang 0 | *Zetatech* → *River Ward* | posée sur lui, pas 167 | 4, 1 |
+| rang 1 | *Mantis Blades* → *River Ward* | posée sur lui, pas 15 | 1, 1 |
+| | deux *Zetatech*, puis *Mantis Blades* → *River Ward* | posées sur lui, pas 159, 160 et 179 | 4, 1 |
+| | *Live with the Aftermath* → *Royce* | ciblé, vaincu, pas 286 | 5, 3 |
+| | *Mantis Blades* → *River Ward* | posée sur lui, pas 320 : [quatre tours d'écart](#en-place), aucune chaîne | 5, 1 |
+| | *Live with the Aftermath* → *Dexter* | ciblé, vaincu, pas 404 | 6, 5 |
+| | *River Ward* activé → les deux *Zetatech* | déclenchées par lui, pas 425 et 434 | 6, 4 |
+
+**Elles font 1 chaîne au rang 0 et 12 au rang 1, dont 1 dans les deux, soit 12 lignes** : 5 de deux cartes, 4 de trois et 3 de quatre.
+
+| Chaîne | Rang 0 | Rang 1 : fenêtre, value | Total | Était une combo |
+|---|---|---|---:|---|
+| `River Ward → Zetatech` | tours 1 à 4, +15 | tours 1 à 4, +23 | 38 | oui |
+| `River Ward → Mantis Blades` | — | tours 1 à 4, +23 | 23 | oui |
+| les sept branches de trois et quatre cartes de *River Ward* | — | tours 1 à 4, +23 chacune | 23 | oui |
+| `Royce → Live with the Aftermath` | — | tours 3 à 5, 0 | 0 | **non** : l'index ne les lie pas |
+| `Zetatech → River Ward` | — | tours 4 à 6, −19 | −19 | oui |
+| `Dexter → Live with the Aftermath` | — | tours 5 à 6, −32 | −32 | oui ; la combo comptait le tour 5 seul, −23, où il vise *Royce* |
+
+Les neuf premières sont écrites, toutes dans l'arbre de *River Ward* ; les trois dernières, sans value, vont dans `others`. **`River Ward → Zetatech` a ouvert [l'arbre de *Dexter*](#ouvre)**, comme les trois autres branches qui finissent par la seconde *Zetatech*.
+
+**L'adversaire en a 5**, toutes dans l'arbre de *Jackie Welles*, que chaque première Unit bleue du tour déclenche. Aucune n'a de value, donc aucune n'est écrite :
+
+```text
+Jackie Welles, tour 3 du rang 0
+├─ Jacked-In Voodoo Boy             −7
+│  └─ Maman Brigitte               −26
+│     └─ Maman Brigitte            −33
+└─ Maman Brigitte                  −26, et −11 au rang 1
+   └─ Maman Brigitte               −33
+```
+
+<a id="ce-qui-n-en-est-plus"></a>
+**Ce que l'ancienne définition comptait, et qui n'en est plus** :
+
+| | Combos jouées | Encore des chaînes, par leurs cartes | Combos écrites | Encore des chaînes |
+|---|---:|---:|---:|---:|
+| `deck` | 54 | 11 | 21 | 9 |
+| `opponent` | 649 | 5 | 22 | 0 |
+
+- **La première du classement, `6th Street → Zetatech`, disparaît**, avec tout ce qui commence par *6th Street Recruits* : la seule chose qu'elle fait est de réagir au vol d'un d6, qui n'est jamais venu.
+- **Les 22 écrites de l'adversaire** sont *Alt Cunningham* et *Hanako* activées à chaque tour, à côté d'autres cartes.
+- `River Ward → Meredith`, `Royce → Zetatech`, `Zetatech → Zetatech` : jouées à la suite, sans rien se faire.
+
+<a id="rang-3"></a>
+**La partie de rang 3** est la quatrième de la même campagne, avec `"seeds": 4` : ses rangs 0 et 1 sont les mêmes. Gagnée. Elle est dans [`chains-example.json`](chains-example.json) avec `"counted": false` : ses faits y sont, ses chaînes ne sont dans aucune ligne.
+Ce que le deck étudié y joue, et ses liens :
+
+| Tour | Cartes, dans l'ordre de jeu | Avance | Adversaire | Liens |
+|---|---|---:|---:|---|
+| 1 | *River Ward* appelé, *River Ward* activé, *Zetatech* | −5 | 0 | *Zetatech* jouée par l'activation, posée sur *River Ward* |
+| 2 | *Viktor Vektor* appelé, *Meredith Stout* | 10 | 17 | |
+| 3 | *Adam Smasher* appelé, *6th Street Recruits*, *River Ward* activé, *Zetatech* | 12 | 15 | la seconde *Zetatech* jouée par l'activation, posée sur *Meredith* ; la première déclenchée |
+| 4 | *Royce*, *River Ward* activé, *Mandibular Upgrade* | 27 | 8 | *Zetatech* déclenchée ; *Mandibular Upgrade* posée sur *River Ward* |
+| 5 | *Johnny Silverhand*, *River Ward* activé | 46 | 14 | *Zetatech* déclenchée, trop loin du tour 1 |
+| 6 | *Secondhand Bombus*, *Dexter*, *River Ward* activé, *Cyberpsychosis* | 77 | −1 | trois, trop loin de l'autre carte |
+
+**Le fichier** : `games` porte, pour chaque partie et chaque siège, ses tours (`lead`, l'avance ; les quatre mesures ; `plays`), ses liens (`from` et `to`, les rangs des cartes dans la partie ; `turn`, le tour du siège où le fait a lieu ; `step`, le pas de la trace) et
+`brought`, les cartes qu'un effet a mises en main et qui ont été jouées. `combos` est la partie de la synthèse, pour une limite de 20. **`ChainsExampleTest` refait la seconde depuis les premiers**, et retrouve les combos par les liens de la requête.
+
+<a id="exemple-combos"></a>
+### Les combos que le moteur en compte aujourd'hui
+
+**Ses combos**, au format `2.0` : 7 dans le rang 0, 52 dans le rang 1, dont 5 dans les deux, soit 54 lignes : 14 de deux cartes, 20 de trois et 20 de quatre. Les 14 de deux cartes, dans l'ordre de leur value totale :
 
 | Combo | Rang 0 : fenêtre, value | Rang 1 : fenêtre, value | Total | Un lien |
 |---|---|---|---:|---|
@@ -772,12 +1016,14 @@ parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin 
 <a id="gardes"></a>
 ## Comment elle se compte, et ce qui la tient
 
-- **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre des coups](#ordre), ses quatre relevés et ses quatre mesures,
+- **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre de jeu](#ordre), ses quatre relevés et ses quatre mesures,
   [le tour coupé par la fin](#moments) compris ; `campaign/combos/` en fait les suites. La partie [`values`](synthesis.md#values) n'y gagne rien : le tour coupé n'y est pas.
 - **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : les liens entre les cartes de toutes les listes de la campagne, lus de
   `Deck/Interaction/CyberpunkInteractionIndex` sur les deux cartes seules, jamais de `CyberpunkDeckInteractions`, dont les liens [dépendent du deck](#graphe) ; et l'échelle, les points et ce que la règle donne à
   chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). L'index et ce fichier entrent donc dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
 - **La limite est un paramètre de la requête** : [`combos.limit`](native-config.md#clefs), telle que la campagne l'a recopiée, 20 dans [l'exemple](#exemple). Le plafond est celui du réglage ; la requête n'en a pas.
+
+**Pour les chaînes, la requête ne portera plus les liens** : ils viennent de la partie, plus de l'index. L'échelle et la limite restent. La garde y ajoutera ce qu'elle peut relire : chaque carte après la première a un lien avec une carte d'avant, dans l'ordre, et le début se cherche par ses cartes et ses liens.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 

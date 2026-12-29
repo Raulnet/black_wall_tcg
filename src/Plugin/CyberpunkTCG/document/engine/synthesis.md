@@ -10,7 +10,7 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `2.0`** — le schéma connaît déjà la `2.1`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `2.0` quand la configuration demande `combos`, sinon
+**La version courante est `2.0`** — le schéma connaît déjà la `2.1` et la `3.0`, que rien n'écrit —, et le moteur écrit la plus petite qui porte ce qu'il a compté : `2.0` quand la configuration demande `combos`, sinon
 `1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. De `1.0` à `1.3`, chacune est la précédente plus une clef facultative : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` est majeure**, pour `combos` seulement ; toutes les autres clefs y gardent le leur
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). **Ce numéro n'est pas
@@ -18,7 +18,8 @@ ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` est majeure
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
-| `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` | par personne encore : le contrat est écrit, [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) l'écrira quand la configuration les demande |
+| `3.0` | dans [`combos`](combos.md), les [chaînes](combos.md#chaine) à la place des combos : `chains`, dont chaque ligne porte ses `links` et ses `opens`, remplace `graph` et `outside` | par personne encore : le contrat est écrit, [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md) l'écrira |
+| `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` | par personne : [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) les écrira sur les chaînes, [en `3.1`](combos.md#demander), quand la configuration les demande |
 | `2.0` | dans [`combos`](combos.md), `limit` compte [toutes les longueurs ensemble](combos.md#limite), aucune combo sans value n'est écrite que comme début, et `outside` n'est là que demandée ; `search` y est aussi si un siège cherche | quand la configuration demande `combos` |
 | `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges, `limit` de chaque famille et de chaque longueur | plus jamais ; l'API, l'écran et la comparaison lisent celles qu'une base porte encore |
 | `1.2` | [`search`](#recherche), les comptes de la recherche | sinon, quand un siège cherche |

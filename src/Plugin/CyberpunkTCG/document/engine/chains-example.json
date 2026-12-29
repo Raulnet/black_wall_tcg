@@ -1,0 +1,170 @@
+{
+  "games": [
+    {"rank": 0, "counted": true, "winner": "deck",
+      "deck": {
+        "turns": [
+          {"lead": 0, "measures": {"powerPlayed": 0, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt"]},
+          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
+          {"lead": 5, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 0}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
+          {"lead": 25, "measures": {"powerPlayed": 7, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"]},
+          {"lead": 39, "measures": {"powerPlayed": 8, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "secondhand-bombus"]}
+        ],
+        "links": [
+          {"from": 6, "to": 0, "form": "equipped", "turn": 4, "step": 167}
+        ],
+        "brought": [
+          {"play": 8, "by": 6, "with": null, "turn": 5, "step": 250}
+        ]
+      },
+      "opponent": {
+        "turns": [
+          {"lead": -5, "measures": {"powerPlayed": 2, "eddiesSpent": 3, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 2, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "chrome-reverie", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 15, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "jacked-in-voodoo-boy", "peace-offering", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 10, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 3, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
+        ],
+        "links": [
+          {"from": 7, "to": 6, "form": "triggered", "turn": 3, "step": 134},
+          {"from": 10, "to": 6, "form": "triggered", "turn": 4, "step": 223},
+          {"from": 12, "to": 6, "form": "triggered", "turn": 5, "step": 300}
+        ],
+        "brought": [
+          {"play": 7, "by": 3, "with": null, "turn": 3, "step": 118},
+          {"play": 8, "by": 6, "with": 7, "turn": 3, "step": 135},
+          {"play": 12, "by": 8, "with": null, "turn": 3, "step": 147}
+        ]
+      }
+    },
+    {"rank": 1, "counted": true, "winner": "opponent",
+      "deck": {
+        "turns": [
+          {"lead": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "mantis-blades"]},
+          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
+          {"lead": 21, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
+          {"lead": 40, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"]},
+          {"lead": 39, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 6, "gigsStolen": 0}, "plays": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath", "mantis-blades"]},
+          {"lead": 30, "measures": {"powerPlayed": 0, "eddiesSpent": 6, "rivalPowerDefeated": 9, "gigsStolen": 0}, "plays": ["live-with-the-aftermath", "live-with-the-aftermath", "river-ward-detective-on-the-hunt"]}
+        ],
+        "links": [
+          {"from": 1, "to": 0, "form": "equipped", "turn": 1, "step": 15},
+          {"from": 7, "to": 0, "form": "equipped", "turn": 4, "step": 159},
+          {"from": 8, "to": 0, "form": "equipped", "turn": 4, "step": 160},
+          {"from": 9, "to": 0, "form": "equipped", "turn": 4, "step": 179},
+          {"from": 11, "to": 5, "form": "targeted", "turn": 5, "step": 286},
+          {"from": 12, "to": 0, "form": "equipped", "turn": 5, "step": 320},
+          {"from": 13, "to": 10, "form": "targeted", "turn": 6, "step": 404},
+          {"from": 15, "to": 7, "form": "triggered", "turn": 6, "step": 425},
+          {"from": 15, "to": 8, "form": "triggered", "turn": 6, "step": 434}
+        ],
+        "brought": [
+          {"play": 8, "by": 2, "with": null, "turn": 2, "step": 69},
+          {"play": 9, "by": 7, "with": null, "turn": 4, "step": 168},
+          {"play": 10, "by": 8, "with": null, "turn": 4, "step": 176},
+          {"play": 12, "by": 6, "with": null, "turn": 5, "step": 314},
+          {"play": 13, "by": 7, "with": null, "turn": 5, "step": 295},
+          {"play": 14, "by": 8, "with": null, "turn": 5, "step": 303}
+        ]
+      },
+      "opponent": {
+        "turns": [
+          {"lead": 10, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "three-mouths-one-desire", "trust-no-one"]},
+          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "pepe-najarro-working-doubles"]},
+          {"lead": 11, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["jackie-welles-pour-one-out-for-me", "pepe-najarro-working-doubles", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 17, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 39, "measures": {"powerPlayed": 0, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["pyramid-song", "memory-relapse", "hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect"]}
+        ],
+        "links": [
+          {"from": 8, "to": 5, "form": "triggered", "turn": 4, "step": 226},
+          {"from": 6, "to": 5, "form": "targeted", "turn": 5, "step": 369},
+          {"from": 6, "to": 0, "form": "targeted", "turn": 5, "step": 369}
+        ],
+        "brought": [
+          {"play": 2, "by": 1, "with": null, "turn": 1, "step": 34}
+        ]
+      }
+    },
+    {"rank": 3, "counted": false, "winner": "deck",
+      "deck": {
+        "turns": [
+          {"lead": -5, "measures": {"powerPlayed": 2, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
+          {"lead": 10, "measures": {"powerPlayed": 5, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "meredith-stout-stone-cold-corpo"]},
+          {"lead": 12, "measures": {"powerPlayed": 8, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "6th-street-recruits", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
+          {"lead": 27, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 1}, "plays": ["royce-don-t-call-me-simon", "river-ward-detective-on-the-hunt", "mandibular-upgrade"]},
+          {"lead": 46, "measures": {"powerPlayed": 8, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "river-ward-detective-on-the-hunt"]},
+          {"lead": 77, "measures": {"powerPlayed": 4, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 4}, "plays": ["secondhand-bombus", "dexter-deshawn-one-last-chance", "river-ward-detective-on-the-hunt", "cyberpsychosis"]}
+        ],
+        "links": [
+          {"from": 1, "to": 2, "form": "played", "turn": 1, "step": 20},
+          {"from": 2, "to": 0, "form": "equipped", "turn": 1, "step": 20},
+          {"from": 7, "to": 8, "form": "played", "turn": 3, "step": 141},
+          {"from": 8, "to": 4, "form": "equipped", "turn": 3, "step": 141},
+          {"from": 7, "to": 2, "form": "triggered", "turn": 3, "step": 148},
+          {"from": 10, "to": 2, "form": "triggered", "turn": 4, "step": 234},
+          {"from": 11, "to": 0, "form": "equipped", "turn": 4, "step": 237},
+          {"from": 13, "to": 2, "form": "triggered", "turn": 5, "step": 310},
+          {"from": 16, "to": 2, "form": "triggered", "turn": 6, "step": 418},
+          {"from": 17, "to": 4, "form": "targeted", "turn": 6, "step": 426},
+          {"from": 17, "to": 0, "form": "triggered", "turn": 6, "step": 463}
+        ],
+        "brought": [
+          {"play": 8, "by": 3, "with": null, "turn": 2, "step": 69},
+          {"play": 11, "by": 2, "with": 10, "turn": 4, "step": 234},
+          {"play": 15, "by": 2, "with": 13, "turn": 5, "step": 311},
+          {"play": 17, "by": 2, "with": 16, "turn": 6, "step": 419}
+        ]
+      },
+      "opponent": {
+        "turns": [
+          {"lead": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "peace-offering"]},
+          {"lead": 17, "measures": {"powerPlayed": 0, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "three-mouths-one-desire", "three-mouths-one-desire"]},
+          {"lead": 15, "measures": {"powerPlayed": 3, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "maman-brigitte-spirit-of-death"]},
+          {"lead": 8, "measures": {"powerPlayed": 6, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["pepe-najarro-working-doubles", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 14, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": -1, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
+        ],
+        "links": [
+          {"from": 7, "to": 6, "form": "triggered", "turn": 3, "step": 201},
+          {"from": 14, "to": 6, "form": "triggered", "turn": 6, "step": 494}
+        ],
+        "brought": [
+          {"play": 5, "by": 4, "with": null, "turn": 2, "step": 101}
+        ]
+      }
+    }
+  ],
+  "combos": {
+    "limit": 20,
+    "points": {"eddies": 5, "cards": 5, "power": 1, "gigs": 5},
+    "deck": {
+      "chains": {
+        "suites": [
+          {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [{"card": "dexter-deshawn-one-last-chance", "games": 1, "wins": 0}], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [{"card": "dexter-deshawn-one-last-chance", "games": 1, "wins": 0}], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}, "startTurn": {"total": 2, "inWins": 1}, "gap": {"total": 6, "inWins": 3}, "powerPlayed": {"total": 35, "inWins": 17}, "eddiesSpent": {"total": 38, "inWins": 18}, "rivalPowerDefeated": {"total": 2, "inWins": 2}, "gigsStolen": {"total": 5, "inWins": 2}, "opponentLists": 1, "examples": [0, 1], "opens": [{"card": "dexter-deshawn-one-last-chance", "games": 1, "wins": 0}], "ways": {"distinct": 2, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}, {"turns": [["river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"]], "games": 1, "wins": 1}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [{"card": "dexter-deshawn-one-last-chance", "games": 1, "wins": 0}], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}},
+          {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "startTurn": {"total": 1, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "powerPlayed": {"total": 18, "inWins": 0}, "eddiesSpent": {"total": 20, "inWins": 0}, "rivalPowerDefeated": {"total": 0, "inWins": 0}, "gigsStolen": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["mantis-blades", "river-ward-detective-on-the-hunt"], ["6th-street-recruits", "viktor-vektor-sit-down-and-relax"], ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"], ["mantis-blades", "sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate"]], "games": 1, "wins": 0}]}}
+        ],
+        "others": [
+          {"length": 2, "distinct": 3, "plays": 3, "value": -51},
+          {"length": 3, "distinct": 0, "plays": 0, "value": 0},
+          {"length": 4, "distinct": 0, "plays": 0, "value": 0}
+        ]
+      }
+    },
+    "opponent": {
+      "chains": {
+        "suites": [],
+        "others": [
+          {"length": 2, "distinct": 2, "plays": 3, "value": -44},
+          {"length": 3, "distinct": 2, "plays": 2, "value": -59},
+          {"length": 4, "distinct": 1, "plays": 1, "value": -33}
+        ]
+      }
+    }
+  }
+}
