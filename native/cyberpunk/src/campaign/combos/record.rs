@@ -2,20 +2,22 @@
 //! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les plays de chaque propre tour, les liens faits à temps
 //! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
 //! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main. Les actes des counters, demandés, ont leurs trois tableaux à
-//! eux ([`Counted`]) : 24 octets par partie, 2 par play et 26 par acte de plus. Le contre, demandé, y ajoute 8 octets par play et par
-//! {Blocker} utilisé.
+//! eux ([`Counted`]) : 24 octets par partie, 2 par play et 30 par acte de plus. Le contre, demandé, y ajoute 8 octets par play et par
+//! {Blocker} utilisé. Le nombre d'Units et les vols possibles, demandés, tiennent en 4 octets par tour, à part.
 
 use std::ops::Range;
 
 use super::Asked;
 use crate::campaign::synthesis::Position;
-use crate::count::{Acted, Form, Link, Reply, SeatPlays, ValueTurn};
+use crate::count::{Acted, Fielded, Form, Link, Reply, SeatPlays, ValueTurn};
 
 /// Les parties d'une position contre une signature.
 #[derive(Debug, Default)]
 pub(in crate::campaign) struct Recorded {
     games: Vec<Game>,
     turns: Vec<Turn>,
+    /// Pour chacun de ces tours, combien d'Units pouvaient attaquer et combien de Gigs voler ; vide quand ce n'est pas demandé.
+    fielded: Vec<[u16; 2]>,
     cards: Vec<u16>,
     links: Vec<Linked>,
     brought: Vec<Fetched>,
@@ -106,6 +108,8 @@ pub(super) struct Seen<'a> {
     pub(super) first: bool,
     own: &'a [Turn],
     rival: &'a [Turn],
+    /// Les deux nombres du field, à chacun de leurs tours ; vides quand ce n'est pas demandé.
+    fielded: [&'a [[u16; 2]]; 2],
     /// La partie a fini pendant son dernier tour.
     cut: bool,
     cards: &'a [u16],
@@ -143,6 +147,13 @@ impl Recorded {
                     end: narrow(self.cards.len() as i64),
                     ahead: narrow(turn.ahead as i64),
                 });
+                if asked.units {
+                    let Fielded {
+                        attack_units,
+                        possible_steals,
+                    } = reading.field.unwrap_or_default();
+                    self.fielded.push([attack_units.sum, possible_steals.sum].map(narrow));
+                }
             }
             // Le tour d'un play : le premier qui finit après lui.
             let turns = &self.turns[before..];
@@ -192,6 +203,7 @@ impl Recorded {
             end: narrow(i64::from(turn.end) + cards),
             ..turn
         }));
+        self.fielded.extend(other.fielded);
         self.cards.extend(other.cards);
         self.links.extend(other.links);
         self.brought.extend(other.brought);
@@ -207,7 +219,9 @@ impl Recorded {
         let game = &self.games[number];
         let at = game.at as usize;
         let [zero, one] = game.turns.map(usize::from);
-        let turns = [&self.turns[at..at + zero], &self.turns[at + zero..at + zero + one]];
+        let spans = [at..at + zero, at + zero..at + zero + one];
+        let turns = spans.clone().map(|span| &self.turns[span]);
+        let fielded = spans.map(|span| self.fielded.get(span).unwrap_or_default());
         // Ce qui finit à `ends[seat]` commence où finit le siège d'avant, celui de la partie d'avant pour le siège 0.
         let span = |of: fn(&Game) -> [u32; 2]| ends(number, seat, |number| of(&self.games[number]));
         let begins = at + if seat == 0 { 0 } else { zero };
@@ -219,6 +233,7 @@ impl Recorded {
             first: (position == Position::First) == (seat == 0),
             own: turns[seat],
             rival: turns[1 - seat],
+            fielded: [fielded[seat], fielded[1 - seat]],
             cut: game.cut == Some(seat as u8),
             cards: &self.cards,
             links: &self.links[span(|game| game.links)],
@@ -320,14 +335,27 @@ impl Seen<'_> {
     /// La value de la fenêtre des tours `from` à `to` (`combos.md#moments`) : l'adversaire est relevé après sa réponse, et sa
     /// dernière avance connue vaut pour les tours qu'il n'a pas joués.
     pub(super) fn value(&self, from: usize, to: usize) -> i64 {
-        let lead = |turns: &[Turn], turn: usize| {
-            let read = turn.min(turns.len());
-            read.checked_sub(1).map_or(0, |at| i64::from(turns[at].lead))
-        };
-        let shift = usize::from(!self.first);
-        let own = lead(self.own, to) - lead(self.own, from - 1);
+        let [own, rival] = self.gains(from, to, [self.own, self.rival], |turn| i64::from(turn.lead));
 
-        own - (lead(self.rival, to + shift) - lead(self.rival, from - 1 + shift))
+        own - rival
+    }
+
+    /// Ce que son field y gagne et ce qu'y gagne celui de l'adversaire, aux moments de [`Seen::value`] : Units qui peuvent attaquer, puis
+    /// vols possibles (`combos.md#units`).
+    pub(super) fn fielded(&self, from: usize, to: usize) -> [[i64; 2]; 2] {
+        [0, 1].map(|of: usize| self.gains(from, to, self.fielded, |read| i64::from(read[of])))
+    }
+
+    /// Le gain de chaque joueur, le sien puis celui de l'adversaire, sur cette fenêtre.
+    fn gains<T>(&self, from: usize, to: usize, turns: [&[T]; 2], read: impl Fn(&T) -> i64) -> [i64; 2] {
+        let known = |turns: &[T], turn: usize| turn.min(turns.len()).checked_sub(1).map_or(0, |at| read(&turns[at]));
+        let shift = usize::from(!self.first);
+        let [own, rival] = turns;
+
+        [
+            known(own, to) - known(own, from - 1),
+            known(rival, to + shift) - known(rival, from - 1 + shift),
+        ]
     }
 
     /// Ses quatre mesures sur cette fenêtre, tours sautés compris.

@@ -92,6 +92,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
                 '`rival_plays` ne se demande qu\'avec `starts`, dont il lit les issues, et `counters`, qui en marque les cartes',
             );
         }
+        if (SynthesisUnits::isAsked($configuration) && !SynthesisUnits::hasLines($configuration)) {
+            $refused[] = self::violation(
+                '$.synthesis',
+                '`units` ne se demande qu\'avec `values` ou `combos`, dont il complète les lignes',
+            );
+        }
 
         return $refused;
     }

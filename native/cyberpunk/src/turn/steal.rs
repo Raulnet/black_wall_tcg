@@ -180,7 +180,8 @@ pub(crate) fn withheld(state: &GameState, attack: &Attack) -> Result<Vec<Withhel
 }
 
 /// `AttackReading::steals()` : zéro à power 0, sinon ⌊P / 10⌋ + 1 (la power courante est déjà planchée à zéro).
-fn steals(power: i64) -> i64 {
+/// Lu aussi par le relevé des vols possibles d'un field ([`crate::count`]).
+pub(crate) fn steals(power: i64) -> i64 {
     if power == 0 { 0 } else { power / 10 + 1 }
 }
 

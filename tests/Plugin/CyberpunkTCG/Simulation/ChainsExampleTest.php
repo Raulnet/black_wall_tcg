@@ -38,7 +38,8 @@ final class ChainsExampleTest extends TestCase
         $written = array_map(static function (array $game): array {
             foreach (['deck', 'opponent'] as $seat) {
                 foreach (array_keys($game[$seat]['turns']) as $turn) {
-                    unset($game[$seat]['turns'][$turn]['lead']);
+                    $read = ['lead' => 0, 'attackUnits' => 0, 'possibleSteals' => 0];
+                    $game[$seat]['turns'][$turn] = array_diff_key($game[$seat]['turns'][$turn], $read);
                 }
             }
 

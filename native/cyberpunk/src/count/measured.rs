@@ -84,7 +84,7 @@ impl Measured {
     /// Legend, qui en est une au field (4.2.1).
     fn defeated(&mut self, after: &GameState, id: &str, gears: &[String]) -> Result<(), Guard> {
         if located(after, id)?.owner != self.seat {
-            self.rival_power_defeated += power_left(self.book, after, id, gears)?;
+            self.rival_power_defeated += power_left(self.book, after, id, gears)?.unwrap_or(0);
         }
 
         Ok(())
@@ -119,17 +119,22 @@ pub(super) fn printed(book: &CardBook, card: &CardInstance) -> Result<i64, Guard
     Ok(ability::card(book, &card.card)?.printed.power.unwrap_or(0))
 }
 
-/// Celle d'une pièce partie du field et des Gears partis avec elle (11.6.3), `after` les tenant où ils sont allés ; rien si la pièce
-/// est un Gear seul, qui n'est pas une Unit.
-pub(super) fn power_left(book: &CardBook, after: &GameState, id: &str, gears: &[String]) -> Result<i64, Guard> {
+/// Celle d'une pièce partie du field et des Gears partis avec elle (11.6.3), `after` les tenant où ils sont allés ; `None` si la
+/// pièce est un Gear seul, qui n'est pas une Unit.
+pub(super) fn power_left(
+    book: &CardBook,
+    after: &GameState,
+    id: &str,
+    gears: &[String],
+) -> Result<Option<i64>, Guard> {
     let piece = located(after, id)?;
     if play_rules::characteristics(&piece.card)?.card_type == CardType::Gear {
-        return Ok(0);
+        return Ok(None);
     }
     let mut left = printed(book, piece)?;
     for gear in gears {
         left += printed(book, located(after, gear)?)?;
     }
 
-    Ok(left)
+    Ok(Some(left))
 }

@@ -86,7 +86,8 @@ final class SynthesisValues
      */
     private static function readings(array $read, string $path): iterable
     {
-        foreach (self::READINGS as $reading) {
+        $beside = array_filter(SynthesisUnits::TURN, static fn (string $reading): bool => isset($read[$reading]));
+        foreach ([...self::READINGS, ...$beside] as $reading) {
             ['sum' => $sum, 'squares' => $squares] = $read[$reading];
             if ($squares < $sum || 0 !== ($squares - $sum) % 2 || $read['games'] * $squares < $sum * $sum) {
                 yield $path.'.'.$reading => 'aucun relevé entier par partie ne fait cette somme et ces carrés';

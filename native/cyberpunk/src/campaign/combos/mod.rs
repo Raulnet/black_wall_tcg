@@ -50,6 +50,8 @@ pub struct Asked {
     pub(super) counters: Option<usize>,
     /// Si la configuration demande [le contre](replies) : elle seule le dit, la requête n'en règle rien.
     pub(super) rival_plays: bool,
+    /// Si elle demande le nombre d'Units et les vols possibles : aucune value ne les lit.
+    pub(super) units: bool,
     /// Les chaînes que la configuration [nomme](named), écrites quelle que soit leur value.
     named: Vec<suites::Suite>,
     readings: Readings,
@@ -131,6 +133,7 @@ impl Asked {
             limit,
             counters,
             rival_plays: false,
+            units: false,
             named: Vec::new(),
             readings,
         })

@@ -39,11 +39,11 @@ final readonly class NativeEngineClient
      * `peakMemory` of the form 1.5, does not raise them (cyberpunk E17/2.7).
      */
     public const string CONTRACT = '1.4';
-    public const string CONTENT = '3.4';
+    public const string CONTENT = '3.5';
 
     public const string GAME = 'cyberpunk_tcg';
 
-    /** A line of progress, whole: `{"contract":"1.4","content":"3.4","progress":{"done":12,"total":104}}`. */
+    /** A line of progress, whole: `{"contract":"1.4","content":"3.5","progress":{"done":12,"total":104}}`. */
     private const string PROGRESS
         = '/^\{"contract":"[\d.]+","content":"[\d.]+","progress":\{"done":(\d+),"total":(\d+)\}\}$/';
 
@@ -55,7 +55,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.4","content":"3.4"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.4","content":"3.5"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);

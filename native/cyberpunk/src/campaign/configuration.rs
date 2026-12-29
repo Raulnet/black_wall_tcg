@@ -88,6 +88,9 @@ pub enum Part {
     /// Ce que l'adversaire a joué pendant chaque issue ; il lui faut [`Part::Starts`], dont ce sont les issues, et
     /// [`Part::Counters`], qui marque ses cartes.
     RivalPlays,
+    /// Le nombre d'Units et les vols possibles, à côté de la Power ; il lui faut des lignes où s'écrire, celles de [`Part::Values`] ou
+    /// de [`Part::Combos`].
+    Units,
 }
 
 impl Behaviours {
@@ -152,6 +155,13 @@ impl Configuration {
             return Err(
                 "« synthesis » demande « rival_plays » sans « starts », dont ce sont les issues, et « counters », \
                  qui en marque les cartes"
+                    .to_owned(),
+            );
+        }
+
+        if read.asks(Part::Units) && !(read.asks(Part::Values) || read.asks(Part::Combos)) {
+            return Err(
+                "« synthesis » demande « units » sans « values » ni « combos », dont il complète les lignes"
                     .to_owned(),
             );
         }

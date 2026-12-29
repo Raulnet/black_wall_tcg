@@ -168,6 +168,31 @@ impl Table {
     }
 }
 
+impl Table {
+    /// Au tour qui vient de finir, celui de `seat` : sa Power, ses Units qui ont pu attaquer, et les Gigs qu'elles peuvent voler. L'autre
+    /// siège n'en a aucune.
+    fn field(&self, seat: usize) -> [i64; 3] {
+        let last = |seat: usize, own: bool| {
+            let values = &self.values.seats[seat].values;
+            let turns = if own {
+                &values.own_turn_end
+            } else {
+                &values.rival_turn_end
+            };
+            let row = turns.last_key_value().expect("un tour fini").1;
+            let field = row.field.expect("toujours relevé");
+
+            [row.attack_power, field.attack_units, field.possible_steals].map(|one| {
+                assert_eq!(one.squares, one.sum * one.sum);
+                one.sum
+            })
+        };
+        assert_eq!(last(1 - seat, false), [0; 3], "on n'attaque que pendant son tour (9.2)");
+
+        last(seat, true)
+    }
+}
+
 /// Le rival a un Gig : il y a toujours quelque chose à attaquer (9.3.2.2).
 fn rival() -> Value {
     json!({"gig": [gig(1, "d6", 3)]})
@@ -191,6 +216,63 @@ fn une_unit_que_quelque_chose_empeche_d_attaquer_ne_compte_pas() {
         0,
         "« can't attack », et une Unit dépensée"
     );
+}
+
+/// L'exemple de Raulnet (fiche E17/2.10) : trois Units de Power 2 ont moins de Power qu'une de Power 9, et volent trois Gigs quand elle
+/// en vole un (9.20.1.2).
+#[test]
+fn plus_d_units_et_moins_de_power_volent_plus() {
+    let three = ["s0-a", "s0-b", "s0-c"].map(|id| card(id, "augmented-negotiators"));
+    let mut table = Table::new(json!({"field": three}), json!({"field": [card("s1-a", "minotaur")]}));
+
+    assert_eq!(table.play(&["pass_turn"]).field(0), [6, 3, 3]);
+    assert_eq!(table.play(&["pass_turn"]).field(1), [9, 1, 1]);
+}
+
+/// Power 0 : une Unit, aucun vol (9.20.1.1) ; Power 10 : deux vols (9.20.1.2). Sous Lag, ou sous « can't attack » : ni l'une ni l'autre,
+/// comme pour la Power.
+#[test]
+fn les_vols_possibles_suivent_la_power_de_chaque_unit_qui_peut_attaquer() {
+    let field = |units: Value| {
+        let mut table = Table::new(json!({"field": units}), rival());
+        table.play(&["pass_turn"]).field(0)
+    };
+    let lagging = |id: &str| with(card(id, "animals-wrecker"), "lag", json!(true));
+
+    assert_eq!(field(json!([card("s0-a", "secondhand-bombus")])), [0, 1, 0]);
+    assert_eq!(field(json!([card("s0-a", "minotaur")])), [9, 1, 1]);
+    assert_eq!(field(json!([card("s0-a", "animals-wrecker")])), [10, 1, 2]);
+    assert_eq!(
+        field(json!([lagging("s0-a"), card("s0-b", "emergency-atlus")])),
+        [4, 1, 1]
+    );
+    assert_eq!(field(json!([lagging("s0-a"), card("s0-b", "corpo-security")])), [0; 3]);
+}
+
+/// La dernière Power de l'Unit, bonus du tour compris, comme `attackPower` : 6 et 4 volent un Gig chacune, 14 et 4 en volent trois.
+/// Partie du field après son attaque, une Unit compte toujours.
+#[test]
+fn les_vols_possibles_se_lisent_sur_la_power_du_releve() {
+    let gears = |count: usize| -> Vec<Value> {
+        let mut field = vec![card("s0-a", "6th-street-recruits"), card("s0-b", "emergency-atlus")];
+        field.extend((0..count).map(|rank| {
+            with(
+                card(&format!("s0-g{rank}"), "satori-sword-of-saburo"),
+                "equippedTo",
+                json!("s0-a"),
+            )
+        }));
+        field
+    };
+    let field = |count| {
+        Table::new(json!({"field": gears(count)}), rival())
+            .play(&["pass_turn"])
+            .field(0)
+    };
+
+    assert_eq!(field(0), [10, 2, 2]);
+    assert_eq!(field(1), [12, 2, 2]);
+    assert_eq!(field(2), [14, 2, 3]);
 }
 
 /// Rien à attaquer (9.3.2) : l'offre ne porte aucune attaque, et la Power est la même (ADR 0910, point 15). Une carte

@@ -89,7 +89,7 @@
       }
     },
     "synthesis": {
-      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, et `counters`, ce que les cartes ont pris à l'adversaire, ne se demandent qu'avec `combos` ; `rival_plays`, ce que l'adversaire a joué pendant chaque issue, qu'avec les trois.",
+      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, et `counters`, ce que les cartes ont pris à l'adversaire, ne se demandent qu'avec `combos` ; `rival_plays`, ce que l'adversaire a joué pendant chaque issue, qu'avec les trois ; `units`, le nombre d'Units et les vols possibles à côté de la Power, qu'avec `values` ou `combos`.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -102,7 +102,8 @@
           "combos",
           "starts",
           "counters",
-          "rival_plays"
+          "rival_plays",
+          "units"
         ]
       }
     },

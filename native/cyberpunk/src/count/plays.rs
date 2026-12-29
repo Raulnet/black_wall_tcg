@@ -21,7 +21,7 @@ use serde::Serialize;
 use super::counters::{Act, Counters, SeatActs, Stance, Target};
 use super::links::{Form, Links, SeatLinks};
 use super::measured::Measured;
-use super::{ValueCount, ValueTurn, Values, Watch};
+use super::{Lost, ValueCount, ValueTurn, Values, Watch};
 use crate::cards::CardBook;
 use crate::effect::targets;
 use crate::fact::Fact;
@@ -80,6 +80,8 @@ pub(crate) struct Plays {
     counters: Option<Counters>,
     /// La Main Phase du tour en cours s'est ouverte ([pourquoi](self#un-tour)).
     pub(super) open: bool,
+    /// Le tour que la dernière entrée a fini ou coupé, pour [la trace](Watch::noted).
+    ended: Option<NotedTurn>,
 }
 
 struct Seat {
@@ -121,6 +123,7 @@ impl Plays {
             links: Links::new()?,
             counters: counters.then(Counters::new).transpose()?,
             open: false,
+            ended: None,
         })
     }
 
@@ -190,6 +193,19 @@ impl Plays {
         self.seats[1 - ended].measured.take();
         self.links.turn_ended(ended);
         self.open = false;
+        self.ended = Some(NotedTurn::of(ended, self.seats[ended].turns.len(), &reading));
+
+        Ok(())
+    }
+
+    /// La partie vient de finir pendant un tour ouvert : il ne laissera pas d'autre entrée.
+    fn cut(&mut self, state: &GameState) -> Result<(), Guard> {
+        self.ended = None;
+        if let (Some(_), Some(active), true) = (&state.result, state.active_seat, self.open) {
+            let seat = usize::from(active == 1);
+            let reading = self.values.cut(state, seat)?;
+            self.ended = Some(NotedTurn::of(seat, self.seats[seat].turns.len() + 1, &reading));
+        }
 
         Ok(())
     }
@@ -233,6 +249,9 @@ struct NotedAct {
     /// Le propre tour du siège où il se range, si ce tour a lieu.
     turn: u16,
     reduced: Vec<NotedAmount>,
+    /// Les Units retirées ou retenues, et ce qu'elles pouvaient voler ; ni l'un ni l'autre, la clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Lost::is_none")]
+    lost: Lost,
     /// Les cartes adverses qui viennent de quitter le jeu : si l'une casse une chaîne ne se sait qu'à la fin.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     removed: Vec<Named>,
@@ -244,10 +263,35 @@ struct NotedAct {
     late: bool,
 }
 
+/// Ce qu'un siège avait au field pour attaquer pendant son tour qui vient de finir, ou que la partie vient de couper.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NotedTurn {
+    seat: usize,
+    turn: usize,
+    attack_power: i64,
+    attack_units: i64,
+    possible_steals: i64,
+}
+
 #[derive(Serialize)]
 struct NotedAmount {
     target: Target,
     amount: u16,
+}
+
+impl NotedTurn {
+    fn of(seat: usize, turn: usize, reading: &ValueTurn) -> NotedTurn {
+        let field = reading.field.unwrap_or_default();
+
+        NotedTurn {
+            seat,
+            turn,
+            attack_power: reading.attack_power.sum,
+            attack_units: field.attack_units.sum,
+            possible_steals: field.possible_steals.sum,
+        }
+    }
 }
 
 impl Plays {
@@ -262,6 +306,7 @@ impl Plays {
             by: self.named(seat, act.play),
             turn: act.turn,
             reduced: amounts.map(|(target, amount)| NotedAmount { target, amount }).collect(),
+            lost: act.lost,
             removed: act.removed.iter().map(|&play| self.named(1 - seat, play)).collect(),
             ordinary: act.ordinary,
             rival: act.rival,
@@ -328,6 +373,7 @@ impl Watch for Plays {
             counters.stepped(&self.links, step)?;
         }
         self.links.stepped(step)?;
+        self.cut(&step.state)?;
         match step.step {
             ImposedStep::Turn(TurnStep::OpenMainPhase) => self.open = true,
             ImposedStep::Turn(TurnStep::BeginTurn) => self.turn_ended(&step.state)?,
@@ -351,6 +397,7 @@ impl Watch for Plays {
             counters.answered(&self.links, fact, after)?;
         }
         self.links.answered(fact, after)?;
+        self.cut(after)?;
         match fact.option() {
             PlayUnit | PlayGear | PlayProgram | PlayLegend | GoSolo | CallLegend | Activate | ReactCallLegend
             | ReactPlayProgram | ReactActivate => self.plays(after, fact.seat(), fact.designates().first()),
@@ -383,6 +430,9 @@ impl Watch for Plays {
             (!links.is_empty()).then(|| format!("\"links\":{}", to_php_json(&links))),
             (!brought.is_empty()).then(|| format!("\"brought\":{}", to_php_json(&brought))),
             (!counters.is_empty()).then(|| format!("\"counters\":{}", to_php_json(&counters))),
+            self.ended
+                .as_ref()
+                .map(|turn| format!("\"turnEnd\":{}", to_php_json(turn))),
         ];
 
         written

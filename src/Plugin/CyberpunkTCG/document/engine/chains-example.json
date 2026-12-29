@@ -3,11 +3,11 @@
     {"rank": 0, "counted": true, "winner": "deck",
       "deck": {
         "turns": [
-          {"lead": 0, "measures": {"powerPlayed": 0, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt"]},
-          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
-          {"lead": 5, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 0}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
-          {"lead": 25, "measures": {"powerPlayed": 7, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"]},
-          {"lead": 39, "measures": {"powerPlayed": 8, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "secondhand-bombus"]}
+          {"lead": 0, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 0, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt"]},
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
+          {"lead": 5, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 0}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
+          {"lead": 25, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 7, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"]},
+          {"lead": 39, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 8, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "secondhand-bombus"]}
         ],
         "links": [
           {"from": 6, "to": 0, "form": "equipped", "turn": 4, "step": 167}
@@ -18,11 +18,11 @@
       },
       "opponent": {
         "turns": [
-          {"lead": -5, "measures": {"powerPlayed": 2, "eddiesSpent": 3, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect"]},
-          {"lead": 2, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "chrome-reverie", "alt-cunningham-soulkiller-architect"]},
-          {"lead": 15, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "jacked-in-voodoo-boy", "peace-offering", "alt-cunningham-soulkiller-architect"]},
-          {"lead": 10, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect"]},
-          {"lead": 3, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
+          {"lead": -5, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 3, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 2, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "chrome-reverie", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 15, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "jacked-in-voodoo-boy", "peace-offering", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect"]},
+          {"lead": 3, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
         ],
         "links": [
           {"from": 7, "to": 6, "form": "triggered", "turn": 3, "step": 134},
@@ -39,12 +39,12 @@
     {"rank": 1, "counted": true, "winner": "opponent",
       "deck": {
         "turns": [
-          {"lead": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "mantis-blades"]},
-          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
-          {"lead": 21, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
-          {"lead": 40, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"]},
-          {"lead": 39, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 6, "gigsStolen": 0}, "plays": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath", "mantis-blades"]},
-          {"lead": 30, "measures": {"powerPlayed": 0, "eddiesSpent": 6, "rivalPowerDefeated": 9, "gigsStolen": 0}, "plays": ["live-with-the-aftermath", "live-with-the-aftermath", "river-ward-detective-on-the-hunt"]}
+          {"lead": 0, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "mantis-blades"]},
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "6th-street-recruits"]},
+          {"lead": 21, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "royce-don-t-call-me-simon"]},
+          {"lead": 40, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["sketchy-ripper", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"]},
+          {"lead": 39, "attackUnits": 2, "possibleSteals": 1, "measures": {"powerPlayed": 6, "eddiesSpent": 7, "rivalPowerDefeated": 6, "gigsStolen": 0}, "plays": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath", "mantis-blades"]},
+          {"lead": 30, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 0, "eddiesSpent": 6, "rivalPowerDefeated": 9, "gigsStolen": 0}, "plays": ["live-with-the-aftermath", "live-with-the-aftermath", "river-ward-detective-on-the-hunt"]}
         ],
         "links": [
           {"from": 1, "to": 0, "form": "equipped", "turn": 1, "step": 15},
@@ -68,11 +68,11 @@
       },
       "opponent": {
         "turns": [
-          {"lead": 10, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "three-mouths-one-desire", "trust-no-one"]},
-          {"lead": 10, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "pepe-najarro-working-doubles"]},
-          {"lead": 11, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["jackie-welles-pour-one-out-for-me", "pepe-najarro-working-doubles", "hanako-arasaka-daughter-of-the-emperor"]},
-          {"lead": 17, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
-          {"lead": 39, "measures": {"powerPlayed": 0, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["pyramid-song", "memory-relapse", "hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect"]}
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 0, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "three-mouths-one-desire", "trust-no-one"]},
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "pepe-najarro-working-doubles"]},
+          {"lead": 11, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 6, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["jackie-welles-pour-one-out-for-me", "pepe-najarro-working-doubles", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 17, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 39, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 0, "eddiesSpent": 7, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["pyramid-song", "memory-relapse", "hanako-arasaka-daughter-of-the-emperor", "alt-cunningham-soulkiller-architect"]}
         ],
         "links": [
           {"from": 8, "to": 5, "form": "triggered", "turn": 4, "step": 226},
@@ -87,12 +87,12 @@
     {"rank": 3, "counted": false, "winner": "deck",
       "deck": {
         "turns": [
-          {"lead": -5, "measures": {"powerPlayed": 2, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
-          {"lead": 10, "measures": {"powerPlayed": 5, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "meredith-stout-stone-cold-corpo"]},
-          {"lead": 12, "measures": {"powerPlayed": 8, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "6th-street-recruits", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
-          {"lead": 27, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 1}, "plays": ["royce-don-t-call-me-simon", "river-ward-detective-on-the-hunt", "mandibular-upgrade"]},
-          {"lead": 46, "measures": {"powerPlayed": 8, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "river-ward-detective-on-the-hunt"]},
-          {"lead": 77, "measures": {"powerPlayed": 4, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 4}, "plays": ["secondhand-bombus", "dexter-deshawn-one-last-chance", "river-ward-detective-on-the-hunt", "cyberpsychosis"]}
+          {"lead": -5, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 1, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
+          {"lead": 10, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 5, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["viktor-vektor-sit-down-and-relax", "meredith-stout-stone-cold-corpo"]},
+          {"lead": 12, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 8, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["adam-smasher-ender-of-legends", "6th-street-recruits", "river-ward-detective-on-the-hunt", "zetatech-faceplate"]},
+          {"lead": 27, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 4, "eddiesSpent": 6, "rivalPowerDefeated": 2, "gigsStolen": 1}, "plays": ["royce-don-t-call-me-simon", "river-ward-detective-on-the-hunt", "mandibular-upgrade"]},
+          {"lead": 46, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 8, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["johnny-silverhand-never-stop-fighting", "river-ward-detective-on-the-hunt"]},
+          {"lead": 77, "attackUnits": 3, "possibleSteals": 4, "measures": {"powerPlayed": 4, "eddiesSpent": 8, "rivalPowerDefeated": 0, "gigsStolen": 4}, "plays": ["secondhand-bombus", "dexter-deshawn-one-last-chance", "river-ward-detective-on-the-hunt", "cyberpsychosis"]}
         ],
         "links": [
           {"from": 1, "to": 2, "form": "played", "turn": 1, "step": 20},
@@ -116,12 +116,12 @@
       },
       "opponent": {
         "turns": [
-          {"lead": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "peace-offering"]},
-          {"lead": 17, "measures": {"powerPlayed": 0, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "three-mouths-one-desire", "three-mouths-one-desire"]},
-          {"lead": 15, "measures": {"powerPlayed": 3, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "maman-brigitte-spirit-of-death"]},
-          {"lead": 8, "measures": {"powerPlayed": 6, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["pepe-najarro-working-doubles", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
-          {"lead": 14, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
-          {"lead": -1, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
+          {"lead": 0, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 2, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["alt-cunningham-soulkiller-architect", "jacked-in-voodoo-boy", "peace-offering"]},
+          {"lead": 17, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 0, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["hanako-arasaka-daughter-of-the-emperor", "three-mouths-one-desire", "three-mouths-one-desire"]},
+          {"lead": 15, "attackUnits": 0, "possibleSteals": 0, "measures": {"powerPlayed": 3, "eddiesSpent": 6, "rivalPowerDefeated": 0, "gigsStolen": 0}, "plays": ["jackie-welles-pour-one-out-for-me", "maman-brigitte-spirit-of-death"]},
+          {"lead": 8, "attackUnits": 1, "possibleSteals": 1, "measures": {"powerPlayed": 6, "eddiesSpent": 4, "rivalPowerDefeated": 0, "gigsStolen": 1}, "plays": ["pepe-najarro-working-doubles", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": 14, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 2, "eddiesSpent": 2, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["jacked-in-voodoo-boy", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]},
+          {"lead": -1, "attackUnits": 2, "possibleSteals": 2, "measures": {"powerPlayed": 3, "eddiesSpent": 5, "rivalPowerDefeated": 0, "gigsStolen": 2}, "plays": ["maman-brigitte-spirit-of-death", "alt-cunningham-soulkiller-architect", "hanako-arasaka-daughter-of-the-emperor"]}
         ],
         "links": [
           {"from": 7, "to": 6, "form": "triggered", "turn": 3, "step": 201},
@@ -166,5 +166,21 @@
         ]
       }
     }
+  },
+  "units": {
+    "deck": {
+      "suites": [
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 4, "inWins": 2}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 4, "inWins": 2}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}},
+        {"unitsGained": {"total": 2, "inWins": 0}, "rivalUnitsGained": {"total": 2, "inWins": 0}, "stealsGained": {"total": 2, "inWins": 0}, "rivalStealsGained": {"total": 2, "inWins": 0}}
+      ]
+    },
+    "opponent": {"suites": []}
   }
 }

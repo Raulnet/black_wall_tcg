@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
+use super::Lost;
 use super::links::{Entry, Links, Reply, Told, WIDEST, bound};
 use super::located;
 use super::measured::{power_left, printed};
@@ -95,6 +96,7 @@ pub(crate) struct Acted {
     pub(crate) turn: u16,
     pub(crate) stance: Stance,
     pub(crate) reduced: Amounts,
+    pub(crate) lost: Lost,
     /// Où en était l'adversaire.
     pub(crate) told: Told,
 }
@@ -119,6 +121,8 @@ pub(super) struct Act {
     pub(super) turn: u16,
     pub(super) stance: Stance,
     pub(super) reduced: Amounts,
+    /// Les Units adverses qu'il a retirées ou retenues, et ce qu'elles pouvaient voler. **Il n'en fait jamais un counter.**
+    pub(super) lost: Lost,
     /// Les plays adverses dont la carte vient de quitter le jeu.
     pub(super) removed: Vec<u16>,
     /// Un combat qu'aucun blocage n'a ouvert : il ne compte que s'il casse une chaîne.
@@ -160,6 +164,7 @@ struct Attacked {
 #[derive(Default)]
 struct Taken {
     reduced: [i64; 6],
+    lost: Lost,
     removed: Vec<u16>,
     ordinary: bool,
 }
@@ -174,6 +179,12 @@ impl Taken {
 
     fn add(&mut self, target: Target, amount: i64) {
         self.reduced[target as usize] += amount;
+    }
+
+    /// La Power d'Units entières, chacune la sienne, et avec elle [les deux nombres du field](Lost).
+    fn units(&mut self, target: Target, powers: &[i64]) {
+        self.add(target, powers.iter().sum());
+        self.lost.add(Lost::of(powers.iter().copied()));
     }
 }
 
@@ -214,6 +225,7 @@ impl Counters {
         let Some(Entry { seat, play }) = by else { return };
         let Taken {
             reduced,
+            lost,
             removed,
             ordinary,
         } = taken;
@@ -227,6 +239,7 @@ impl Counters {
             turn: links.turn(seat),
             stance,
             reduced: reduced.map(|amount| u16::try_from(amount.max(0)).unwrap_or(u16::MAX)),
+            lost,
             removed,
             ordinary,
             rival: state.active_seat != Some(seat),
@@ -354,7 +367,10 @@ impl Counters {
             ordinary,
             ..Taken::default()
         };
-        taken.add(Target::Power, power_left(self.book, state, &piece.card, &piece.gears)?);
+        taken.units(
+            Target::Power,
+            power_left(self.book, state, &piece.card, &piece.gears)?.as_slice(),
+        );
         taken.removed = links.plays_of(owner, std::iter::once(&piece.card).chain(&piece.gears));
         let stance = if attacked { Stance::Defend } else { Stance::Attack };
         if !(ordinary && taken.removed.is_empty()) {
@@ -398,7 +414,8 @@ impl Counters {
     fn holds(&mut self, links: &Links, question: &Question, by: Option<Entry>, unit: &str) -> Result<(), Guard> {
         let state = question.state();
         if by.is_some() && self.held.insert((state.turn, unit.to_owned())) {
-            let taken = Taken::of(Target::Tempo, power::summed(question, unit)?);
+            let mut taken = Taken::default();
+            taken.units(Target::Tempo, &[power::summed(question, unit)?]);
             self.act(links, state, by, Stance::Control, taken);
         }
 
@@ -459,7 +476,8 @@ impl Counters {
             InstructionBody::Defeated { defeated, .. } => {
                 for piece in defeated.iter().filter(|piece| piece.seat == rival) {
                     if piece.from == ZoneKind::Field {
-                        taken.add(Target::Power, power_left(self.book, state, &piece.card, &piece.gears)?);
+                        let left = power_left(self.book, state, &piece.card, &piece.gears)?;
+                        taken.units(Target::Power, left.as_slice());
                     }
                     let left = std::iter::once(&piece.card).chain(&piece.gears);
                     taken.removed.extend(links.plays_of(rival, left));
@@ -467,9 +485,11 @@ impl Counters {
                 }
             }
             InstructionBody::Moved { moved } | InstructionBody::MovedAfterPlayed { moved, .. } => {
+                let mut powers = Vec::new();
                 for one in moved.iter().filter(|one| one.seat == rival) {
-                    self.moved(links, state, at, one, &mut taken)?;
+                    self.moved(links, state, at, one, &mut taken, &mut powers)?;
                 }
+                taken.units(Target::Power, &powers);
             }
             InstructionBody::Given {
                 cards,
@@ -478,12 +498,12 @@ impl Counters {
             } => {
                 self.lasts(state, by);
                 if *amount < 0 && state.active_seat == Some(rival) {
-                    taken.add(Target::Power, weakened(state, rival, cards, *amount)?);
+                    weakened(state, rival, cards, *amount, &mut taken)?;
                 }
             }
             InstructionBody::Given { .. } | InstructionBody::Restricted { .. } => self.lasts(state, by),
             InstructionBody::Turned { turned, .. } if verb == "spend" && state.active_seat == Some(rival) => {
-                taken.add(Target::Tempo, self.spent(state, rival, turned)?);
+                taken.units(Target::Tempo, &self.spent(state, rival, turned)?);
             }
             InstructionBody::Gigs { gigs: Some(gigs), .. } if verb == "steal" && step.seat == Some(by.seat) => {
                 taken.add(Target::Gigs, gigs.len() as i64);
@@ -509,7 +529,8 @@ impl Counters {
         }
     }
 
-    /// Une carte adverse déplacée : défaussée de sa main, ou partie du field ou du Legends area.
+    /// Une carte adverse déplacée : défaussée de sa main, ou partie du field ou du Legends area. `powers` : celle de chaque Unit partie du
+    /// field, ses Gears compris.
     fn moved(
         &mut self,
         links: &Links,
@@ -517,6 +538,7 @@ impl Counters {
         at: &str,
         one: &InstructionMoved,
         taken: &mut Taken,
+        powers: &mut Vec<i64>,
     ) -> Result<(), Guard> {
         match one.from.as_str() {
             "hand" if one.to == "trash" => taken.add(Target::Cards, 1),
@@ -527,7 +549,12 @@ impl Counters {
                 let piece = located(state, &one.card)?;
                 let gear = play_rules::characteristics(&piece.card)?.card_type == CardType::Gear;
                 if one.from == "field" && !(gear && bound(state, at).any(|card| *card == one.card)) {
-                    taken.add(Target::Power, printed(self.book, piece)?);
+                    let power = printed(self.book, piece)?;
+                    match powers.last_mut() {
+                        // Un porteur est montré avant les Gears partis avec lui.
+                        Some(unit) if gear => *unit += power,
+                        _ => powers.push(power),
+                    }
                 }
             }
             _ => {}
@@ -537,15 +564,15 @@ impl Counters {
     }
 
     /// La Power des Units que rien n'empêchait d'attaquer, et qui viennent d'être inclinées à leur propre tour.
-    fn spent(&self, state: &GameState, seat: i64, turned: &[String]) -> Result<i64, Guard> {
+    fn spent(&self, state: &GameState, seat: i64, turned: &[String]) -> Result<Vec<i64>, Guard> {
         let question = Question::of(state, self.book);
-        let mut lost = 0;
+        let mut lost = Vec::new();
         for unit in &state.seats[usize::from(seat == 1)].zones.field {
             if turned.contains(&unit.id)
                 && attack_rules::unhindered(&question, seat, unit)?
                 && attack_rules::forbidding(&question, seat, unit)?.is_none()
             {
-                lost += power::summed(&question, &unit.id)?;
+                lost.push(power::summed(&question, &unit.id)?);
             }
         }
 
@@ -577,6 +604,7 @@ impl Counters {
                     turn: last(act.turn),
                     stance: act.stance,
                     reduced,
+                    lost: act.lost,
                     told: act.told,
                 });
             }
@@ -599,21 +627,22 @@ impl Counters {
 }
 
 /// La Power que ce `amount` négatif, qui vient d'être donné, retire vraiment à ces cartes de `seat` : une Power ne descend pas sous
-/// zéro (3.17.2).
-fn weakened(state: &GameState, seat: i64, cards: &[String], amount: i64) -> Result<i64, Guard> {
+/// zéro (3.17.2). L'Unit reste : elle ne perd que les vols de cette Power.
+fn weakened(state: &GameState, seat: i64, cards: &[String], amount: i64, taken: &mut Taken) -> Result<(), Guard> {
     let mut before = state.clone();
     let given = before
         .effects
         .lasting
         .iter()
         .rposition(|one| one.amount == Some(amount));
-    let Some(given) = given else { return Ok(0) };
+    let Some(given) = given else { return Ok(()) };
     before.effects.lasting.remove(given);
     let field = &state.seats[usize::from(seat == 1)].zones.field;
-    let mut lost = 0;
     for unit in field.iter().filter(|unit| cards.contains(&unit.id)) {
-        lost += power::of(&before, &unit.id)? - power::of(state, &unit.id)?;
+        let (before, after) = (power::of(&before, &unit.id)?, power::of(state, &unit.id)?);
+        taken.add(Target::Power, before - after);
+        taken.lost.add(Lost::weakened(before, after));
     }
 
-    Ok(lost)
+    Ok(())
 }

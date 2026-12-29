@@ -19,6 +19,8 @@ struct Table {
     referee: Referee,
     state: GameState,
     plays: Plays,
+    /// Ce que la trace dit de chaque pas et de chaque réponse.
+    noted: Vec<Value>,
 }
 
 /// Un acte, dit comme on l'attend : la carte, sa forme, le propre tour où elle est jouée, celui où il se range, ce qu'il réduit.
@@ -39,6 +41,7 @@ impl Table {
             referee: Referee::new(Chance::for_game(state.seed, None).unwrap()),
             plays,
             state,
+            noted: Vec::new(),
         }
     }
 
@@ -56,11 +59,13 @@ impl Table {
                 .answered(&given.fact.unwrap(), &given.paid, &given.state)
                 .unwrap();
             self.state = given.state;
+            self.note();
             loop {
                 match self.referee.advance_owned(self.state).unwrap() {
                     Advanced::Taken(step) => {
                         self.plays.stepped(&step).unwrap();
                         self.state = step.state;
+                        self.note();
                     }
                     Advanced::Rest(rest) => {
                         self.state = rest;
@@ -71,6 +76,25 @@ impl Table {
         }
 
         self
+    }
+
+    fn note(&mut self) {
+        let noted = self.plays.noted();
+        self.noted
+            .extend(noted.map(|noted| serde_json::from_str::<Value>(&format!("{{{noted}}}")).unwrap()));
+    }
+
+    /// Les Units et les vols que chaque acte compté d'un siège a retirés ou retenus, la partie s'arrêtant là.
+    fn lost(mut self, seat: usize) -> Vec<(&'static str, u16, u16)> {
+        self.state.result = Some(GameResult {
+            winner: Some(0),
+            cause: GameEnd::Overtime,
+        });
+        let (seats, _) = self.plays.settled(&self.state, 0).unwrap();
+        let acts = seats[seat].acts.acts.iter();
+
+        acts.map(|act| (catalogue()[usize::from(act.card)], act.lost.units, act.lost.steals))
+            .collect()
     }
 
     fn passes(self, turns: usize) -> Table {
@@ -514,5 +538,114 @@ fn une_attaque_ordinaire_ne_compte_que_si_elle_casse_une_chaine() {
     assert_eq!(
         fought(&["play_unit:s1-u", "play_gear:s1-h,s1-u"]),
         [("6th-street-recruits", Attack, 1, 3, vec![("chain", 1), ("power", 2)])]
+    );
+}
+
+/// Une Unit vaincue part avec ses Gears : une Unit, et ce que leur Power à tous volait. Un Gear seul n'est pas une Unit.
+#[test]
+fn une_unit_vaincue_retire_ses_vols() {
+    let table = linked()
+        .play(&["pass_turn"])
+        .play(&CHAIN)
+        .play(&["pass_turn"])
+        .play(&KILL);
+    assert_eq!(table.passes(8).lost(0), [("bonnie-and-clyde", 1, 1)]);
+
+    let table = linked().play(&["pass_turn"]).play(&CHAIN);
+    let table = table.play(&["pass_turn", "play_program:s0-d", "choose_targets:s1-g"]);
+    assert_eq!(table.passes(8).lost(0), [("detonate", 0, 0)]);
+}
+
+/// *Placide* met une Unit de 6 sous le deck, et ses deux Gears de 2 partent avec elle : une seule Unit de 10, qui en volait deux.
+#[test]
+fn une_unit_deplacee_retire_les_vols_de_sa_power_avec_ses_gears() {
+    let mut one = rival(&[RECRUITS]);
+    for id in ["s1-g", "s1-h"] {
+        let mut gear = card(id, "sandevistan");
+        gear["equippedTo"] = json!(RECRUITS.0);
+        one["field"].as_array_mut().unwrap().push(gear);
+    }
+    let zero = own(&[("s0-v", "placide-voodoo-sentinel"), ("s0-p", "floor-it")]);
+    let table = || {
+        let table = Table::new(zero.clone(), one.clone()).play(&["play_unit:s0-v"]);
+        table.play(&["apply_effect", "choose_targets:s0-p", "choose_targets:s1-r"])
+    };
+
+    assert_eq!(
+        table().passes(2).acts(0),
+        [("placide-voodoo-sentinel", Attack, 1, 1, vec![("power", 10)])]
+    );
+    assert_eq!(table().passes(2).lost(0), [("placide-voodoo-sentinel", 1, 2)]);
+}
+
+/// Un acte sans Power prise ne retire ni Unit ni vol : les Gigs qu'un blocage garde sont déjà dans `reduced`.
+#[test]
+fn un_blocage_ne_retire_aucune_unit() {
+    let table = Table::new(own(&[("s0-b", "secondhand-bombus")]), rival(&[ATLUS]));
+    let table = table.play(&["play_unit:s0-b", "pass_turn", RAID, "block:s0-b", "end_react_step"]);
+
+    assert_eq!(table.passes(2).lost(0), [("secondhand-bombus", 0, 0)]);
+}
+
+/// Retenue ou inclinée à son propre tour : l'Unit et ses vols manquent à ce tour-là.
+#[test]
+fn une_unit_retenue_ou_inclinee_retire_ses_vols() {
+    let mut one = rival(&[ATLUS]);
+    one["hand"] = json!(hand(&[("s1-n", "riding-nomad")]));
+    let table = Table::new(own(&[("s0-m", "maxtac-suppression-team")]), one);
+    let table = table.play(&["play_unit:s0-m", "pass_turn", "play_unit:s1-n"]);
+    assert_eq!(table.passes(2).lost(0), [("maxtac-suppression-team", 1, 1)]);
+
+    let spent = |unit: &'static str| {
+        let mut zero = own(&[]);
+        zero["legends"] = json!([face_down(card("s0-l", "padre-man-of-the-cross"))]);
+        let table = Table::new(zero, rival(&[ATLUS, ("s1-r", unit)]));
+        let table = table.play(&["pass_turn", RAID, "react_call_legend:s0-l", "choose_option:o0"]);
+
+        table
+            .play(&["choose_targets:s1-r", "end_react_step", "steal_gig:s0-d4"])
+            .passes(2)
+            .lost(0)
+    };
+    assert_eq!(spent("6th-street-recruits"), [("padre-man-of-the-cross", 1, 1)]);
+    assert_eq!(spent("animals-wrecker"), [("padre-man-of-the-cross", 1, 2)]);
+    // Power 0 : rien n'est pris, il n'y a pas d'acte à compléter (`counters.md#units`).
+    assert_eq!(spent("secondhand-bombus"), []);
+}
+
+/// −1 Power sur une Unit qui reste : aucune Unit retirée, et un vol de moins seulement si elle passe sous dix (9.20.1.2).
+#[test]
+fn une_power_affaiblie_ne_retire_que_les_vols_qu_elle_perd() {
+    let weakened = |unit: &'static str| {
+        let table = Table::new(own(&[("s0-q", "floor-it")]), rival(&[("s1-a", unit)]));
+        let table = table.play(&["pass_turn", RAID, "react_play_program:s0-q", "choose_targets:s1-a"]);
+        let table = table.play(&["end_react_step", "steal_gig:s0-d4"]);
+
+        table.passes(2).lost(0)
+    };
+
+    assert_eq!(weakened("emergency-atlus"), [("floor-it", 0, 0)]);
+    assert_eq!(weakened("animals-wrecker"), [("floor-it", 0, 1)]);
+}
+
+/// La trace dit les deux nombres à côté de la Power : sur l'acte, et à la fin de chaque tour.
+#[test]
+fn la_trace_dit_les_units_et_les_vols_a_cote_de_la_power() {
+    let table = linked()
+        .play(&["pass_turn"])
+        .play(&CHAIN)
+        .play(&["pass_turn"])
+        .play(&KILL)
+        .play(&["pass_turn"]);
+    let acts: Vec<&Value> = table.noted.iter().filter_map(|noted| noted.get("counters")).collect();
+    let turns: Vec<&Value> = table.noted.iter().filter_map(|noted| noted.get("turnEnd")).collect();
+
+    assert_eq!(acts.len(), 1);
+    assert_eq!(acts[0][0]["reduced"], json!([{"target": "power", "amount": 4}]));
+    assert_eq!(acts[0][0]["lost"], json!({"units": 1, "steals": 1}));
+    assert_eq!(turns.len(), 3);
+    assert_eq!(
+        turns[0],
+        &json!({"seat": 0, "turn": 1, "attackPower": 0, "attackUnits": 0, "possibleSteals": 0})
     );
 }

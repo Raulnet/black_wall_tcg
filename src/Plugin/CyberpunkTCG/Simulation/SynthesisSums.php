@@ -38,6 +38,7 @@ final class SynthesisSums
                 yield from SynthesisValues::violations($opponent, $path.'.values');
             }
         }
+        yield from SynthesisUnits::violations($synthesis);
         if ($games !== $synthesis['games']) {
             yield '$.games' => \sprintf('%d, mais ses positions en comptent %d', $synthesis['games'], $games);
         }
