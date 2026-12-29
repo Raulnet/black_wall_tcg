@@ -92,7 +92,7 @@ final readonly class CyberpunkCampaignLists
             return null;
         }
 
-        return 0 === $lists ? null : $configuration['seeds'] * $lists * \count($configuration['variants']);
+        return 0 === $lists ? null : (int) $configuration['seeds'] * $lists * \count($configuration['variants']);
     }
 
     /**

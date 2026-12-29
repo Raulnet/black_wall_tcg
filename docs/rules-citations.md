@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 331 |
+| Candidats que la grammaire ne classe pas | 22 332 |
 
 ## Par racine
 
@@ -34,7 +34,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 47 929 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 47 930 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 408 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 15 089 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 444 | un nombre hors de toute plage du règlement, sans preuve |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 526 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 528 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 528 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 535 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 535 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 535 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 537 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 529 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 531 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 531 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 538 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 538 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 538 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 540 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
