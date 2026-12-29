@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**866 ADR.**
+**867 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -872,3 +872,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0940](0940-le-siege-choisit-entre-un-play-fort-mais-sensible-au-contre-et-un-play-moins-fort-qui-garde-plusieurs-drift.md) | 2026-12-29 | acceptée ; consigne pour le cadrage d'E18 et d'E19 | Le siège choisit entre un play fort mais sensible au contre et un play moins fort qui garde plusieurs DRIFT |
 | [0941](0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md) | 2026-12-29 | acceptée ; consigne pour le contrat d'un play (fiche 1.2), le relevé du contre (fiche 2.2) et le cadrage d'E18 et d'E19 | Un counter est une catégorie de play ; un play en porte une ou deux |
 | [0942](0942-le-siege-lit-le-contexte-et-tient-un-livre-de-croyance-sur-son-adversaire.md) | 2026-12-29 | acceptée ; consigne pour le cadrage d'E18 et d'E19 | Le siège lit le contexte et tient un livre de croyance sur son adversaire |
+| [0943](0943-les-dix-neuf-lectures-du-releve-des-liens-reels-sont-validees.md) | 2026-12-29 | acceptée ; précise l'[ADR 0936](0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md), après les [ADR 0939](0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md) et [0941](0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md) | Les dix-neuf lectures du relevé des liens réels sont validées |
