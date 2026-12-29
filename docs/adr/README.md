@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**863 ADR.**
+**865 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -869,3 +869,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0937](0937-les-quatre-lectures-de-la-memoire-d-une-campagne-affichee-sont-validees.md) | 2026-12-28 | acceptée ; précise l'[ADR 0934](0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md) (« rien au Core ») | Les quatre lectures de la mémoire d'une campagne affichée sont validées |
 | [0938](0938-les-quinze-lectures-du-contrat-d-une-chaine-sont-validees.md) | 2026-12-29 | acceptée ; précise l'[ADR 0936](0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md) | Les quinze lectures du contrat d'une chaîne sont validées |
 | [0940](0940-le-siege-choisit-entre-un-play-fort-mais-sensible-au-contre-et-un-play-moins-fort-qui-garde-plusieurs-drift.md) | 2026-12-29 | acceptée ; consigne pour le cadrage d'E18 et d'E19 | Le siège choisit entre un play fort mais sensible au contre et un play moins fort qui garde plusieurs DRIFT |
+| [0941](0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md) | 2026-12-29 | acceptée ; consigne pour le contrat d'un play (fiche 1.2), le relevé du contre (fiche 2.2) et le cadrage d'E18 et d'E19 | Un counter est une catégorie de play ; un play en porte une ou deux |
+| [0942](0942-le-siege-lit-le-contexte-et-tient-un-livre-de-croyance-sur-son-adversaire.md) | 2026-12-29 | acceptée ; consigne pour le cadrage d'E18 et d'E19 | Le siège lit le contexte et tient un livre de croyance sur son adversaire |
