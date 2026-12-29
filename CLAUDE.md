@@ -251,7 +251,7 @@ make cyberpunk-campaign-start ID=3 PARAMS="-vvv -t 360"           # launches one
 make engine-restart                                               # stops the campaign the engine is playing (Ctrl-C only cuts the command) and rereads native_config.json
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
 # from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)
-make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace
+make cyberpunk-campaign-game REQUEST=campaign.json RANK=12         # TRACE=1: its whole trace, and the links between its cards
 # The first study, of the nine lists there were before `bbg_meta_2026` (E14/5.2, src/Plugin/CyberpunkTCG/document/study/README.md): its 41 campaigns, short passes with a
 # minute of rest between two, 47 minutes, resumed where they stopped; then one replayed per list; then its tables rewritten
 make cyberpunk-study-play ARGS="--seed=11"                        # nine campaigns only, 11 minutes; without ARGS, all; cyberpunk-study-replay, cyberpunk-study-tables (ARGS=--check)

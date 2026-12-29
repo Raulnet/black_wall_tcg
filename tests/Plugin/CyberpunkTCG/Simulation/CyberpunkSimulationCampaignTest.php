@@ -81,7 +81,7 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
             '$.variants[0].first',
         ];
         yield 'an unknown count' => [['synthesis' => ['plans']], '$.synthesis[0]'];
-        yield 'the suites outside the graph without the combos' => [['synthesis' => ['outside']], '$.synthesis'];
+        yield 'the suites outside the graph, which no longer exist' => [['synthesis' => ['combos', 'outside']], '$.synthesis[1]'];
         yield 'no thread' => [['threads' => 0], '$.threads'];
         yield 'the seed of the campaign, which stands beside it' => [['seed' => 7], '$.seed'];
         yield 'another format' => [['format' => '2.0'], '$.format'];

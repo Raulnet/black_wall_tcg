@@ -69,7 +69,9 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28
 
 **Décidé par Raulnet le 2026-12-28** ([ADR 0936](../../../adr/0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md)) : une chaîne est une suite où chaque carte a réellement agi sur une carte d'avant ou grâce à elle, le lien sur le papier ne suffisant plus ; sa première carte est la racine d'un arbre, dont elle suit une branche et peut dériver sur une autre.
 
-**Restent ouvertes** : les [lectures du contrat d'une chaîne](1.4-le-contrat-d-une-chaine.md#lectures), à valider avant la 2.8 ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
+**Décidé par Raulnet le 2026-12-29** ([ADR 0939](../../../adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)) : une carte jouée pendant le tour adverse est un play et peut commencer une chaîne ; ce tour est un nœud de DRIFT.
+
+**Restent ouvertes** : les [lectures du relevé des liens](2.8-le-releve-des-liens-reels.md#lectures), à valider avant la 2.1 ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
 
 ## Hors périmètre
 

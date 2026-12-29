@@ -16,7 +16,7 @@ Les mêmes parties sous trois scénarios, qui ne diffèrent que par qui joue ([A
 | Où | Ce qu'on y trouve |
 |---|---|
 | **[`tables.md`](tables.md)** | par liste, adversaire et position, les trois taux de victoire côte à côte, chacun avec ses parties ; l'empreinte de chaque campagne |
-| une page par liste, `bbg_meta_2026.md` à `yyr_river.md` | ce que la recherche choisit à côté de ce que `baseline` choisit, ses effets optionnels, ses combos |
+| une page par liste, `bbg_meta_2026.md` à `yyr_river.md` | ce que la recherche choisit à côté de ce que `baseline` choisit, ses effets optionnels, ses chaînes |
 | ce fichier | ce que l'étude joue, comment la jouer, comment la lire |
 
 Les tables sont générées. **Ce fichier n'en recopie aucun chiffre.**
@@ -73,11 +73,11 @@ make cyberpunk-search-study-replay                 # rejoue une campagne et la c
 <a id="taille"></a>
 ### La mémoire et la taille
 
-Chaque campagne demande tout ce qu'une synthèse sait compter, [`combos`](../../engine/combos.md) compris, sauf [les suites hors du graphe](../../engine/combos.md#hors-graphe), que ses tables ne lisent pas : compter les combos ne coûte presque rien à côté de la recherche, les redemander coûterait une nuit.
+Chaque campagne demande tout ce qu'une synthèse sait compter, [`combos`](../../engine/combos.md) compris : compter les chaînes ne coûte presque rien à côté de la recherche, les redemander coûterait une nuit.
 
 - **Dans le moteur, rien** : 3 Ko par partie, donc moins de 1 Mo pour 320. C'est le total d'une campagne qui compte, pas celui de l'étude.
-- **La synthèse** : la limite des combos la borne par signature et par position. Mesuré avant que [la coupe](../../engine/combos.md#limite) soit resserrée, 10,7 Mo pour 288 parties `baseline` contre neuf listes, soit au plus
-  450 Mo en base pour les 30 *(calculé)* ; il en faudra environ trois fois moins, les combos d'une campagne pesant 0,3 Mo par position et non plus 1.
+- **La synthèse** : la limite des chaînes la borne par signature et par position. Mesuré avant que [la coupe](../../engine/combos.md#limite) soit resserrée, 10,7 Mo pour 288 parties `baseline` contre neuf listes, soit au plus
+  450 Mo en base pour les 30 *(calculé)* ; il en faudra environ trois fois moins, les combos d'une campagne pesant 0,3 Mo par position et non plus 1, et les chaînes, moins nombreuses, au plus autant.
 - **Dans PHP** : 313 Mo au plus haut pour cette synthèse de 10,7 Mo, et pas davantage après quatre campagnes, chacune étant oubliée avant la suivante. Les trois cibles en donnent 1 Go, plus qu'il n'en faut.
 
 **Une campagne par liste étudiée reste la bonne unité**, comme dans [les](../README.md#campagnes) [deux autres études](../values/README.md#rejouer). Une par paire se reprendrait plus finement, mais ferait 300 lignes en base, pas moins de
@@ -105,16 +105,17 @@ mégaoctets, et des scénarios où aucune campagne ne porte un deck contre tous.
 - **Seul le deck étudié est montré.** Ce que cherche son adversaire est dans la synthèse, et dans la page de sa propre liste.
 
 <a id="combos"></a>
-### Les combos
+### Les chaînes
 
-Pour chaque adversaire et chaque position, les trois [combos](../../engine/combos.md) de plus grande value totale de chaque scénario où la liste cherche, avec ce que les deux autres en ont fait : « parties où elle est jouée / parties
+Pour chaque adversaire et chaque position, les trois [chaînes](../../engine/combos.md) de plus grande value totale de chaque scénario où la liste cherche, avec ce que les deux autres en ont fait : « parties où elle est jouée / parties
 · value moyenne en points ». Ce n'est pas un classement de decks, et **rien ne s'additionne d'une ligne à l'autre**.
 
 | Case | Ce qu'elle dit |
 |---|---|
 | `—` | aucune partie à cette position |
 | `0 / 16` | jouée zéro fois |
-| `non écrite` | jouée ou non : des combos de cette longueur ont été jouées et ne sont pas écrites, au-delà de [la limite](../../engine/combos.md#limite) ou sans value |
+| `non écrite` | jouée ou non : des chaînes de cette longueur ont été jouées et ne sont pas écrites, au-delà de [la limite](../../engine/combos.md#limite) ou sans value |
+| `non comptée` | cette campagne, jouée avant les chaînes, a compté [des combos](../../engine/combos.md#graphe), qui ne s'y comparent pas : la supprimer et relancer l'étude la rejoue |
 
 <a id="ne-dit-pas"></a>
 ## Ce que l'étude ne dira pas

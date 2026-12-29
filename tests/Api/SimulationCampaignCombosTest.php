@@ -33,6 +33,13 @@ final class SimulationCampaignCombosTest extends WebTestCase
 
     public function test_one_position_is_served_as_it_is_stored_and_the_campaign_without_its_rows(): void
     {
+        // A synthesis stored in a former format is served as it is too.
+        $former = self::vector('campaign-format-2-0.json');
+        self::assertSame(
+            $former['synthesis']['opponents'][0]['first']['combos'],
+            $this->call(200, 'GET', self::PATH . "/{$this->store($former)}/combos?opponent=bbg&position=first")['combos'],
+        );
+
         $vector = self::vector();
         $id = $this->store($vector);
         foreach (['first', 'second'] as $position) {
@@ -94,7 +101,13 @@ final class SimulationCampaignCombosTest extends WebTestCase
             $points['synthesis']['opponents'][0][$position]['combos']['points']['power'] = 2;
         }
         $one = $this->store(self::vector());
-        foreach ([[self::vector(), []], [self::without(), ['combos']], [$points, ['combos']]] as [$other, $expected]) {
+        $cases = [
+            [self::vector(), []],
+            [self::without(), ['combos']],
+            [$points, ['combos']],
+            [self::vector('campaign-format-2-0.json'), ['combos']],
+        ];
+        foreach ($cases as [$other, $expected]) {
             $query = \sprintf('/comparison?one=%d&other=%d', $one, $this->store($other));
             $comparison = $this->call(200, 'GET', self::CAMPAIGNS . $query)['comparison'];
             self::assertSame($expected, $comparison['notCompared']);
@@ -133,9 +146,9 @@ final class SimulationCampaignCombosTest extends WebTestCase
     }
 
     /** @return array{configuration: array<string, mixed>, synthesis: array<string, mixed>} */
-    private static function vector(): array
+    private static function vector(string $name = 'campaign-combos-vector.json'): array
     {
-        $file = __DIR__ . '/../../native/cyberpunk/tests/campaign-combos-vector.json';
+        $file = __DIR__ . '/../../native/cyberpunk/tests/' . $name;
 
         /** @var array{configuration: array<string, mixed>, synthesis: array<string, mixed>} $vector */
         $vector = json_decode((string) file_get_contents($file), true, 512, \JSON_THROW_ON_ERROR);

@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933) 2.1 (E17/1.1, ADR 0927 à 0929) et 3.0 (E17/1.4, ADR 0936), que le moteur n'écrit pas encore ni l'une ni l'autre. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, et 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `2.1` quand la configuration demande les issues des débuts (`starts`), sinon `2.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. `1.0` se relit encore, et `1.3`, où `limit` comptait les suites de chaque longueur et où `outside` était toujours écrite. `3.0`, que rien n'écrit encore, est celle des chaînes : sous `combos`, chaque siège porte `chains`, des suites liées par des faits de la partie, à la place de `graph` et d'`outside`.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.0` quand la configuration demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début.",
       "enum": [
         "1.0",
         "1.1",
@@ -1190,7 +1190,7 @@
           "$ref": "#/$defs/Balance"
         },
         "startTurn": {
-          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
+          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; celui qui suit, si elle commence pendant le tour adverse ; `total` divisé par `games` est le tour moyen de départ.",
           "$ref": "#/$defs/Measure"
         },
         "gap": {

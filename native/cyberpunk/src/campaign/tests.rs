@@ -9,7 +9,7 @@ use engine_core::config::Config;
 use serde_json::{Map, Value, json};
 
 use super::*;
-use crate::count::ValueCount;
+use crate::count::{SeatPlays, ValueCount, catalogue};
 use crate::routes::campaign::read;
 
 /// Posée à la main pour réécrire les synthèses suivies au lieu de les tenir.
@@ -327,7 +327,7 @@ fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
         (
             "/configuration/synthesis",
             json!(["outside"]),
-            "demande « outside » sans « combos »",
+            "unknown variant `outside`",
         ),
         ("/configuration/synthesis", json!(["plans"]), "plans"),
         ("/configuration/behaviours/deck", json!("mcts"), "mcts"),
@@ -549,8 +549,8 @@ fn la_part_de_la_recherche_suit_les_sieges_qui_cherchent() {
     assert!(!synthesis.contains("search"));
 }
 
-/// La campagne de l'exemple de `combos.md`, telle que PHP la demande : ses liens et l'échelle sont ceux de l'index et de
-/// `values.json`, qu'un test du plugin recalcule (`CombosExampleTest`).
+/// La campagne de l'exemple de `combos.md`, telle que PHP la demande : son échelle est celle de `values.json`, qu'un test du plugin
+/// recalcule (`ChainsExampleTest`).
 fn example() -> Map<String, Value> {
     let data: Value = serde_json::from_str(include_str!("../../tests/campaign-combos-request.json")).unwrap();
     let Value::Object(body) = &data["request"] else {
@@ -585,53 +585,61 @@ fn les_combos_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
     assert_eq!(alone, played(5));
 }
 
-/// **Une limite plus haute ajoute des lignes et n'en change aucune** (cyberpunk E17/2.3) : à 200, chaque ligne écrite à 100 est là, avec
+/// **Une limite plus haute ajoute des lignes et n'en change aucune** (cyberpunk E17/2.3) : à 20, chaque ligne écrite à 5 est là, avec
 /// les mêmes nombres, et ce qui n'est pas écrit diminue d'autant.
 #[test]
 fn une_limite_plus_haute_garde_chaque_ligne_et_ses_nombres() {
     let played = |limit: usize| -> Value {
-        let mut body = combining(&json!(["combos", "outside"]));
+        let mut body = combining(&json!(["combos"]));
         body["combos"]["limit"] = json!(limit);
         let written = read(&body).unwrap().play(threads(4)).unwrap().write();
 
         serde_json::from_str(&written).unwrap()
     };
-    let (narrow, wide) = (played(100), played(200));
+    let (narrow, wide) = (played(5), played(20));
     let mut added = 0;
     for position in ["first", "second"] {
         for seat in ["deck", "opponent"] {
-            for family in ["graph", "outside"] {
-                let counted = |of: &Value| of["opponents"][0][position]["combos"][seat][family].clone();
-                let (narrow, wide) = (counted(&narrow), counted(&wide));
-                let rows = |of: &Value| of["suites"].as_array().unwrap().clone();
-                let (fewer, more) = (rows(&narrow), rows(&wide));
-                for (rows, limit) in [(&fewer, 100), (&more, 200)] {
-                    assert!(ranked(rows) <= limit, "{position}, {seat}, {family}, {limit}");
-                }
-                for row in &fewer {
-                    assert!(more.contains(row), "{position}, {seat}, {family} : {row}");
-                }
-                let aside = |of: &Value| -> i64 {
-                    let others = of["others"].as_array().unwrap().iter();
-                    others.map(|length| length["distinct"].as_i64().unwrap()).sum()
-                };
-                assert_eq!(fewer.len() as i64 + aside(&narrow), more.len() as i64 + aside(&wide));
-                added += more.len() - fewer.len();
+            let counted = |of: &Value| of["opponents"][0][position]["combos"][seat]["chains"].clone();
+            let (narrow, wide) = (counted(&narrow), counted(&wide));
+            let rows = |of: &Value| of["suites"].as_array().unwrap().clone();
+            let (fewer, more) = (rows(&narrow), rows(&wide));
+            for (rows, limit) in [(&fewer, 5), (&more, 20)] {
+                assert!(ranked(rows) <= limit, "{position}, {seat}, {limit}");
             }
+            for row in &fewer {
+                assert!(more.contains(row), "{position}, {seat} : {row}");
+            }
+            let aside = |of: &Value| -> i64 {
+                let others = of["others"].as_array().unwrap().iter();
+                others.map(|length| length["distinct"].as_i64().unwrap()).sum()
+            };
+            assert_eq!(fewer.len() as i64 + aside(&narrow), more.len() as i64 + aside(&wide));
+            added += more.len() - fewer.len();
         }
     }
-    assert!(added > 0, "aucun siège n'a plus de cent suites : ce test ne garde rien");
+    assert!(
+        added > 0,
+        "aucun siège n'a plus de cinq chaînes : ce test ne garde rien"
+    );
 }
 
 /// Les lignes qui tiennent une place de la limite : toutes, moins celles qui ne sont là qu'en début d'une autre — les moins grandes, et
 /// celles sans value.
 fn ranked(rows: &[Value]) -> usize {
-    let cards = |row: &Value| row["cards"].as_array().unwrap().clone();
+    let list = |row: &Value, key: &str| row[key].as_array().unwrap().clone();
     let starts = |one: &Value| {
-        let start = cards(one);
+        let (start, links) = (list(one, "cards"), list(one, "links"));
         rows.iter().any(|row| {
-            let suite = cards(row);
-            suite.len() > start.len() && suite.starts_with(&start)
+            let suite = list(row, "cards");
+            let inside = |link: &Value| {
+                ["from", "to"]
+                    .iter()
+                    .all(|end| link[end].as_u64().unwrap() < start.len() as u64)
+            };
+            let mut kept = list(row, "links");
+            kept.retain(inside);
+            suite.len() > start.len() && suite.starts_with(&start) && kept == links
         })
     };
     let total = |row: &Value| row["value"]["total"].as_i64().unwrap();
@@ -640,26 +648,6 @@ fn ranked(rows: &[Value]) -> usize {
 
     // À la value du dernier rang, un début peut être gardé ou ajouté : il n'est pas compté ici.
     rows.iter().filter(|row| total(row) > least || !starts(row)).count()
-}
-
-/// Demander les suites hors du graphe ajoute leur clef à chaque siège, et ne change rien d'autre (ADR 0933).
-#[test]
-fn les_suites_hors_du_graphe_se_demandent() {
-    let played = |parts: &Value| -> Value {
-        let campaign = read(&combining(parts)).unwrap();
-        serde_json::from_str(&campaign.play(threads(2)).unwrap().write()).unwrap()
-    };
-    let bare = played(&json!(["combos"]));
-    let mut with = played(&json!(["combos", "outside"]));
-    for position in ["first", "second"] {
-        for seat in ["deck", "opponent"] {
-            assert!(bare["opponents"][0][position]["combos"][seat].get("outside").is_none());
-            let seat = &mut with["opponents"][0][position]["combos"][seat];
-            let outside = seat.as_object_mut().unwrap().remove("outside").unwrap();
-            assert!(!outside["suites"].as_array().unwrap().is_empty());
-        }
-    }
-    assert_eq!(with, bare);
 }
 
 /// Les compter ne change aucun autre compte, les values comprises : seuls le format et la clef `combos` s'ajoutent.
@@ -683,31 +671,31 @@ fn demander_les_combos_n_ajoute_que_leur_clef() {
         for position in ["first", "second"] {
             let combos = opponent[position].as_object_mut().unwrap().remove("combos").unwrap();
             for seat in ["deck", "opponent"] {
-                written += combos[seat]["graph"]["suites"].as_array().unwrap().len();
+                written += combos[seat]["chains"]["suites"].as_array().unwrap().len();
             }
         }
     }
     assert_eq!(with, bare);
-    assert!(written > 0, "aucune combo écrite : ce test ne garde rien");
+    assert!(written > 0, "aucune chaîne écrite : ce test ne garde rien");
 }
 
-/// Des liens qu'aucune synthèse ne lirait sont refusés, comme une synthèse qui les demande sans eux.
+/// Une échelle qu'aucune synthèse ne lirait est refusée, comme une synthèse qui la demande sans elle.
 #[test]
-fn les_liens_et_la_synthese_vont_ensemble() {
+fn l_echelle_et_la_synthese_vont_ensemble() {
     let mut body = combining(&json!(["combos"]));
     body.remove("combos");
-    assert!(refused(&body).contains("n'en porte pas les liens"));
+    assert!(refused(&body).contains("n'en porte pas l'échelle"));
 
     let mut body = combining(&json!(["actions"]));
     body.insert("combos".to_owned(), example()["combos"].clone());
     assert!(refused(&body).contains("ne se lit que d'une synthèse qui la demande"));
 }
 
-/// **L'exemple entier de la fiche E15/1.2.** Son attendu, `combos-example.json`, a été écrit avant ce compte ; il est sous `src/`, que
-/// ce crate ne voit pas : la garde PHP le compare ligne à ligne à la synthèse tenue ici (`CombosExampleTest`).
+/// **L'exemple entier de la fiche E17/1.4.** Son attendu, `chains-example.json`, a été écrit avant ce compte ; il est sous `src/`, que
+/// ce crate ne voit pas : la garde PHP le compare ligne à ligne à la synthèse tenue ici (`ChainsExampleTest`).
 #[test]
-fn les_combos_suivies_sont_celles_que_le_moteur_compte() {
-    let what = "Les deux parties de l'exemple de combos.md et leurs combos, à la limite de 20 (cyberpunk E17/2.5) ; \
+fn les_chaines_suivies_sont_celles_que_le_moteur_compte() {
+    let what = "Les deux parties de l'exemple de combos.md et leurs chaînes, à la limite de 20 (cyberpunk E17/2.8) ; \
                 CAMPAIGN_WRITE=1 la réécrit.";
 
     held("campaign-combos-vector.json", what, &example());
@@ -721,12 +709,50 @@ fn les_combos_suivies_sont_celles_que_le_moteur_compte() {
     );
 }
 
+/// **Les liens que l'agent de la fiche E17/1.4 a lus à la main dans les traces**, et ceux que le moteur relève : les trois parties de
+/// l'exemple, chaque fait avec son tour et le pas de la trace qui le fonde. La même garde PHP les compare à `chains-example.json`.
+#[test]
+fn les_liens_suivis_sont_ceux_que_le_moteur_releve() {
+    let mut body = example();
+    body["configuration"]["seeds"] = json!(4);
+    let campaign = read(&body).unwrap();
+    let games: Vec<Value> = [0, 1, 3]
+        .into_iter()
+        .map(|rank| {
+            let game = campaign.game(rank).unwrap();
+            let played = campaign.count(&campaign.origin(&game), &game).unwrap();
+            let [deck, opponent] = played.turns.as_ref().unwrap();
+            let side = |plays: &SeatPlays| {
+                let turns = plays.turns.iter().map(|turn| {
+                    let [power, eddies, defeated, gigs] = turn.measures;
+                    let cards = turn.cards.iter().map(|&card| catalogue()[usize::from(card)]);
+                    json!({
+                        "measures": {
+                            "powerPlayed": power, "eddiesSpent": eddies, "rivalPowerDefeated": defeated, "gigsStolen": gigs
+                        },
+                        "plays": cards.collect::<Vec<_>>(),
+                    })
+                });
+
+                json!({"turns": turns.collect::<Vec<_>>(), "links": plays.links.links, "brought": plays.links.brought})
+            };
+            json!({"rank": rank, "deck": side(deck), "opponent": side(opponent)})
+        })
+        .collect();
+    let what = "Les trois parties de l'exemple de combos.md : ce que chaque siège y joue et les liens que le moteur y relève \
+                (cyberpunk E17/2.8) ; CAMPAIGN_WRITE=1 la réécrit.";
+
+    kept(
+        "campaign-links-vector.json",
+        &format!("{}\n", json!({"header": {"what": what}, "games": games})),
+    );
+}
+
 fn tracked(file: &str, what: &str, parts: &Value) {
     held(file, what, &request(3, &four(), parts, 4));
 }
 
 fn held(file: &str, what: &str, body: &Map<String, Value>) {
-    let path = format!("{}/tests/{file}", env!("CARGO_MANIFEST_DIR"));
     let campaign = read(body).unwrap();
     let synthesis = campaign.play(threads(2)).unwrap().write();
     let written = format!(
@@ -735,6 +761,11 @@ fn held(file: &str, what: &str, body: &Map<String, Value>) {
         body["seed"],
         body["configuration"]
     );
+    kept(file, &written);
+}
+
+fn kept(file: &str, written: &str) {
+    let path = format!("{}/tests/{file}", env!("CARGO_MANIFEST_DIR"));
     if std::env::var_os(WRITE).is_some() {
         return fs::write(path, written).unwrap();
     }

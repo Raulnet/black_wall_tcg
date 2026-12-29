@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation\Combos;
 
-use App\Plugin\CyberpunkTCG\Deck\Interaction\Report\CyberpunkCorpusPopulations;
 use App\Plugin\CyberpunkTCG\Simulation\Values\DeclaredValues;
 
 /**
- * What the engine needs to count the combos of a campaign and does not have (cyberpunk E15/3.3,
- * `document/engine/http.md#campaign`): the links between the cards of its lists, how many suites it keeps, and the scale
- * of a value — the points of each reading and what the rule gives turn by turn, read from
- * `Resources/Values/values.json`.
+ * What the engine needs to count the chains of a campaign and does not have (cyberpunk E15/3.3, E17/2.8,
+ * `document/engine/http.md#combos`): how many it keeps, and the scale of a value — the points of each reading and what the
+ * rule gives turn by turn, read from `Resources/Values/values.json`. What links two cards comes from the game, never from
+ * here.
  */
 final readonly class CombosAsked
 {
@@ -29,11 +28,8 @@ final readonly class CombosAsked
         'gigs' => 'gigs',
     ];
 
-    public function __construct(
-        private CyberpunkCorpusPopulations $corpus,
-        private CardLinks $links,
-        private DeclaredValues $values,
-    ) {
+    public function __construct(private DeclaredValues $values)
+    {
     }
 
     /** @param array<string, mixed> $settings the settings a campaign copied (`document/engine/native-config.md#clefs`) */
@@ -42,19 +38,10 @@ final readonly class CombosAsked
         return (int) ($settings['combos']['limit'] ?? self::LIMIT);
     }
 
-    /**
-     * @param list<string> $lists the texts of every list of the campaign
-     *
-     * @return array{limit: int, links: list<array{string, string}>, readings: array<string, array{points: int, lines: list<array<string, int|string>>}>}
-     */
-    public function of(array $lists, int $limit): array
+    /** @return array{limit: int, readings: array<string, array{points: int, lines: list<array<string, int|string>>}>} */
+    public function of(int $limit): array
     {
-        $cards = [];
-        foreach ($lists as $list) {
-            $cards += $this->corpus->played($list);
-        }
-
-        return ['limit' => $limit, 'links' => $this->links->between($cards), 'readings' => $this->readings()];
+        return ['limit' => $limit, 'readings' => $this->readings()];
     }
 
     /** @return array<string, array{points: int, lines: list<array<string, int|string>>}> in the order of `points` */

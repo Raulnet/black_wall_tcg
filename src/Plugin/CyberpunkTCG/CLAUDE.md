@@ -128,11 +128,11 @@ de la mise en place à la victoire.
   configuration](document/engine/campaign.md), [la synthèse](document/engine/synthesis.md). La signature d'un deck est son code de
   domaines, lu du texte de sa liste (`Simulation/CyberpunkDeckSignature`) — [les dix](document/engine/campaign.md#signature). Sa progression ne se compte que
   demandée : `-v` à la commande, `SIMULATION_PROGRESS_SECONDS` pour l'écran — [la progression](document/engine/campaign.md#progression).
-- **Une campagne compte aussi les combos de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes liées jouées en quatre tours, classées
-  par la value qu'elles creusent, les premières de chaque siège, toutes longueurs confondues et aucune sans value (`combos.limit` de `native_config.json`, 100 par défaut, 200 au plus) ; celles que rien ne lie ne se comptent que demandées (`outside`). PHP envoie les liens et l'échelle, le moteur compte
-  (`campaign/combos/`), `Simulation/SynthesisCombos` garde ; l'API en sert une position à la fois — [le contrat](document/engine/combos.md).
-- **Leurs résultats s'indexent par combo** (E17/2.6) dans `cyberpunk_combo_performances`, dérivée des synthèses : remplie quand une campagne est stockée, reconstruite par
-  `make cyberpunk-combos-index` (`ARGS=--check` est son garde), lue par `Simulation/Combos/ComboPerformances` — [l'index](document/engine/combos.md#index).
+- **Une campagne compte aussi les chaînes de ses deux sièges** quand sa configuration demande `combos` : des suites de 2 à 4 cartes qui ont réellement agi l'une sur l'autre en quatre tours (posée sur elle, jouée, ciblée ou déclenchée par elle), classées
+  par la value qu'elles creusent, les premières de chaque siège, toutes longueurs confondues et aucune sans value (`combos.limit` de `native_config.json`, 100 par défaut, 200 au plus). Le moteur relève les liens au pas où ils ont lieu (`count/links.rs`) et compte
+  (`campaign/combos/`), PHP n'envoie que l'échelle, `Simulation/SynthesisCombos` garde ; l'API en sert une position à la fois. Une synthèse en `1.3` ou `2.0` porte des combos, liées sur le papier, et reste lisible — [le contrat](document/engine/combos.md).
+- **Leurs résultats s'indexent par cartes et par liens** dans `cyberpunk_combo_performances`, dérivée des synthèses : remplie quand une campagne est stockée, reconstruite par
+  `make cyberpunk-combos-index` (`ARGS=--check` est son garde), lue par `Simulation/Combos/ComboPerformances`. Une ligne dit si elle compte une chaîne ou une combo, qui ne s'additionnent pas — [l'index](document/engine/combos.md#index).
 - **Un play a son contrat**, une suite de cartes liées et ses dérives, sans aucun poids, et la bibliothèque qui les porte tous le sien (`Play.schema.json`, `PlayLibrary.schema.json`).
   Le playbook d'une liste en porte le poids, par signature adverse et par position (`Playbook.schema.json`). Rien ne les dérive encore — [le contrat](document/playbook/README.md).
 - **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
@@ -382,7 +382,7 @@ make cyberpunk-decks-fetch ARGS="--limit=24"       # la communauté → Resource
 make cyberpunk-decks-import ARGS=--community       # ces listes-là en base, jamais par make db
 make cyberpunk-game-init ARGS="--deck1='gig control GGY' --deck2='Hanako Control BBG' --seed=7"   # --seat1=human, --dry-run, --output=…
 
-make cyberpunk-combos-index                        # l'index des combos, depuis les campagnes stockées ; --dry-run, --check ; jamais par make db
+make cyberpunk-combos-index                        # l'index des chaînes, depuis les campagnes stockées ; --dry-run, --check ; jamais par make db
 make cyberpunk-ast-census ARGS="--format=markdown --limit=0 --output=src/Plugin/CyberpunkTCG/document/ast/census.md"
 php bin/console cyberpunk:ast:census --family=verbs --limit=0   # une famille ; --format=table|json|markdown
 make cyberpunk-keywords-discover                                 # le garde d'entrée du dictionnaire des mots-clefs

@@ -11,10 +11,10 @@
 | Table | Rattachée à | Ce qu'elle porte |
 |---|---|---|
 | `cyberpunk_declaration` | `game_sessions.id` (unique, supprimée avec la partie) | la déclaration d'une partie sans graine (l'objet [`declared`](../document/engine/http.md#declared), reprise à son snapshot 0) et, pour une partie copiée à un point, son origine — [la ligne](../Entity/CyberpunkDeclarationRow.php#la-ligne), [E8/4.5](../../../../docs/tasks/cyberpunk/E8-moteur/4.5-les-parties-de-fixture.md) |
-| `cyberpunk_combo_performances` | `game.id` et `simulation_campaigns.id` (supprimée avec l'un ou l'autre) | ce qu'une combo a fait dans une campagne : [l'index des combos](#combos) — [la ligne](../Entity/CyberpunkComboPerformance.php), [E17/2.6](../../../../docs/tasks/cyberpunk/E17-playbook/2.6-les-resultats-indexes-par-combo.md) |
+| `cyberpunk_combo_performances` | `game.id` et `simulation_campaigns.id` (supprimée avec l'un ou l'autre) | ce qu'une chaîne a fait dans une campagne : [l'index des chaînes](#combos) — [la ligne](../Entity/CyberpunkComboPerformance.php), [E17/2.6](../../../../docs/tasks/cyberpunk/E17-playbook/2.6-les-resultats-indexes-par-combo.md) |
 
 <a id="combos"></a>
-### `cyberpunk_combo_performances` — une combo, une ligne par matchup
+### `cyberpunk_combo_performances` — une chaîne, une ligne par matchup
 
 **Entièrement dérivée des synthèses stockées**, rien n'y est saisi : une campagne la remplit en se stockant, `cyberpunk:combos:index` la reconstruit, `--check` dit si elle en diffère. `make db` ne l'enchaîne pas, parce
 qu'aucune campagne ne survit à `make db`. [Ce qu'une ligne veut dire](../document/engine/combos.md#index).
@@ -23,6 +23,8 @@ qu'aucune campagne ne survit à `make db`. [Ce qu'une ligne veut dire](../docume
 |---|---|
 | `game_id`, `campaign_id` | le jeu, et la campagne |
 | `combo` | ses cartes dans l'ordre, [une espace entre deux](../document/engine/combos.md#clef), comparées par octets (`COLLATE "C"`) |
+| `links` | [ce qui les lie](../document/engine/combos.md#clef), en un texte : `1>0:equipped` ; vide pour une combo |
+| `definition` | [ce que la ligne compte](../document/engine/combos.md#definitions) : `chain`, ou `combo` si sa synthèse est en `1.3` ou `2.0`. Les deux ne s'additionnent pas, et seule `chain` entre dans un playbook |
 | `seat` | la part de la synthèse d'où elle vient, `deck` ou `opponent` |
 | `signature`, `rival_signature`, `position` | celle de qui la joue, celle d'en face, et la position **de qui la joue** |
 | `lists` | les listes adverses de ces parties, par nom, une espace entre deux |
@@ -30,8 +32,8 @@ qu'aucune campagne ne survit à `make db`. [Ce qu'une ligne veut dire](../docume
 | `games`, `wins` | les parties, les victoires |
 | `value_…`, `start_turn_…`, `gap_…`, `power_played_…`, `eddies_spent_…`, `rival_power_defeated_…`, `gigs_stolen_…` | chacune `total` et `in_wins` : tout ce qui [s'additionne](../document/engine/combos.md#additionner) |
 
-- **Unique** sur `(campaign_id, seat, signature, rival_signature, position, combo)` : c'est aussi par là qu'une campagne se relit, se réécrit et se supprime.
-- **`(game_id, combo)` retrouve une combo**, et toutes celles qui commencent par elle.
+- **Unique** sur `(campaign_id, seat, signature, rival_signature, position, definition, combo, links)` : c'est aussi par là qu'une campagne se relit, se réécrit et se supprime.
+- **`(game_id, combo)` retrouve toutes les chaînes des mêmes cartes**, et toutes celles qui commencent par elles.
 - Doctrine ajoute un index sur chacune des deux clefs étrangères, que les deux premiers rendent inutiles ; ils restent, sans quoi le schéma et la migration ne diraient plus la même chose.
 
 ## Le contrat de Cyberpunk est versionné, et sa version se lit à côté du payload

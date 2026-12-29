@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    byGames, byTurn, composed, describe, estimate, gamesPerDeal, handLabel, handRow, isImposed, leftOut, losses, MEASURES, namedShape,
+    byGames, byTurn, composed, describe, estimate, gamesPerDeal, handLabel, handRow, isImposed, leftOut, linkLabels, losses, MEASURES, namedShape,
     namedVariant, pair, rowNames, seatedLabel, shapeLabel, suiteLabel, suitesBy, suitesOfBoth, variantLabel, wayLabel,
 } from '../../../public/js/simulation-cyberpunk/read.js';
 
@@ -155,6 +155,33 @@ test('a suite only one campaign writes is counted apart, never as a zero', () =>
     assert.equal(pairs.length, 6);
     assert.ok(pairs.every(([one, other]) => one.cards.join() === other.cards.join()));
     assert.deepEqual(alone, [4, 10]);
+});
+
+const { combos: chains } = JSON.parse(
+    readFileSync(new URL('../../../src/Plugin/CyberpunkTCG/document/engine/chains-example.json', import.meta.url), 'utf8'),
+);
+
+test('the links of a chain are said card by card, whichever acted', () => {
+    const cards = ['yyr', 'sketchy-ripper', 'yyr'];
+    const links = [
+        { from: 0, to: 1, form: 'played' }, { from: 1, to: 0, form: 'equipped' },
+        { from: 2, to: 0, form: 'targeted' }, { from: 1, to: 2, form: 'triggered' },
+    ];
+
+    assert.deepEqual(linkLabels({ cards, links }, names), [
+        'Sketchy Ripper (2) played by yyr (1)', 'Sketchy Ripper (2) equipped to yyr (1)',
+        'yyr (1) targeted by yyr (3)', 'yyr (3) triggered by Sketchy Ripper (2)',
+    ]);
+});
+
+test('the same cards linked otherwise are another chain in the two campaigns', () => {
+    const { suites } = chains.deck.chains;
+    const [first, ...rest] = suites;
+    const otherwise = [{ ...first, links: [{ from: 0, to: 1, form: 'played' }] }, ...rest];
+
+    assert.equal(suites.length, 9);
+    assert.deepEqual(suitesOfBoth(suites, suites).alone, [0, 0]);
+    assert.deepEqual(suitesOfBoth(suites, otherwise).alone, [1, 1]);
 });
 
 test('what is not compared is said with its reason, a part this screen does not know included', () => {

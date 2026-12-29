@@ -21,7 +21,7 @@ final class StartsExampleTest extends TestCase
 {
     private const string DOCUMENT = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/document/engine/';
 
-    private const string VECTOR = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-combos-vector.json';
+    private const string VECTOR = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-format-2-0.json';
 
     public function testTheSchemaTakesTheExampleInFormat21(): void
     {

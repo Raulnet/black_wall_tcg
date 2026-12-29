@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation\SearchStudy;
 
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
 use App\Plugin\CyberpunkTCG\Simulation\Values\Study\Markdown;
 
 /**
@@ -45,7 +46,7 @@ final readonly class StudyListPage
             '<a id="genres"></a>'."\n".'## Par genre d\'action', $this->choices(false),
             '<a id="cartes"></a>'."\n".'## Par genre et par carte', $this->choices(true),
             '<a id="facultatifs"></a>'."\n".'## Les effets optionnels', $this->optional(),
-            '<a id="combos"></a>'."\n".'## Les combos', $this->combos(),
+            '<a id="combos"></a>'."\n".'## Les chaînes', $this->combos(),
         ])."\n";
     }
 
@@ -174,44 +175,61 @@ final readonly class StudyListPage
         $rows = [];
         foreach ($this->signatures as $signature) {
             foreach (StudyCampaign::POSITIONS as $position => $name) {
-                foreach ($this->kept($signature, $position) as $combo) {
+                foreach ($this->kept($signature, $position) as $combo => $definition) {
                     $rows[] = ['`'.$signature.'`', $name, $combo, ...array_map(
-                        fn (StudyScenario $of): string => $this->combo($of, $signature, $position, $combo),
+                        fn (StudyScenario $of): string => $this->combo($of, $signature, $position, $combo, $definition),
                         StudyScenario::cases(),
                     )];
                 }
             }
         }
 
-        return [] === $rows ? 'Aucune combo écrite.' : Markdown::table([
-            'Adversaire', 'Position', 'Combo',
+        return [] === $rows ? 'Aucune chaîne écrite.' : Markdown::table([
+            'Adversaire', 'Position', 'Chaîne',
             ...array_map(static fn (StudyScenario $of): string => $of->label(), StudyScenario::cases()),
         ], $rows, 3);
     }
 
-    /** @return list<string> the first combos of each scenario where this list searches, by total value then by name */
+    /**
+     * The first combos of each scenario where this list searches, by total value then by name.
+     *
+     * @return array<string, ComboDefinition> what each one is
+     */
     private function kept(string $signature, string $position): array
     {
         $kept = [];
         foreach (StudyScenario::cases() as $scenario) {
-            $combos = $this->campaigns[$scenario->value]->combos[$signature][$position] ?? [];
-            if ($scenario->searches()) {
+            $campaign = $this->campaigns[$scenario->value] ?? null;
+            $combos = $campaign->combos[$signature][$position] ?? [];
+            if (null !== $campaign && $scenario->searches()) {
                 uksort($combos, static fn (string $one, string $other): int => $combos[$other]['value']
                     <=> $combos[$one]['value'] ?: strcmp($one, $other));
-                $kept += \array_slice($combos, 0, self::COMBOS);
+                $first = array_keys(\array_slice($combos, 0, self::COMBOS));
+                $kept += array_fill_keys($first, $campaign->definition);
             }
         }
 
-        return array_keys($kept);
+        return $kept;
     }
 
-    /** « games / games of the position · mean value »; a combo the synthesis does not hold may have been cut by its limit. */
-    private function combo(StudyScenario $scenario, string $signature, string $position, string $combo): string
-    {
+    /**
+     * « games / games of the position · mean value »; a combo the synthesis does not hold may have been cut by its limit, and
+     * one of the other definition was not counted at all.
+     */
+    private function combo(
+        StudyScenario $scenario,
+        string $signature,
+        string $position,
+        string $combo,
+        ComboDefinition $definition,
+    ): string {
         $campaign = $this->campaigns[$scenario->value] ?? null;
         $games = $campaign->rates[$signature][$position]['games'] ?? 0;
         if (null === $campaign || 0 === $games) {
             return '—';
+        }
+        if ($definition !== $campaign->definition) {
+            return 'non comptée';
         }
         $read = $campaign->combos[$signature][$position][$combo] ?? null;
         if (null === $read) {

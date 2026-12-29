@@ -36,14 +36,14 @@ final readonly class NativeEngineClient
     /**
      * The versions this client writes in every envelope: the form of the core, the content of Cyberpunk TCG. They are
      * the LOWEST it can work with, not the ones served: what a later minor adds and this client can do without, the
-     * `peakMemory` of 1.5 and 2.1, does not raise them (cyberpunk E17/2.7).
+     * `peakMemory` of the form 1.5, does not raise them (cyberpunk E17/2.7).
      */
     public const string CONTRACT = '1.4';
-    public const string CONTENT = '2.0';
+    public const string CONTENT = '3.0';
 
     public const string GAME = 'cyberpunk_tcg';
 
-    /** A line of progress, whole: `{"contract":"1.4","content":"2.0","progress":{"done":12,"total":104}}`. */
+    /** A line of progress, whole: `{"contract":"1.4","content":"3.0","progress":{"done":12,"total":104}}`. */
     private const string PROGRESS
         = '/^\{"contract":"[\d.]+","content":"[\d.]+","progress":\{"done":(\d+),"total":(\d+)\}\}$/';
 
@@ -55,7 +55,7 @@ final readonly class NativeEngineClient
     ) {
     }
 
-    /** The opening of every request body: `{"contract":"1.4","content":"2.0"`, its keys to follow. */
+    /** The opening of every request body: `{"contract":"1.4","content":"3.0"`, its keys to follow. */
     public static function envelope(): string
     {
         return sprintf('{"contract":"%s","content":"%s"', self::CONTRACT, self::CONTENT);

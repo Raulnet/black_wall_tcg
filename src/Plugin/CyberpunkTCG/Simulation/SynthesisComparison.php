@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation;
 
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
+
 /**
  * Two syntheses side by side (cyberpunk E14/4.1, `document/engine/synthesis.md#cote-a-cote`): every count of either
  * under its path ({@see SynthesisRows}), as the pair of what each one counted. Counts, never a rate nor a difference:
@@ -16,7 +18,8 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
  * <a id="combos"></a>
  * **The combos are never among the counts**: their rows are megabytes, and one that is not written is not a zero. They are
  * read one position at a time ({@see CampaignCombos}), from each campaign; here, `notCompared` names them when only one of
- * the two counted them, or when their values are not in the same points.
+ * the two counted them, when their values are not in the same points, or when they
+ * are combos in one and chains in the other.
  */
 final class SynthesisComparison
 {
@@ -51,7 +54,7 @@ final class SynthesisComparison
             'notCompared' => [
                 ...array_values(array_diff(array_unique(array_merge(...$parts)), $shared)),
                 ...(\in_array('openingHand', $shared, true) ? ['openingHand.hands'] : []),
-                ...(self::points($one) === self::points($other) ? [] : [SynthesisCombos::PART]),
+                ...(self::scale($one) === self::scale($other) ? [] : [SynthesisCombos::PART]),
             ],
         ];
     }
@@ -59,16 +62,18 @@ final class SynthesisComparison
     /**
      * @param array<string, mixed> $synthesis
      *
-     * @return array<string, int>|null the scale of its combos, `null` when it did not count them
+     * @return array{ComboDefinition, array<string, int>}|null what its combos are and their scale, `null` when it did not
+     *                                                         count them
      */
-    private static function points(array $synthesis): ?array
+    private static function scale(array $synthesis): ?array
     {
-        $points = $synthesis['opponents'][0]['first']['combos']['points'] ?? null;
-        if (null !== $points) {
-            ksort($points);
+        $combos = $synthesis['opponents'][0]['first']['combos'] ?? null;
+        if (null === $combos) {
+            return null;
         }
+        ksort($combos['points']);
 
-        return $points;
+        return [ComboDefinition::ofFormat($synthesis['format']), $combos['points']];
     }
 
     /**

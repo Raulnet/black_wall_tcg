@@ -6,20 +6,20 @@ use serde_json::{Value, json};
 use super::count::SeatCombos;
 use super::record::{Ended, Recorded};
 use super::*;
-use crate::count::{OwnTurn, Reading, SeatPlays};
+use crate::count::Form::{self, Equipped, Played, Targeted, Triggered};
+use crate::count::{Brought, Link, OwnTurn, Reading, SeatLinks, SeatPlays, catalogue};
 
 const A: &str = "6th-street-recruits";
 const B: &str = "adam-smasher-ender-of-legends";
 const C: &str = "mantis-blades";
 const D: &str = "zetatech-faceplate";
 
-/// L'avance d'un joueur est sa Power ; `A`, `B` et `C` sont liées en chaîne, `D` à elle-même.
+/// L'avance d'un joueur est sa Power.
 fn body() -> Value {
     let nothing = json!({"points": 0, "lines": []});
 
     json!({
         "limit": 100,
-        "links": [[A, B], [B, C], [D, D]],
         "readings": {"eddies": nothing, "cards": nothing, "power": {"points": 1, "lines": []}, "gigs": nothing}
     })
 }
@@ -31,26 +31,55 @@ fn asked(limit: usize) -> Asked {
     Asked::read(&body).unwrap()
 }
 
-/// Les tours d'un siège : ses cartes, et sa Power à la fin. Chaque tour joue 1 de Power et dépense son numéro en €$.
-fn turns(turns: &[(&[&str], i64)]) -> SeatPlays {
-    turns
-        .iter()
-        .enumerate()
-        .map(|(at, (cards, power))| OwnTurn {
-            reading: ValueTurn {
-                attack_power: Reading {
-                    sum: *power,
-                    squares: 0,
-                },
-                ..ValueTurn::default()
+type Turns<'a> = &'a [(&'a [&'a str], i64)];
+
+/// Un lien : le play qui agit, celui qui reçoit, et comment ; fait au tour du second des deux.
+type Links<'a> = &'a [(u16, u16, Form)];
+
+/// Ce qu'un siège a joué : ses cartes et sa Power à la fin de chaque tour, ses liens. Chaque tour joue 1 de Power et dépense son
+/// numéro en €$.
+fn plays(turns: Turns, links: Links) -> SeatPlays {
+    let played = turns.iter().enumerate().map(|(at, (cards, power))| OwnTurn {
+        reading: ValueTurn {
+            attack_power: Reading {
+                sum: *power,
+                squares: 0,
             },
-            measures: [1, at as i64 + 1, 0, 0],
-            cards: cards
-                .iter()
-                .map(|card| catalogue().binary_search(card).unwrap() as u16)
-                .collect(),
-        })
-        .collect()
+            ..ValueTurn::default()
+        },
+        measures: [1, at as i64 + 1, 0, 0],
+        cards: cards.iter().map(|card| number(card)).collect(),
+        ahead: 0,
+    });
+    let ranks: Vec<u16> = turns
+        .iter()
+        .zip(1..)
+        .flat_map(|((cards, _), turn)| cards.iter().map(move |_| turn))
+        .collect();
+    let links = links.iter().map(|&(from, to, form)| Link {
+        from,
+        to,
+        form,
+        turn: ranks[usize::from(from.max(to))],
+        step: 0,
+    });
+
+    SeatPlays {
+        turns: played.collect(),
+        links: SeatLinks {
+            links: links.collect(),
+            brought: Vec::new(),
+        },
+    }
+}
+
+fn number(card: &str) -> u16 {
+    catalogue().binary_search(&card).unwrap() as u16
+}
+
+/// Un siège qui n'a rien joué.
+fn nobody() -> SeatPlays {
+    plays(&[], &[])
 }
 
 fn game(rank: usize, list: usize, winner: Option<u8>, turns: &[SeatPlays; 2], into: &mut Recorded) {
@@ -64,18 +93,33 @@ fn game(rank: usize, list: usize, winner: Option<u8>, turns: &[SeatPlays; 2], in
     into.take_in(&asked(1), &ended);
 }
 
-/// Les suites du siège 0, qui joue premier et gagne sa seule partie.
-fn alone(own: &[(&[&str], i64)], rival: &[(&[&str], i64)]) -> Value {
+/// Les chaînes du siège 0, qui joue premier et gagne sa seule partie.
+fn alone(own: Turns, links: Links, rival: Turns) -> Value {
     let mut recorded = Recorded::default();
-    game(0, 0, Some(0), &[turns(own), turns(rival)], &mut recorded);
+    game(0, 0, Some(0), &[plays(own, links), plays(rival, &[])], &mut recorded);
 
     counted(&recorded, 100, 0)
 }
 
 fn counted(recorded: &Recorded, limit: usize, seat: usize) -> Value {
-    let seat = SeatCombos::count(&asked(limit), recorded, seat, Position::First, true);
+    let seat = SeatCombos::count(&asked(limit), recorded, seat, Position::First);
 
-    serde_json::to_value(seat).unwrap()
+    serde_json::to_value(seat).unwrap()["chains"].take()
+}
+
+/// Les liens d'une ligne, dits comme on les déclare.
+fn links_of(row: &Value) -> Vec<(u64, u64, String)> {
+    let rows = row["links"].as_array().unwrap().iter();
+    let end = |link: &Value, key: &str| link[key].as_u64().unwrap();
+
+    rows.map(|link| {
+        (
+            end(link, "from"),
+            end(link, "to"),
+            link["form"].as_str().unwrap().to_owned(),
+        )
+    })
+    .collect()
 }
 
 fn suites(of: &Value) -> Vec<Vec<&str>> {
@@ -103,55 +147,104 @@ fn window(of: &Value, cards: &[&str]) -> [i64; 3] {
 
 #[test]
 fn un_tour_vide_compte_dans_l_ecart_et_dans_la_facon() {
-    let seat = alone(&[(&[A], 1), (&[], 2), (&[], 3), (&[B], 9), (&[C], 9)], &[]);
-    let graph = &seat["graph"];
-
     // `C` est au tour 5 : quatre tours après `A`, trois après rien.
-    assert_eq!(suites(graph), [vec![A, B], vec![B, C]]);
-    assert_eq!(window(graph, &[A, B]), [9, 1, 3]);
-    let combo = row(graph, &[A, B]);
+    let chains = alone(
+        &[(&[A], 1), (&[], 2), (&[], 3), (&[B], 9), (&[C], 9)],
+        &[(1, 0, Equipped), (2, 1, Equipped), (2, 0, Triggered)],
+        &[],
+    );
+
+    assert_eq!(suites(&chains), [vec![A, B], vec![B, C]]);
+    assert_eq!(window(&chains, &[A, B]), [9, 1, 3]);
+    let chain = row(&chains, &[A, B]);
     assert_eq!(
-        combo["ways"],
+        chain["ways"],
         json!({"distinct": 1, "most": [{"turns": [[A], [], [], [B]], "games": 1, "wins": 1}]})
     );
     assert_eq!(
-        combo["powerPlayed"],
+        chain["powerPlayed"],
         json!({"total": 4, "inWins": 4}),
         "tours sautés compris"
     );
-    assert_eq!(combo["eddiesSpent"]["total"], 1 + 2 + 3 + 4);
+    assert_eq!(chain["eddiesSpent"]["total"], 1 + 2 + 3 + 4);
+}
+
+/// Commencée pendant le tour adverse, une chaîne est comptée au tour où ses plays se rangent, et part de la fin du propre tour
+/// d'avant : ce que le Gear a posé pendant le tour adverse y est (`combos.md#depart-adverse`).
+#[test]
+fn une_chaine_commencee_pendant_le_tour_adverse_garde_ce_qu_elle_y_a_pose() {
+    // Le tour 2 : `D` activée et `C` posée pendant le tour adverse, puis `B` jouée.
+    let chains = alone(
+        &[(&[D, B], 1), (&[D, C, B], 12)],
+        &[(2, 3, Played), (3, 1, Equipped), (3, 4, Equipped)],
+        &[(&[], 0), (&[], 0)],
+    );
+
+    assert_eq!(window(&chains, &[D, C, B]), [12 - 1, 2, 0]);
+    let links = [(0, 1, "played".to_owned()), (1, 2, "equipped".to_owned())];
+    assert_eq!(links_of(row(&chains, &[D, C, B])), links);
+}
+
+/// Un nœud de DRIFT pendant le tour adverse (ADR 0939) : la même racine `D` y pose un Gear sur une Unit déjà en jeu, ou sur la Legend
+/// `B`, jouée ensuite. Avec deux Gears, `A` et `C`, ce sont deux branches ; avec le même, la première est le début de la seconde, et
+/// le porteur en place avant la racine n'est dans aucune des deux.
+#[test]
+fn la_meme_racine_ouvre_deux_branches_pendant_le_tour_adverse() {
+    let protects: Links = &[(1, 2, Played), (2, 0, Equipped)];
+    let powers: Links = &[(1, 2, Played), (2, 3, Equipped)];
+    let of = |shield: &str| {
+        let control = plays(&[(&[B], 0), (&[D, shield], 4)], protects);
+        let power = plays(&[(&[A], 0), (&[D, C, B], 12)], powers);
+        let mut recorded = Recorded::default();
+        game(0, 0, Some(0), &[control, nobody()], &mut recorded);
+        game(1, 0, Some(0), &[power, nobody()], &mut recorded);
+        let chains = counted(&recorded, 100, 0);
+        let tree = suites(&chains).into_iter().filter(|cards| cards[0] == D);
+
+        tree.map(|cards| cards.iter().map(|&card| card.to_owned()).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        of(A),
+        [vec![D, A], vec![D, C], vec![D, C, B]],
+        "deux Gears, deux branches"
+    );
+    assert_eq!(
+        of(C),
+        [vec![D, C], vec![D, C, B]],
+        "le même Gear : la seconde prolonge la première"
+    );
 }
 
 /// L'adversaire est relevé après sa réponse : son tour du même numéro s'il joue second, le suivant s'il joue premier.
 #[test]
 fn l_adversaire_est_releve_apres_sa_reponse() {
-    let mine: &[(&[&str], i64)] = &[(&[], 1), (&[A, B], 50), (&[], 50)];
-    let theirs: &[(&[&str], i64)] = &[(&[], 10), (&[A, B], 30), (&[], 70), (&[], 150)];
+    let mine: Turns = &[(&[], 1), (&[A, B], 50), (&[], 50)];
+    let theirs: Turns = &[(&[], 10), (&[A, B], 30), (&[], 70), (&[], 150)];
+    let linked: Links = &[(1, 0, Equipped)];
     let mut recorded = Recorded::default();
-    game(0, 0, None, &[turns(mine), turns(theirs)], &mut recorded);
+    game(0, 0, None, &[plays(mine, linked), plays(theirs, linked)], &mut recorded);
 
     let deck = counted(&recorded, 100, 0);
-    assert_eq!(window(&deck["graph"], &[A, B]), [(50 - 1) - (30 - 10), 2, 0]);
+    assert_eq!(window(&deck, &[A, B]), [(50 - 1) - (30 - 10), 2, 0]);
     let opponent = counted(&recorded, 100, 1);
     assert_eq!(
-        window(&opponent["graph"], &[A, B]),
+        window(&opponent, &[A, B]),
         [30 - 10, 2, 0],
         "de son tour 2 à son tour 3"
     );
-    assert_eq!(row(&opponent["graph"], &[A, B])["wins"], 0, "une égalité (1.13.1)");
+    assert_eq!(row(&opponent, &[A, B])["wins"], 0, "une égalité (1.13.1)");
 }
 
 #[test]
 fn un_tour_adverse_qui_n_a_pas_lieu_repete_la_derniere_avance() {
-    let seat = alone(&[(&[], 0), (&[A], 3), (&[B], 8)], &[(&[], 4), (&[], 6)]);
-    assert_eq!(
-        window(&seat["graph"], &[A, B]),
-        [8 - (6 - 4), 2, 1],
-        "son tour 3 n'existe pas"
-    );
+    let linked: Links = &[(1, 0, Equipped)];
+    let seat = alone(&[(&[], 0), (&[A], 3), (&[B], 8)], linked, &[(&[], 4), (&[], 6)]);
+    assert_eq!(window(&seat, &[A, B]), [8 - (6 - 4), 2, 1], "son tour 3 n'existe pas");
 
-    let seat = alone(&[(&[A, B], 3)], &[]);
-    assert_eq!(window(&seat["graph"], &[A, B]), [3, 1, 0], "il n'en a joué aucun");
+    let seat = alone(&[(&[A, B], 3)], linked, &[]);
+    assert_eq!(window(&seat, &[A, B]), [3, 1, 0], "il n'en a joué aucun");
 }
 
 /// La plus grande value, puis le départ le plus tôt, puis la fenêtre la plus courte.
@@ -159,7 +252,11 @@ fn un_tour_adverse_qui_n_a_pas_lieu_repete_la_derniere_avance() {
 fn la_fois_retenue_est_celle_qui_creuse_le_plus() {
     let played = |leads: [i64; 4]| {
         let [one, two, three, four] = leads;
-        alone(&[(&[A], one), (&[B], two), (&[A], three), (&[B], four)], &[])["graph"].take()
+        let served: Links = &[(1, 0, Equipped), (3, 0, Equipped), (3, 2, Equipped)];
+        let own: Turns = &[(&[A], one), (&[B], two), (&[A], three), (&[B], four)];
+        let mut recorded = Recorded::default();
+        game(0, 0, Some(0), &[plays(own, served), nobody()], &mut recorded);
+        counted(&recorded, 100, 0)
     };
     let of = |leads: [i64; 4]| window(&played(leads), &[A, B]);
 
@@ -176,35 +273,99 @@ fn la_fois_retenue_est_celle_qui_creuse_le_plus() {
     );
 }
 
-/// `D` est liée à elle-même, `A` non ; une suite qui mêle une carte liée et une qui ne l'est pas n'est d'aucune famille.
+/// Chaque carte après la première est liée à une d'avant, n'importe laquelle, dans un sens ou dans l'autre ; une carte liée à une plus
+/// tardive seulement ne prolonge rien.
 #[test]
-fn une_carte_jouee_deux_fois_est_une_combo_ou_une_candidate_selon_son_lien() {
-    let seat = alone(&[(&[A, A, D, D], 1)], &[]);
-    assert_eq!(suites(&seat["graph"]), [[D, D]]);
-    assert_eq!(suites(&seat["outside"]), [vec![A, A], vec![A, A, D], vec![A, D]]);
-    assert!(row(&seat["outside"], &[A, A]).get("ways").is_none());
+fn une_carte_apres_la_premiere_est_liee_a_une_d_avant() {
+    // `C` sert `A` ; `B` ne reçoit rien et n'agit sur rien ; `D` vient de `C`.
+    let chains = alone(&[(&[A, B, C, D], 1)], &[(2, 0, Targeted), (2, 3, Played)], &[]);
+    assert_eq!(suites(&chains), [vec![A, C], vec![A, C, D], vec![C, D]]);
 
-    let seat = alone(&[(&[A, D, B, C], 1)], &[]);
-    assert_eq!(suites(&seat["graph"]), [vec![A, B], vec![A, B, C], vec![B, C]]);
-    let outside = [vec![A, C], vec![A, D], vec![A, D, C], vec![D, B], vec![D, C]];
-    assert_eq!(suites(&seat["outside"]), outside);
-
-    // `C` d'abord n'est liée à aucune des deux quand `A` arrive, et `A → C` non plus : l'ordre décide.
-    let seat = alone(&[(&[A, C, B], 1)], &[]);
-    assert_eq!(suites(&seat["graph"]), [[A, B], [C, B]]);
+    // `A` et `B` sans rapport se rejoignent sur `C` : deux chaînes, jamais une.
+    let chains = alone(&[(&[A, B, C], 1)], &[(2, 0, Equipped), (1, 2, Triggered)], &[]);
+    assert_eq!(suites(&chains), [[A, C], [B, C]]);
 }
 
-/// La limite compte les combos toutes longueurs confondues ; le début d'une combo gardée s'écrit en plus d'elles.
+/// L'identité est les cartes et TOUT ce qui les lie ; les lignes des mêmes cartes suivent l'ordre de leurs liens, le plus court d'abord.
+#[test]
+fn les_memes_cartes_liees_autrement_sont_une_autre_chaine() {
+    let ways: [Links; 5] = [
+        &[(1, 0, Triggered)],
+        &[(0, 1, Played), (1, 0, Equipped)],
+        &[(1, 0, Equipped)],
+        &[(0, 1, Played)],
+        &[(1, 0, Equipped), (1, 0, Triggered)],
+    ];
+    let mut recorded = Recorded::default();
+    for (rank, links) in ways.into_iter().enumerate() {
+        game(
+            rank,
+            0,
+            Some(0),
+            &[plays(&[(&[A, B], 2)], links), nobody()],
+            &mut recorded,
+        );
+    }
+    let chains = counted(&recorded, 100, 0);
+    let rows = chains["suites"].as_array().unwrap();
+    let link = |from, to, form: &str| (from, to, form.to_owned());
+    let (equipped, played, triggered) = (link(1, 0, "equipped"), link(0, 1, "played"), link(1, 0, "triggered"));
+
+    assert_eq!(
+        rows.iter().map(links_of).collect::<Vec<_>>(),
+        [
+            vec![equipped.clone()],
+            vec![equipped.clone(), played.clone()],
+            vec![equipped, triggered.clone()],
+            vec![played],
+            vec![triggered],
+        ]
+    );
+    assert!(
+        rows.iter()
+            .all(|row| row["cards"] == json!([A, B]) && row["games"] == 1)
+    );
+
+    // Dans une ligne : par la plus tardive des deux cartes, puis par l'autre, puis par forme.
+    let chains = alone(
+        &[(&[A, B, C], 1)],
+        &[(2, 1, Triggered), (1, 2, Played), (2, 0, Targeted), (0, 1, Triggered)],
+        &[],
+    );
+    assert_eq!(
+        links_of(row(&chains, &[A, B, C])),
+        [
+            link(0, 1, "triggered"),
+            link(2, 0, "targeted"),
+            link(1, 2, "played"),
+            link(2, 1, "triggered")
+        ]
+    );
+}
+
+/// Un lien fait après le tour de la seconde carte n'existe pas pour une chaîne, ni pour ce qu'elle ouvre.
+#[test]
+fn un_lien_trop_tardif_ne_compte_pas() {
+    let mut own = plays(&[(&[A, B], 1), (&[C], 2)], &[(1, 0, Targeted), (2, 1, Equipped)]);
+    own.links.links[0].turn = 2;
+    let mut recorded = Recorded::default();
+    game(0, 0, Some(0), &[own, nobody()], &mut recorded);
+
+    assert_eq!(suites(&counted(&recorded, 100, 0)), [[B, C]]);
+}
+
+/// La limite compte les chaînes toutes longueurs confondues ; le début d'une chaîne gardée, ses liens compris, s'écrit en plus d'elles.
 #[test]
 fn la_limite_coupe_toutes_longueurs_confondues_et_garde_les_debuts() {
-    let own: &[(&[&str], i64)] = &[(&[A], 0), (&[B], 0), (&[C], 7), (&[B], 27)];
+    let own: Turns = &[(&[A], 0), (&[B], 0), (&[C], 7), (&[B], 27)];
+    let links: Links = &[(1, 0, Equipped), (2, 1, Equipped), (3, 0, Equipped), (3, 2, Triggered)];
     let mut recorded = Recorded::default();
-    game(4, 0, Some(1), &[turns(own), turns(&[])], &mut recorded);
-    let graph = |limit| counted(&recorded, limit, 0)["graph"].take();
+    game(4, 0, Some(1), &[plays(own, links), nobody()], &mut recorded);
+    let chains = |limit| counted(&recorded, limit, 0);
 
     // À 27 : A→B, A→B→B, A→B→C→B, B→C→B, C→B. À 7 : A→B→C, B→C.
-    assert_eq!(suites(&graph(1)), [[A, B]]);
-    let three = graph(3);
+    assert_eq!(suites(&chains(1)), [[A, B]]);
+    let three = chains(3);
     let value = |cards: &[&str]| window(&three, cards)[0];
     assert_eq!(
         suites(&three),
@@ -214,44 +375,124 @@ fn la_limite_coupe_toutes_longueurs_confondues_et_garde_les_debuts() {
     let others = |length: i64, distinct: i64, value: i64| json!({"length": length, "distinct": distinct, "plays": distinct, "value": value});
     let aside = [others(2, 2, 7 + 27), others(3, 1, 27), others(4, 0, 0)];
     assert_eq!(three["others"], json!(aside));
-    assert_eq!(suites(&graph(7)).len(), 7);
-    // B→B n'est liée à rien : une candidate, coupée à part.
-    assert_eq!(suites(&counted(&recorded, 1, 0)["outside"]), [[B, B]]);
+    assert_eq!(suites(&chains(7)).len(), 7);
 }
 
-/// Une value nulle ou négative ne se garde à aucune limite (ADR 0933), sauf en début d'une combo gardée ; elle reste comptée.
+/// Une value nulle ou négative ne se garde à aucune limite (ADR 0933), sauf en début d'une chaîne gardée ; elle reste comptée.
 #[test]
-fn une_combo_sans_value_ne_s_ecrit_qu_en_debut_d_une_autre() {
-    let graph = |own: &[(&[&str], i64)]| alone(own, &[])["graph"].take();
+fn une_chaine_sans_value_ne_s_ecrit_qu_en_debut_d_une_autre() {
+    let chains = |own: Turns| alone(own, &[(1, 0, Equipped), (2, 1, Equipped)][..own.len() - 1], &[]);
 
-    let deeper = graph(&[(&[A], 0), (&[B], -3), (&[C], 4)]);
+    let deeper = chains(&[(&[A], 0), (&[B], -3), (&[C], 4)]);
     assert_eq!(suites(&deeper), [vec![A, B], vec![A, B, C], vec![B, C]]);
     assert_eq!(window(&deeper, &[A, B]), [-3, 1, 1]);
     assert_eq!(window(&deeper, &[A, B, C]), [4, 1, 1 + 1]);
 
     for power in [0, -3] {
-        let nothing = graph(&[(&[A], 0), (&[B], power)]);
+        let nothing = chains(&[(&[A], 0), (&[B], power)]);
         assert_eq!(suites(&nothing), Vec::<Vec<&str>>::new());
         let aside = json!({"length": 2, "distinct": 1, "plays": 1, "value": power});
         assert_eq!(nothing["others"][0], aside);
     }
 }
 
-/// Hors du graphe, rien ne se compte sans demande : la clef est absente, et le graphe est le même à l'octet.
-#[test]
-fn les_suites_hors_du_graphe_ne_sont_ecrites_que_demandees() {
-    let mut recorded = Recorded::default();
-    let own: &[(&[&str], i64)] = &[(&[A, A, D, D], 1), (&[B], 2)];
-    game(0, 0, Some(0), &[turns(own), turns(&[])], &mut recorded);
-    let written = |outside| {
-        let seat = SeatCombos::count(&asked(100), &recorded, 0, Position::First, outside);
-        serde_json::to_value(seat).unwrap()
+/// `B` met `C` en main au tour 2, servie par `A` ou par son propre effet ; `C`, jouée ensuite, est la racine de `C → D`.
+fn opening(change: impl Fn(&mut Brought), links: Links) -> Vec<Value> {
+    let own: Turns = &[(&[A], 1), (&[B], 2), (&[C], 3), (&[D], 4)];
+    let mut own = plays(own, links);
+    let mut brought = Brought {
+        play: 2,
+        by: 1,
+        with: None,
+        turn: 2,
+        step: 0,
     };
-    let (bare, with) = (written(false), written(true));
+    change(&mut brought);
+    own.links.brought.push(brought);
+    let mut recorded = Recorded::default();
+    game(0, 0, Some(0), &[own, nobody()], &mut recorded);
 
-    assert_eq!(bare.as_object().unwrap().keys().collect::<Vec<_>>(), ["graph"]);
-    assert_eq!(bare["graph"], with["graph"]);
-    assert!(!suites(&with["outside"]).is_empty());
+    counted(&recorded, 100, 0)["suites"].as_array().unwrap().clone()
+}
+
+/// Les quatre conditions de `combos.md#ouvre`, une par une.
+#[test]
+fn une_chaine_ouvre_la_racine_que_sa_derniere_carte_a_mise_en_main() {
+    let linked: Links = &[(1, 0, Equipped), (3, 2, Equipped)];
+    let opened = |rows: &[Value]| -> Vec<(Value, Value)> {
+        let rows = rows.iter().filter(|row| row["opens"] != json!([]));
+        rows.map(|row| (row["cards"].clone(), row["opens"].clone())).collect()
+    };
+    let expected = vec![(json!([A, B]), json!([{"card": C, "games": 1, "wins": 1}]))];
+
+    assert_eq!(opened(&opening(|_| {}, linked)), expected);
+    let by_the_first = |one: &mut Brought| (one.by, one.with) = (0, Some(1));
+    assert_eq!(
+        opened(&opening(by_the_first, linked)),
+        expected,
+        "la dernière l'a déclenché"
+    );
+    assert_eq!(
+        opened(&opening(|one| one.by = 0, linked)),
+        [],
+        "la dernière n'y est pour rien"
+    );
+    assert_eq!(
+        opened(&opening(|one| one.turn = 3, linked)),
+        [],
+        "après le tour de la dernière"
+    );
+    assert_eq!(opened(&opening(|_| {}, &linked[..1])), [], "C n'est la racine de rien");
+    let prolonged: Links = &[(1, 0, Equipped), (3, 2, Equipped), (2, 0, Equipped)];
+    assert_eq!(
+        opened(&opening(|_| {}, prolonged)),
+        [],
+        "liée à une carte d'avant : elle prolonge"
+    );
+
+    let mut late = plays(
+        &[(&[A, B], 1), (&[], 1), (&[], 1), (&[], 1), (&[C, D], 2)],
+        &[(1, 0, Equipped), (3, 2, Equipped)],
+    );
+    late.links.brought.push(Brought {
+        play: 2,
+        by: 1,
+        with: None,
+        turn: 1,
+        step: 0,
+    });
+    let mut recorded = Recorded::default();
+    game(0, 0, Some(0), &[late, nobody()], &mut recorded);
+    let rows = counted(&recorded, 100, 0)["suites"].as_array().unwrap().clone();
+    assert_eq!(opened(&rows), [], "jouée quatre tours après");
+}
+
+/// Une ouverture se compte une fois par partie, quelle que soit la fois retenue.
+#[test]
+fn une_ouverture_compte_une_fois_par_partie_a_toute_fois_de_la_chaine() {
+    // `A → B` au tour 1, qui met `C` en main, et au tour 3, qui creuse le plus et n'ouvre rien.
+    let mut own = plays(
+        &[(&[A, B], 1), (&[C, D], 1), (&[A, B], 30)],
+        &[(1, 0, Equipped), (3, 2, Equipped), (5, 4, Equipped)],
+    );
+    for step in [0, 1] {
+        own.links.brought.push(Brought {
+            play: 2,
+            by: 1,
+            with: None,
+            turn: 1,
+            step,
+        });
+    }
+    let mut recorded = Recorded::default();
+    game(0, 0, None, &[own, nobody()], &mut recorded);
+    let chains = counted(&recorded, 100, 0);
+
+    assert_eq!(window(&chains, &[A, B])[1], 3, "la fois retenue est la seconde");
+    assert_eq!(
+        row(&chains, &[A, B])["opens"],
+        json!([{"card": C, "games": 1, "wins": 0}])
+    );
 }
 
 /// Six parties, cinq façons, deux listes, dans un ordre puis dans l'autre, à un fil ou à deux, par lots de une ou de toutes.
@@ -269,29 +510,29 @@ fn une_ligne_porte_ses_trois_facons_les_plus_jouees_et_ses_trois_plus_petits_ran
         let mut recorded = Recorded::default();
         for &rank in ranks {
             let (cards, list, winner) = played[rank];
-            game(
-                rank,
-                list,
-                Some(winner),
-                &[turns(&[(cards, 2)]), turns(&[])],
-                &mut recorded,
-            );
+            let place = |one: &str| cards.iter().position(|card| *card == one).unwrap() as u16;
+            let mut links = vec![(place(B), place(A), Equipped)];
+            if cards.contains(&C) {
+                links.push((place(C), place(B), Triggered));
+            }
+            let own = plays(&[(cards, 2)], &links);
+            game(rank, list, Some(winner), &[own, nobody()], &mut recorded);
         }
         recorded
     };
     let whole = recorded(&[5, 3, 0, 4, 1, 2]);
     let seat = counted(&whole, 100, 0);
-    let combo = row(&seat["graph"], &[A, B]);
+    let chain = row(&seat, &[A, B]);
 
-    assert_eq!((&combo["games"], &combo["wins"]), (&json!(6), &json!(4)));
-    assert_eq!(combo["value"], json!({"total": 12, "inWins": 8}));
+    assert_eq!((&chain["games"], &chain["wins"]), (&json!(6), &json!(4)));
+    assert_eq!(chain["value"], json!({"total": 12, "inWins": 8}));
     assert_eq!(
-        (&combo["opponentLists"], &combo["examples"]),
+        (&chain["opponentLists"], &chain["examples"]),
         (&json!(2), &json!([0, 1, 2]))
     );
     let way = |cards: &[&str], games: i64, wins: i64| json!({"turns": [cards], "games": games, "wins": wins});
     assert_eq!(
-        combo["ways"],
+        chain["ways"],
         json!({"distinct": 4, "most": [way(&[A, B, C], 2, 1), way(&[A, B, D], 2, 1), way(&[A, B], 1, 1)]}),
         "à égalité, l'ordre de leurs tours : A B avant A B C D"
     );
@@ -301,8 +542,12 @@ fn une_ligne_porte_ses_trois_facons_les_plus_jouees_et_ses_trois_plus_petits_ran
     merged.add(recorded(&[3]));
     assert_eq!(counted(&merged, 100, 0), seat);
     for batch in [1, 7] {
-        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, true, batch);
-        assert_eq!(serde_json::to_value(batched).unwrap(), seat, "par lots de {batch}");
+        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, batch);
+        assert_eq!(
+            serde_json::to_value(batched).unwrap()["chains"],
+            seat,
+            "par lots de {batch}"
+        );
     }
 }
 
@@ -336,7 +581,6 @@ fn une_demande_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
     for (pointer, value, said) in [
         ("/limit", json!(0), "« limit »"),
         ("/limit", json!(-1), "invalid value"),
-        ("/links/0/1", json!("a-card"), "a-card, qui n'est pas une carte"),
         ("/readings/power/points", json!(-1), "invalid value"),
         (
             "/readings/gigs/lines",

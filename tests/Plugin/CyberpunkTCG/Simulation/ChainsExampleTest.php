@@ -13,8 +13,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The example of the chains** (cyberpunk E17/1.4, `document/engine/combos.md`): `chains-example.json` carries what
- * three real games did — their plays, the facts that link them — and the rows two of them give. Nothing in the engine
- * counts a chain yet (E17/2.8): the rows are derived again here, from those facts alone.
+ * three real games did — their plays, the facts that link them, read in their traces by hand — and the rows two of them give.
+ * The engine finds the same facts and the same rows (E17/2.8), held by a test of `native/cyberpunk`; and the rows are derived
+ * again here, from those facts alone.
  */
 final class ChainsExampleTest extends TestCase
 {
@@ -30,6 +31,34 @@ final class ChainsExampleTest extends TestCase
 
     private const string ZETATECH = 'zetatech-faceplate';
 
+    /** What the engine noted while it played the three games: every play, every link with its step, every card brought. */
+    public function testTheEngineFindsEveryLinkOfTheExampleAndNoOther(): void
+    {
+        $noted = self::json(self::TRACKED . 'campaign-links-vector.json')['games'];
+        $written = array_map(static function (array $game): array {
+            foreach (['deck', 'opponent'] as $seat) {
+                foreach (array_keys($game[$seat]['turns']) as $turn) {
+                    unset($game[$seat]['turns'][$turn]['lead']);
+                }
+            }
+
+            return array_diff_key($game, ['winner' => 0, 'counted' => 0]);
+        }, self::games());
+
+        self::assertEquals($written, $noted);
+        self::assertSame([[1, 3], [9, 3], [11, 2]], array_map(
+            static fn (array $game): array => [\count($game['deck']['links']), \count($game['opponent']['links'])],
+            $noted,
+        ));
+    }
+
+    public function testTheEngineCountsTheRowsOfTheExample(): void
+    {
+        $expected = self::json(self::DOCUMENT . 'chains-example.json')['combos'];
+
+        self::assertSame($expected, self::synthesis()['opponents'][0]['first']['combos']);
+    }
+
     public function testTheSchemaTakesTheExampleInFormat30(): void
     {
         self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(CyberpunkCampaignSynthesis::schema()));
@@ -39,10 +68,15 @@ final class ChainsExampleTest extends TestCase
     /** ADR 0911: 3.0 is another major version, a synthesis in 2.0 stays readable under the same schema. */
     public function testASynthesisOfCombosIsStillValid(): void
     {
-        $before = self::json(self::TRACKED . 'campaign-combos-vector.json')['synthesis'];
+        $before = self::json(self::TRACKED . 'campaign-format-2-0.json')['synthesis'];
 
         self::assertSame('2.0', $before['format']);
         self::assertSame([], self::refused($before));
+        self::assertSame(
+            self::json(self::DOCUMENT . 'combos-example.json'),
+            $before['opponents'][0]['first']['combos'],
+            'the example of the combos is what the engine wrote then',
+        );
     }
 
     /** @param \Closure(array<string, mixed>): array<string, mixed> $break changes one row */
@@ -129,7 +163,7 @@ final class ChainsExampleTest extends TestCase
         $rows = self::json(self::DOCUMENT . 'combos-example.json')[$seat]['graph']['suites'];
         $rows = array_flip(array_map(static fn (array $row): string => implode(' ', $row['cards']), $rows));
 
-        self::assertSame([], array_diff_key($rows, $old), 'the combos are recounted as the engine counts them');
+        self::assertSame([], array_diff_key($rows, $old), 'the combos are recounted as the engine counted them');
         self::assertCount($combos, $old);
         self::assertCount($left, array_intersect_key($old, $new));
         self::assertCount($written, $rows);
@@ -347,7 +381,7 @@ final class ChainsExampleTest extends TestCase
     }
 
     /**
-     * The combos of format 2.0 that these plays make, linked by the pairs the example is asked with.
+     * The combos of format 2.0 that these plays make, linked by the pairs the example was asked with then.
      *
      * @param array<string, mixed> $side
      *
@@ -356,8 +390,7 @@ final class ChainsExampleTest extends TestCase
     private static function combosOf(array $side): array
     {
         $paper = [];
-        $asked = self::json(self::TRACKED . 'campaign-combos-request.json')['request']['combos'];
-        foreach ($asked['links'] as [$one, $other]) {
+        foreach (self::json(self::TRACKED . 'campaign-format-2-0.json')['links'] as [$one, $other]) {
             $paper[$one][$other] = $paper[$other][$one] = true;
         }
         $plays = self::plays($side);
@@ -411,15 +444,10 @@ final class ChainsExampleTest extends TestCase
         ));
     }
 
-    /** @return array<string, mixed> the synthesis of the two games, their chains in place of their combos */
+    /** @return array<string, mixed> the synthesis of the two games, as the engine returns it */
     private static function synthesis(): array
     {
-        $synthesis = self::json(self::TRACKED . 'campaign-combos-vector.json')['synthesis'];
-        $synthesis['format'] = '3.0';
-        $synthesis['opponents'][0]['first']['combos'] = self::json(self::DOCUMENT . 'chains-example.json')['combos'];
-        unset($synthesis['opponents'][0]['second']['combos']);
-
-        return $synthesis;
+        return self::json(self::TRACKED . 'campaign-combos-vector.json')['synthesis'];
     }
 
     /**

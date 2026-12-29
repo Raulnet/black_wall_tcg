@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation;
 
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
+
 /**
  * The rows of a synthesis: what names each one, their order, and every count under a path that names its rows
  * (cyberpunk E14/1.2, `document/engine/synthesis.md#comparer`).
@@ -35,7 +37,8 @@ final class SynthesisRows
         'requests' => ['request'],
         'choices' => ['turn', 'kind', 'card'],
         'optionalEffects' => ['card'],
-        'suites' => ['cards'],
+        'suites' => ['cards', 'links'],
+        'opens' => ['card'],
         'others' => ['length'],
     ];
 
@@ -105,6 +108,7 @@ final class SynthesisRows
         foreach ($keys as $key) {
             $part = $row[$key] ?? null;
             $name = [...$name, ...match (true) {
+                'links' === $key => self::links($part),
                 !\is_array($part) => [$part],
                 array_is_list($part) => $part,
                 default => array_map(static fn (string $of): mixed => $part[$of] ?? null, self::VARIANT),
@@ -112,6 +116,19 @@ final class SynthesisRows
         }
 
         return $name;
+    }
+
+    /**
+     * Its links after its cards: a shorter suite of cards comes first whatever links it, hence the empty part between the
+     * two. The combos of a former format have none.
+     *
+     * @param list<array{from: int, to: int, form: string}>|null $links
+     *
+     * @return list<mixed>
+     */
+    private static function links(?array $links): array
+    {
+        return null === $links ? [] : ['', ...array_map(ComboLinks::order(...), $links)];
     }
 
     /**
@@ -160,6 +177,14 @@ final class SynthesisRows
 
     private static function written(mixed $part): string
     {
-        return \is_scalar($part) ? (string) $part : 'null';
+        return match (true) {
+            \is_array($part) => \sprintf(
+                '%d>%d:%s',
+                $part[3],
+                $part[0] + $part[1] - $part[3],
+                ComboLinks::FORMS[$part[2]],
+            ),
+            default => \is_scalar($part) ? (string) $part : 'null',
+        };
     }
 }

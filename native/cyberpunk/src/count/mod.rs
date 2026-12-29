@@ -36,6 +36,7 @@ mod form;
 mod hand;
 #[cfg(test)]
 mod hand_tests;
+mod links;
 mod measured;
 mod plays;
 #[cfg(test)]
@@ -52,6 +53,9 @@ mod values_tests;
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
+#[cfg(test)]
+pub(crate) use links::{Brought, SeatLinks};
+pub(crate) use links::{Form, Link};
 use measured::Measured;
 #[cfg(test)]
 pub(crate) use plays::OwnTurn;
@@ -88,6 +92,12 @@ pub(crate) trait Watch {
     fn answered(&mut self, _fact: &Fact, _paid: &[String], _after: &GameState) -> Result<(), Guard> {
         Ok(())
     }
+
+    /// Ce que ce pas ou cette réponse a fondé, en clefs de JSON à écrire à côté de lui dans la trace ; demandé d'une partie dont la
+    /// trace est gardée, et d'elle seule.
+    fn noted(&self) -> Option<String> {
+        None
+    }
 }
 
 /// Personne ne regarde ([ce que cela coûte](self#le-cout-nul)).
@@ -115,6 +125,10 @@ impl<A: Watch, B: Watch> Watch for (A, B) {
     fn answered(&mut self, fact: &Fact, paid: &[String], after: &GameState) -> Result<(), Guard> {
         self.0.answered(fact, paid, after)?;
         self.1.answered(fact, paid, after)
+    }
+
+    fn noted(&self) -> Option<String> {
+        self.0.noted().or_else(|| self.1.noted())
     }
 }
 

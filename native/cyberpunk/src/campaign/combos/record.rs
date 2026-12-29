@@ -1,10 +1,11 @@
 //! Ce qu'une position garde de chacune de ses parties en attendant le compte ([pourquoi](super#deux-temps)) : son rang, sa liste
-//! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les coups de chaque propre tour. Tout est à plat dans
-//! trois tableaux : une partie y tient en 24 octets, plus 24 par tour et 2 par coup.
+//! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les plays de chaque propre tour, les liens faits à temps
+//! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
+//! 24 par tour, 2 par play, 6 par lien et 10 par carte mise en main.
 
 use super::Asked;
 use crate::campaign::synthesis::Position;
-use crate::count::{SeatPlays, ValueTurn};
+use crate::count::{Form, Link, SeatPlays, ValueTurn};
 
 /// Les parties d'une position contre une signature.
 #[derive(Debug, Default)]
@@ -12,6 +13,8 @@ pub(in crate::campaign) struct Recorded {
     games: Vec<Game>,
     turns: Vec<Turn>,
     cards: Vec<u16>,
+    links: Vec<Linked>,
+    brought: Vec<Fetched>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -23,13 +26,33 @@ struct Game {
     turns: [u8; 2],
     /// Où commencent ses tours, ceux du siège 0 puis ceux du siège 1.
     at: u32,
+    /// Où finissent les liens de chaque siège, et ses cartes mises en main ; ils commencent où finissent ceux d'avant.
+    links: [u32; 2],
+    brought: [u32; 2],
+}
+
+/// Un lien fait au plus tard au tour de la seconde carte, chacune par le rang de son play dans la partie.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Linked {
+    pub(super) from: u16,
+    pub(super) to: u16,
+    pub(super) form: Form,
+}
+
+/// Une carte mise en main au tour `turn`, par qui et grâce à qui, puis jouée.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Fetched {
+    pub(super) play: u16,
+    pub(super) by: u16,
+    pub(super) with: Option<u16>,
+    pub(super) turn: u16,
 }
 
 #[derive(Debug, Clone, Copy)]
 struct Turn {
     lead: i32,
     measures: [i32; 4],
-    /// Où finissent ses coups ; ils commencent où finissent ceux du tour d'avant.
+    /// Où finissent ses plays ; ils commencent où finissent ceux du tour d'avant.
     end: u32,
 }
 
@@ -54,7 +77,9 @@ pub(super) struct Seen<'a> {
     own: &'a [Turn],
     rival: &'a [Turn],
     cards: &'a [u16],
-    /// Où commencent les coups de son premier tour.
+    pub(super) links: &'a [Linked],
+    pub(super) brought: &'a [Fetched],
+    /// Où commencent les plays de son premier tour.
     start: usize,
 }
 
@@ -70,8 +95,11 @@ impl Recorded {
             Position::First => [Position::First, Position::Second],
             Position::Second => [Position::Second, Position::First],
         };
-        for (turns, position) in game.turns.iter().zip(positions) {
-            for (index, turn) in turns.iter().enumerate() {
+        let (mut links, mut brought) = ([0; 2], [0; 2]);
+        for (seat, (plays, position)) in game.turns.iter().zip(positions).enumerate() {
+            let first = self.cards.len();
+            let before = self.turns.len();
+            for (index, turn) in plays.turns.iter().enumerate() {
                 self.cards.extend(&turn.cards);
                 let reading: &ValueTurn = &turn.reading;
                 self.turns.push(Turn {
@@ -80,21 +108,44 @@ impl Recorded {
                     end: narrow(self.cards.len() as i64),
                 });
             }
+            // Le tour d'un play : le premier qui finit après lui.
+            let turns = &self.turns[before..];
+            let turn_of = |play: u16| 1 + turns.partition_point(|turn| turn.end as usize <= first + usize::from(play));
+            let timely = |link: &&Link| usize::from(link.turn) == turn_of(link.from.max(link.to));
+            self.links
+                .extend(plays.links.links.iter().filter(timely).map(|link| Linked {
+                    from: link.from,
+                    to: link.to,
+                    form: link.form,
+                }));
+            self.brought.extend(plays.links.brought.iter().map(|one| Fetched {
+                play: one.play,
+                by: one.by,
+                with: one.with,
+                turn: one.turn,
+            }));
+            links[seat] = narrow(self.links.len() as i64);
+            brought[seat] = narrow(self.brought.len() as i64);
         }
         self.games.push(Game {
             rank: game.rank,
             list: narrow(game.list as i64),
             winner: game.winner,
-            turns: [0, 1].map(|seat: usize| narrow(game.turns[seat].len() as i64)),
+            turns: [0, 1].map(|seat: usize| narrow(game.turns[seat].turns.len() as i64)),
             at,
+            links,
+            brought,
         });
     }
 
     /// Ajoute les parties d'un autre fil à la suite.
     pub(in crate::campaign) fn add(&mut self, other: Recorded) {
         let (turns, cards) = (self.turns.len() as i64, self.cards.len() as i64);
+        let (links, brought) = (self.links.len() as i64, self.brought.len() as i64);
         self.games.extend(other.games.into_iter().map(|game| Game {
             at: narrow(i64::from(game.at) + turns),
+            links: game.links.map(|end| narrow(i64::from(end) + links)),
+            brought: game.brought.map(|end| narrow(i64::from(end) + brought)),
             ..game
         }));
         self.turns.extend(other.turns.into_iter().map(|turn| Turn {
@@ -102,6 +153,8 @@ impl Recorded {
             ..turn
         }));
         self.cards.extend(other.cards);
+        self.links.extend(other.links);
+        self.brought.extend(other.brought);
     }
 
     pub(super) fn len(&self) -> usize {
@@ -114,6 +167,16 @@ impl Recorded {
         let at = game.at as usize;
         let [zero, one] = game.turns.map(usize::from);
         let turns = [&self.turns[at..at + zero], &self.turns[at + zero..at + zero + one]];
+        // Ce qui finit à `ends[seat]` commence où finit le siège d'avant, celui de la partie d'avant pour le siège 0.
+        let span = |of: fn(&Game) -> [u32; 2]| {
+            let start = if seat == 1 {
+                of(game)[0]
+            } else {
+                number.checked_sub(1).map_or(0, |before| of(&self.games[before])[1])
+            };
+
+            start as usize..of(game)[seat] as usize
+        };
         let begins = at + if seat == 0 { 0 } else { zero };
 
         Seen {
@@ -124,6 +187,8 @@ impl Recorded {
             own: turns[seat],
             rival: turns[1 - seat],
             cards: &self.cards,
+            links: &self.links[span(|game| game.links)],
+            brought: &self.brought[span(|game| game.brought)],
             start: begins
                 .checked_sub(1)
                 .map_or(0, |before| self.turns[before].end as usize),
@@ -137,7 +202,7 @@ impl Seen<'_> {
         self.own.len()
     }
 
-    /// Les coups de son tour `turn`, compté de 1.
+    /// Les plays de son tour `turn`, compté de 1.
     pub(super) fn cards(&self, turn: usize) -> &[u16] {
         let start = if turn == 1 {
             self.start

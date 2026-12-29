@@ -77,8 +77,6 @@ pub enum Part {
     Variants,
     Values,
     Combos,
-    /// Les suites hors du graphe, une famille de `combos` : elle ne se demande qu'avec elle.
-    Outside,
 }
 
 impl Behaviours {
@@ -120,9 +118,6 @@ impl Configuration {
         }
         if matches!(&read.opponents, Opponents::Lists(lists) if lists.is_empty()) {
             return Err("« opponents.lists » est vide".to_owned());
-        }
-        if read.asks(Part::Outside) && !read.asks(Part::Combos) {
-            return Err("« synthesis » demande « outside » sans « combos », dont c'est une famille".to_owned());
         }
         let twice = match &read.opponents {
             Opponents::Lists(lists) if repeated(lists) => Some("opponents.lists"),

@@ -125,7 +125,7 @@ impl Campaign {
     ) -> Result<Campaign, String> {
         match (configuration.asks(Part::Combos), &combos) {
             (true, None) => {
-                return Err("la synthèse demande « combos », la requête n'en porte pas les liens".to_owned());
+                return Err("la synthèse demande « combos », la requête n'en porte pas l'échelle".to_owned());
             }
             (false, Some(_)) => return Err("« combos » ne se lit que d'une synthèse qui la demande".to_owned()),
             _ => {}
@@ -200,17 +200,16 @@ impl Campaign {
         })
     }
 
-    /// Rejoue seule la partie de ce rang, avec ses faits, son empreinte et, demandée, sa trace.
+    /// Rejoue seule la partie de ce rang, avec ses faits, son empreinte et, demandée, sa trace, où chaque lien réel est à côté du
+    /// fait qui le fonde.
     pub fn replay(&self, rank: usize, keep_trace: bool) -> Option<Result<WholeGame, Broken>> {
         let game = self.game(rank)?;
-        let played = whole_game::play(
-            self.origin(&game),
-            game.variant.imposed(),
-            self.seats,
-            keep_trace,
-            &game.to_string(),
-            MAX_TURNS,
-        );
+        let (origin, imposed, name) = (self.origin(&game), game.variant.imposed(), game.to_string());
+        let played = if keep_trace {
+            whole_game::play_linked(origin, imposed, self.seats, &name)
+        } else {
+            whole_game::play(origin, imposed, self.seats, false, &name, MAX_TURNS)
+        };
 
         Some(played.map_err(|why| Broken { rank, why }))
     }

@@ -6,7 +6,9 @@ namespace App\Tests\Plugin\CyberpunkTCG\Simulation\Combos;
 
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboConditions;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboCut;
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboKey;
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCombos;
 use PHPUnit\Framework\TestCase;
 
@@ -18,7 +20,7 @@ final class ComboIndexRowsTest extends TestCase
     /** Compared byte by byte, the keys keep the order of the rows, and a start is right before its derivatives. */
     public function testTheKeysAreInTheOrderOfTheRowsOfASynthesis(): void
     {
-        $combos = CombosVector::load()['synthesis']['opponents'][0]['first']['combos'];
+        $combos = CombosVector::former()['synthesis']['opponents'][0]['first']['combos'];
         foreach (SynthesisCombos::SEATS as $seat) {
             $cards = array_column($combos[$seat]['graph']['suites'], 'cards');
             $keys = array_map(ComboKey::of(...), $cards);
@@ -34,10 +36,12 @@ final class ComboIndexRowsTest extends TestCase
 
     public function testTheCutChangesNothingInASynthesisTheEngineCut(): void
     {
-        $combos = CombosVector::load()['synthesis']['opponents'][0]['first']['combos'];
-        foreach (SynthesisCombos::SEATS as $seat) {
-            $suites = $combos[$seat]['graph']['suites'];
-            self::assertSame($suites, ComboCut::of($suites, $combos['limit']));
+        foreach ([CombosVector::load(), CombosVector::former()] as $vector) {
+            $combos = $vector['synthesis']['opponents'][0]['first']['combos'];
+            foreach (SynthesisCombos::SEATS as $seat) {
+                $suites = $combos[$seat][ComboDefinition::of($combos[$seat])->key()]['suites'];
+                self::assertSame($suites, ComboCut::of($suites, $combos['limit']));
+            }
         }
     }
 
@@ -56,6 +60,25 @@ final class ComboIndexRowsTest extends TestCase
         self::assertSame(['a b', 'a b c', 'a b c d'], $kept(1), 'the starts of a kept one, worthless or not');
         self::assertSame(['a b', 'a b c', 'a b c d', 'a c'], $kept(2), 'two equal values: the first row');
         self::assertSame(['a b', 'a b c', 'a b c d', 'a c', 'a d', 'b c'], $kept(100), 'no place for a worthless one');
+    }
+
+    /** The start of a chain has its cards AND the links between them: the same cards linked otherwise are not its start. */
+    public function testTheCutKeepsTheStartLinkedAsTheChainIs(): void
+    {
+        $link = static fn (int $from, int $to, string $form): array => ['from' => $from, 'to' => $to, 'form' => $form];
+        $rows = [
+            ['cards' => ['a', 'b'], 'links' => [$link(1, 0, 'equipped')], 'value' => ['total' => 0, 'inWins' => 0]],
+            ['cards' => ['a', 'b'], 'links' => [$link(0, 1, 'played')], 'value' => ['total' => 0, 'inWins' => 0]],
+            [
+                'cards' => ['a', 'b', 'c'],
+                'links' => [$link(0, 1, 'played'), $link(2, 0, 'targeted'), $link(2, 1, 'targeted')],
+                'value' => ['total' => 4, 'inWins' => 0],
+            ],
+        ];
+
+        self::assertSame([$rows[1], $rows[2]], ComboCut::of($rows, 10));
+        self::assertSame('a b c | 0>1:played 2>0:targeted 2>1:targeted', ComboLinks::name($rows[2]));
+        self::assertSame('a b', ComboLinks::name(['cards' => ['a', 'b']]), 'a combo of a former format has no link');
     }
 
     /** Studied by one campaign and faced in another, a deck that was given the same is in the same conditions. */

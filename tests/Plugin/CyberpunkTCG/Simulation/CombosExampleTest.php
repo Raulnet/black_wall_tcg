@@ -5,53 +5,29 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Simulation;
 
 use App\Core\Simulation\Native\NativeGameEngineUnavailable;
-use App\Plugin\CyberpunkTCG\Deck\Interaction\CyberpunkInteractionIndex;
-use App\Plugin\CyberpunkTCG\Deck\Interaction\Report\CyberpunkCorpusPopulations;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
-use App\Plugin\CyberpunkTCG\Simulation\Combos\CardLinks;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignSynthesis;
-use App\Plugin\CyberpunkTCG\Simulation\SynthesisCombos;
+use App\Tests\Plugin\CyberpunkTCG\Simulation\Combos\CombosVector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * **The whole example of `document/engine/combos.md`** (cyberpunk E15/3.3, E17/2.5): the synthesis the engine returns for
- * it, held by a test of `native/cyberpunk` (`campaign-combos-vector.json`), is compared to `combos-example.json` row by
- * row. What PHP sends with it is compared too, so nothing of the example is assumed.
+ * **What PHP sends for the example of `document/engine/combos.md`, and what it refuses of an answer** (cyberpunk E15/3.3,
+ * E17/2.5, 2.8): the synthesis the engine returns for it, held by a test of `native/cyberpunk`
+ * (`campaign-combos-vector.json`), broken one count at a time. {@see ChainsExampleTest} compares its rows to the example.
  */
 final class CombosExampleTest extends TestCase
 {
     private const string TRACKED = __DIR__ . '/../../../../native/cyberpunk/tests/';
 
-    private const string DOCUMENT = __DIR__ . '/../../../../src/Plugin/CyberpunkTCG/document/engine/';
-
-    public function testTheEngineCountsTheExampleRowByRow(): void
+    /** The four measures of the two games, as the document adds them up. */
+    public function testTheMeasuresOfTheTwoGamesAreTheOnesOfTheDocument(): void
     {
-        $expected = self::json(self::DOCUMENT . 'combos-example.json');
-        $first = self::vector()['synthesis']['opponents'][0]['first'];
-
-        self::assertSame([20, 20], [$expected['limit'], $first['combos']['limit']]);
-        self::assertSame(['deck' => [21, 25], 'opponent' => [22, 21]], array_map(
-            static fn (array $seat): array => [\count($seat['graph']['suites']), \count($seat['outside']['suites'])],
-            array_intersect_key($first['combos'], ['deck' => 0, 'opponent' => 0]),
-        ), 'the rows the document says are written');
-        foreach (SynthesisCombos::SEATS as $seat) {
-            foreach (['graph', SynthesisCombos::OUTSIDE] as $family) {
-                foreach ($expected[$seat][$family]['suites'] as $rank => $row) {
-                    self::assertSame(
-                        $row,
-                        $first['combos'][$seat][$family]['suites'][$rank] ?? null,
-                        \sprintf('%s, %s, %s', $seat, $family, implode(' → ', $row['cards'])),
-                    );
-                }
-            }
-        }
-        self::assertSame($expected, $first['combos']);
         self::assertSame(['powerPlayed' => 49, 'eddiesSpent' => 59, 'rivalPowerDefeated' => 17, 'gigsStolen' => 7], array_map(
             static fn (array $sum): int => $sum['total'],
-            $first['measures'],
+            self::vector()['synthesis']['opponents'][0]['first']['measures'],
         ));
     }
 
@@ -106,19 +82,6 @@ final class CombosExampleTest extends TestCase
         self::assertSame(str_replace('"limit":100,', '"limit":200,', $bodies[0]), $bodies[2]);
     }
 
-    /** The two counts of `combos.md#graphe`, over the whole corpus. */
-    public function testTheLinksOfTheCorpusAreTheOnesTheContractCounts(): void
-    {
-        $root = __DIR__ . '/../../../..';
-        $corpus = new CyberpunkCorpusPopulations($root);
-        $links = (new CardLinks(CyberpunkInteractionIndex::fromProjectDir($root)))->between($corpus->bySlug());
-
-        self::assertCount(156, $corpus->bySlug());
-        self::assertCount(1646, $links);
-        self::assertCount(17, array_filter($links, static fn (array $pair): bool => $pair[0] === $pair[1]));
-        self::assertContains(['6th-street-recruits', 'royce-don-t-call-me-simon'], $links);
-    }
-
     public function testItsSynthesisHolds(): void
     {
         self::assertSame([], self::violations(self::vector()));
@@ -139,9 +102,9 @@ final class CombosExampleTest extends TestCase
     public static function broken(): iterable
     {
         $row = static fn (string $cards, \Closure $change): \Closure => static function (array $combos) use ($cards, $change) {
-            foreach ($combos['deck']['graph']['suites'] as $rank => $suite) {
+            foreach ($combos['deck']['chains']['suites'] as $rank => $suite) {
                 if ($cards === implode('/', $suite['cards'])) {
-                    $combos['deck']['graph']['suites'][$rank] = $change($suite);
+                    $combos['deck']['chains']['suites'][$rank] = $change($suite);
                 }
             }
 
@@ -152,6 +115,7 @@ final class CombosExampleTest extends TestCase
             static fn (array $suite): array => array_replace_recursive($suite, $keys),
         );
         $two = 'river-ward-detective-on-the-hunt/zetatech-faceplate';
+        $three = 'river-ward-detective-on-the-hunt/mantis-blades/zetatech-faceplate';
         $most = static fn (array $turns): array => ['ways' => ['most' => [['turns' => $turns]]]];
 
         yield 'plus de victoires que de parties' => [$set($two, ['wins' => 3]), 'plus de victoires que de parties'];
@@ -171,11 +135,11 @@ final class CombosExampleTest extends TestCase
         ];
         yield 'une façon sans ses cartes' => [
             $set($two, $most([3 => ['mantis-blades', 'mantis-blades', 'mantis-blades', 'mantis-blades']])),
-            'ne contient pas les cartes',
+            'ne contient pas les cartes de sa chaîne',
         ];
         yield 'un début qui manque' => [
             static function (array $combos): array {
-                $suites = &$combos['deck']['graph']['suites'];
+                $suites = &$combos['deck']['chains']['suites'];
                 $suites = array_values(array_filter($suites, static fn (array $suite): bool => $suite['cards']
                     !== ['river-ward-detective-on-the-hunt', 'mantis-blades', 'zetatech-faceplate']));
 
@@ -183,28 +147,51 @@ final class CombosExampleTest extends TestCase
             },
             'son début manque',
         ];
+        yield 'un lien qui manque' => [
+            $row($two, static fn (array $suite): array => ['links' => [['from' => 1, 'to' => 1, 'form' => 'equipped']]] + $suite),
+            'un lien d\'une carte à elle-même',
+        ];
+        yield 'une carte que rien ne lie' => [
+            $row($three, static fn (array $suite): array => ['links' => [$suite['links'][0]]] + $suite),
+            'rien ne lie à une carte d\'avant',
+        ];
+        yield 'des liens dans le désordre' => [
+            $row($three, static fn (array $suite): array => ['links' => array_reverse($suite['links'])] + $suite),
+            'pas dans l\'ordre de la carte la plus tardive',
+        ];
+        yield 'le début lié autrement' => [
+            $row(
+                'river-ward-detective-on-the-hunt/mantis-blades',
+                static fn (array $suite): array => ['links' => [['from' => 0, 'to' => 1, 'form' => 'played']]] + $suite,
+            ),
+            'son début manque',
+        ];
+        yield 'une racine ouverte plus souvent que la chaîne jouée' => [
+            $row($two, static fn (array $suite): array => ['opens' => [['card' => 'yyr', 'games' => 3, 'wins' => 0]]] + $suite),
+            'plus de parties ou de victoires que sa chaîne',
+        ];
         yield 'plus que la limite' => [
-            static fn (array $combos): array => ['limit' => 19] + $combos,
-            'au-delà des 19 premières, et le début d\'aucune',
+            static fn (array $combos): array => ['limit' => 8] + $combos,
+            'au-delà des 8 premières, et le début d\'aucune',
         ];
         yield 'une suite sans value qui n\'est le début d\'aucune' => [
-            $set('zetatech-faceplate/zetatech-faceplate', ['value' => ['total' => 0]]),
+            $set('river-ward-detective-on-the-hunt/mantis-blades/zetatech-faceplate/zetatech-faceplate', ['value' => ['total' => 0]]),
             'une value nulle ou négative, et le début d\'aucune',
         ];
         yield 'des places restent' => [
             static fn (array $combos): array => ['limit' => 100]
-                + array_replace_recursive($combos, ['deck' => ['graph' => ['others' => [['value' => 1]]]]]),
+                + array_replace_recursive($combos, ['deck' => ['chains' => ['others' => [['value' => 1]]]]]),
             'alors qu\'il reste des places',
         ];
         yield 'des suites écartées sans partie' => [
-            static fn (array $combos): array => array_replace_recursive($combos, ['opponent' => ['graph' => ['others' => [
-                2 => ['plays' => 433],
+            static fn (array $combos): array => array_replace_recursive($combos, ['opponent' => ['chains' => ['others' => [
+                1 => ['plays' => 1],
             ]]]]),
             'sans partie',
         ];
         yield 'deux lignes échangées' => [
             static function (array $combos): array {
-                $suites = &$combos['deck']['outside']['suites'];
+                $suites = &$combos['deck']['chains']['suites'];
                 [$suites[0], $suites[1]] = [$suites[1], $suites[0]];
 
                 return $combos;
@@ -220,25 +207,21 @@ final class CombosExampleTest extends TestCase
         self::assertStringContainsString('first.combos demandé, pas compté', implode("\n", self::violations($asked)));
 
         $asked = self::vector();
-        foreach (['1.1', '1.3'] as $format) {
+        foreach (['1.1', '2.0'] as $format) {
             $asked['synthesis']['format'] = $format;
-            self::assertStringContainsString('le format 2.0', implode("\n", self::violations($asked)));
+            self::assertStringContainsString('le format 3.0', implode("\n", self::violations($asked)));
         }
 
-        $asked = self::vector();
-        unset($asked['synthesis']['opponents'][0]['first']['combos']['deck']['outside']);
-        $said = implode("\n", self::violations($asked));
-        self::assertStringContainsString('first.combos.deck.outside demandé, pas compté', $said);
-
-        $graph = self::vector();
-        $graph['configuration']['synthesis'] = ['measures', 'combos'];
-        $said = implode("\n", self::violations($graph));
-        self::assertStringContainsString('second.combos.opponent.outside compté sans être demandé', $said);
+        $former = CombosVector::former();
+        $former['configuration']['synthesis'] = ['measures', 'combos'];
+        $said = implode("\n", self::violations($former));
+        self::assertStringContainsString('le format 3.0', $said);
+        self::assertStringContainsString('first.combos.deck des combos d\'un format d\'avant', $said);
 
         $unasked = self::vector();
         $unasked['configuration']['synthesis'] = ['measures'];
         $said = implode("\n", self::violations($unasked));
-        self::assertStringContainsString('le format 2.0', $said);
+        self::assertStringContainsString('le format 3.0', $said);
         self::assertStringContainsString('second.combos compté sans être demandé', $said);
     }
 

@@ -177,6 +177,23 @@ export function suiteLabel(cards, names) {
     return cards.map((card) => names.cards[card] ?? card).join(' → ');
 }
 
+/** Ce qu'une carte a fait à une autre, par la forme de leur lien (`combos.md#lien`). */
+const ACTS = {
+    equipped: 'equipped to', played: 'played by', targeted: 'targeted by', triggered: 'triggered by',
+};
+
+/**
+ * Les liens d'une chaîne, dans son ordre : `Zetatech Faceplate (2) equipped to River Ward (1)`. Le rang d'une carte la distingue de son double.
+ * Seul un Gear posé se dit de celui qui agit ; les autres, de la carte qui a été jouée, touchée ou déclenchée.
+ */
+export function linkLabels({ cards, links }, names) {
+    const card = (rank) => `${names.cards[cards[rank]] ?? cards[rank]} (${rank + 1})`;
+
+    return links.map(({ from, to, form }) => (form === 'equipped'
+        ? `${card(from)} ${ACTS[form]} ${card(to)}`
+        : `${card(to)} ${ACTS[form]} ${card(from)}`));
+}
+
 /** Une façon, tour par tour ; un tour sauté se dit. */
 export function wayLabel(turns, names) {
     return turns.map((cards) => (cards.length === 0 ? 'nothing' : handLabel(cards, names))).join(' | ');
@@ -205,7 +222,9 @@ export function suitesBy(suites, order, length = 0) {
  * dans l'autre, leur compte y est inconnu (`combos.md#additionner`).
  */
 export function suitesOfBoth(ones, others) {
-    const key = ({ cards }) => cards.join('/');
+    const key = ({ cards, links = [] }) => [
+        cards.join('/'), ...links.map(({ from, to, form }) => `${from}>${to}:${form}`),
+    ].join(' ');
     const against = new Map(others.map((row) => [key(row), row]));
     const pairs = ones.filter((row) => against.has(key(row))).map((row) => [row, against.get(key(row))]);
 
@@ -248,7 +267,7 @@ export function namedVariant(name) {
 export function leftOut(notCompared) {
     const why = {
         'openingHand.hands': 'almost all of them are in one campaign only, read them in each',
-        combos: 'only one of the two campaigns counted them, or their values are not in the same points',
+        combos: 'only one of the two campaigns counted them, their values are not in the same points, or one counted linked cards and the other chains',
     };
 
     return notCompared.map((part) => (

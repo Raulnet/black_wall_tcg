@@ -10,12 +10,13 @@ use App\Plugin\CyberpunkTCG\Entity\CyberpunkComboPerformance;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkComboPerformanceRepository;
 
 /**
- * What a combo did, matchup by matchup, through every stored campaign (cyberpunk E17/2.6,
- * `document/engine/combos.md#lire-l-index`).
+ * What cards played one after the other did, matchup by matchup, through every stored campaign (cyberpunk E17/2.6, 2.8,
+ * `document/engine/combos.md#lire-l-index`): every chain of these cards, whatever links them, and the combos of the former
+ * formats.
  *
  * <a id="une-situation"></a>
- * **Lines are added only within one situation**: the signature faced, the position, the conditions
- * ({@see ComboConditions}). Two situations are two performances, side by side.
+ * **Lines are added only within one situation**: what is counted ({@see ComboDefinition}), the links, the signature faced,
+ * the position, the conditions ({@see ComboConditions}). Two situations are two performances, side by side.
  *
  * <a id="memes-parties"></a>
  * **The same games are never added twice**: of two lines that share some, the campaign with the most seeds is added, the
@@ -28,7 +29,7 @@ use App\Plugin\CyberpunkTCG\Repository\CyberpunkComboPerformanceRepository;
  * @phpstan-import-type Conditions from ComboConditions
  *
  * @phpstan-type Sums array<string, int|array{total: int, inWins: int}>
- * @phpstan-type Performance array{rivalSignature: string, position: string, conditions: Conditions, sums: Sums,
+ * @phpstan-type Performance array{definition: string, links: string, rivalSignature: string, position: string, conditions: Conditions, sums: Sums,
  *     campaigns: list<int>, apart: list<array{campaign: int, sharesWith: non-empty-list<int>, sums: Sums}>}
  */
 final readonly class ComboPerformances
@@ -42,7 +43,7 @@ final readonly class ComboPerformances
     /**
      * @param list<string> $cards in the order they are played
      *
-     * @return list<Performance> by signature faced, then position, then conditions; none when no campaign wrote it
+     * @return list<Performance> chains first, by links, signature faced, position, then conditions; none when no campaign wrote it
      */
     public function of(Game $game, array $cards): array
     {
@@ -53,7 +54,8 @@ final readonly class ComboPerformances
         $campaigns = array_column($this->campaigns->summaries($game), null, 'id');
         $situations = [];
         foreach ($rows as $row) {
-            $situations[implode(' ', [$row->rivalSignature, $row->position, $row->conditions])][] = $row;
+            $of = [$row->definition, $row->links, $row->rivalSignature, $row->position, $row->conditions];
+            $situations[implode(' ', $of)][] = $row;
         }
         ksort($situations);
 
@@ -91,6 +93,8 @@ final readonly class ComboPerformances
         $campaign = $campaigns[(int) $added[0]->campaign->getId()];
 
         return [
+            'definition' => $added[0]->definition,
+            'links' => $added[0]->links,
             'rivalSignature' => $added[0]->rivalSignature,
             'position' => $added[0]->position,
             'conditions' => ComboConditions::of($campaign['configuration'], $campaign['settings'], $added[0]->seat),

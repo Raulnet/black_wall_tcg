@@ -64,10 +64,6 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         if ([] !== $refused) {
             return $refused;
         }
-        if (SynthesisCombos::isOutsideAlone($configuration)) {
-            $refused[] = self::violation('$.synthesis', 'The suites outside the graph (`outside`) are a family of `combos`: '
-                . 'they are asked beside it, never alone.');
-        }
         foreach ($this->lists->violations($configuration) as $path => $message) {
             $refused[] = self::violation($path, $message);
         }
@@ -112,7 +108,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         $deck = $this->lists->deck($configuration);
         $opponents = $this->lists->opponents($configuration);
         $combos = SynthesisCombos::isAsked($configuration)
-            ? $this->combos->of([$deck['list'], ...array_column($opponents, 'list')], CombosAsked::limit($settings))
+            ? $this->combos->of(CombosAsked::limit($settings))
             : null;
         $answer = $this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,
