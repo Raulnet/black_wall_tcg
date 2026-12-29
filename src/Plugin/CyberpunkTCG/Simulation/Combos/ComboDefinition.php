@@ -22,6 +22,12 @@ enum ComboDefinition: string
         return isset($seat[self::Chain->key()]) ? self::Chain : self::Combo;
     }
 
+    /** What a synthesis that counts them counts, read without its rows: they are not served with it. */
+    public static function ofFormat(string $format): self
+    {
+        return version_compare($format, '3.0', '>=') ? self::Chain : self::Combo;
+    }
+
     /** The key its rows are written under, in the part of a seat. */
     public function key(): string
     {

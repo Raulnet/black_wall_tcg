@@ -73,7 +73,7 @@ final class SynthesisComparison
         }
         ksort($combos['points']);
 
-        return [ComboDefinition::of($combos['deck']), $combos['points']];
+        return [ComboDefinition::ofFormat($synthesis['format']), $combos['points']];
     }
 
     /**
