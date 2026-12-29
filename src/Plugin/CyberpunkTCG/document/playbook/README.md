@@ -279,7 +279,7 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 | le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, et la part jouée [pendant le tour adverse](../engine/combos.md#noeud-adverse) |
 | `break`, `gameOver` | `interrupted`, `gameOver` |
 
-Un DRIFT dont il ne reste aucune partie ne s'écrit pas. **Il manque encore le contre** ([E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md)). **Le croiser avec ce qui est venu ensuite** coûterait dix fois plus que `then` : c'est pourquoi il garde ses propres `games`. Une branche étant nommée [par sa carte et ses liens](../engine/combos.md#ligne-issue),
+Un DRIFT dont il ne reste aucune partie ne s'écrit pas. **Le contre** est [le `counter`](../engine/combos.md#contre) de la même ligne, quand la campagne demande `rival_plays`. **Le croiser avec ce qui est venu ensuite** coûterait dix fois plus que `then` : c'est pourquoi il garde ses propres `games`. Une branche étant nommée [par sa carte et ses liens](../engine/combos.md#ligne-issue),
 deux DRIFT peuvent avoir la même carte ; les réunir ou non est à la dérivation ([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)).
 
 <a id="ecart-local"></a>

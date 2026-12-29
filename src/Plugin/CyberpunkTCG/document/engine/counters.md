@@ -25,7 +25,7 @@ de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-cate
 | **play relatif** | [un bon geste du moment](#relatif), hors du livre |
 | **contre** | [toutes les cartes que l'adversaire a jouées](combos.md#contre) après un début, counter ou non |
 
-**« Counter » et « contre » restent deux mots** : le contre liste ce que l'adversaire a joué, sans dire si cela a agi ; un counter a agi. Parmi les cartes d'un contre, celles qui ont fait un counter seront dites par [la 2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
+**« Counter » et « contre » restent deux mots** : le contre liste ce que l'adversaire a joué, sans dire si cela a agi ; un counter a agi. Parmi les cartes d'un contre, celles qui ont fait un counter [sont marquées](combos.md#contre-marque) ([E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md#livree)).
 
 <a id="acte"></a>
 ## L'acte
@@ -232,7 +232,7 @@ La synthèse d'une campagne n'est stockée que si, dans chaque liste :
 <a id="memoire"></a>
 ## La mémoire
 
-Demandés, ils ajoutent à [ce qu'une partie garde](combos.md#memoire) 16 octets, plus 2 par play et 22 par acte : **0,1 à 0,2 Ko par partie** dans l'exemple, qui a deux à cinq actes par partie. Rien sinon. Le compte grandit avec les lignes différentes, quelques dizaines par siège.
+Demandés, ils ajoutent à [ce qu'une partie garde](combos.md#memoire) 24 octets, plus 2 par play et 26 par acte : **0,1 à 0,2 Ko par partie** dans l'exemple, qui a deux à cinq actes par partie. Rien sinon. Le compte grandit avec les lignes différentes, quelques dizaines par siège.
 Dans la synthèse, une ligne pèse 0,3 à 0,4 Ko, donc cent lignes 40 Ko au plus par siège et par position ; les dix listes ont de 18 à 31 noms. [À mesurer](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md#mesurer).
 
 <a id="exemple"></a>
