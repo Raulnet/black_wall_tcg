@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**871 ADR.**
+**872 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -877,3 +877,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) | 2026-12-29 | acceptée ; précise l'[ADR 0941](0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md) et cadre les fiches E17/1.5, 2.9 et la reprise de la 2.2 | Un counter stoppe ou réduit un KPI de l'adversaire ; il défend, attaque ou contrôle, et un play relatif reste hors du livre |
 | [0946](0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md) | 2026-12-29 | acceptée ; précise l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) | Les seize lectures du contrat d'un counter sont validées |
 | [0947](0947-les-douze-lectures-du-releve-des-counters-sont-validees.md) | 2026-12-29 | acceptée ; précise l'[ADR 0946](0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md) | Les douze lectures du relevé des counters sont validées |
+| [0948](0948-une-chaine-peut-n-avoir-pour-but-que-la-power-ou-le-nombre-d-units-le-nombre-d-units-est-un-kpi-a-part-de-la-power.md) | 2026-12-29 | acceptée ; complète l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) | Une chaîne peut n'avoir pour but que la Power ou le nombre d'Units ; le nombre d'Units est un KPI à part de la Power |
