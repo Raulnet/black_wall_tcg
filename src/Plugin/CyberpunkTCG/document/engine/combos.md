@@ -65,7 +65,7 @@ Une campagne compte cette partie quand [sa configuration la demande](#demander) 
 
 <a id="ordre"></a>
 - **L'ordre est celui du jeu**, d'un tour à l'autre comme dans un même tour. Le moteur le connaît en jouant : une carte prend sa place quand son siège la joue, l'appelle ou
-  l'active ; une carte qu'un effet fait jouer vient après celle dont l'effet la joue. La partie [`actions`](synthesis.md#actions) de la synthèse, elle, ne garde aucun ordre dans le tour.
+  l'active ; une carte qu'un effet fait jouer vient après celle dont l'effet la joue ; ce qu'il joue [pendant le tour adverse](#tour) vient avant ce qu'il joue à son tour suivant. La partie [`actions`](synthesis.md#actions) de la synthèse, elle, ne garde aucun ordre dans le tour.
 - **Une carte compte autant de fois qu'elle a été jouée**, et chaque fois est un maillon à elle. La jouer ou l'activer de nouveau n'allonge une chaîne que si cette fois-là a agi : `River Ward → River Ward` n'en est plus une.
 - **Une chaîne en contient d'autres** : toute partie de ses cartes, prise dans l'ordre et qui est elle-même une chaîne, est comptée aussi, avec les seuls liens de ses cartes à elle.
 - **2 à 4 cartes et quatre tours restent**. Le lien borne déjà la suite : l'exemple passe de 703 combos à 17 chaînes. Mais une racine qui sert longtemps, *River Ward* ou *Jackie Welles*, en ferait une par sous-ensemble
@@ -94,7 +94,8 @@ Une campagne compte cette partie quand [sa configuration la demande](#demander) 
 
 <a id="a-qui"></a>
 **À quelle fois d'une carte le lien va-t-il ?** Une carte appelée puis activée deux fois est trois maillons possibles. **Une activation ne porte que ce que sa ligne a fait et l'événement de s'incliner pour elle ; tout le reste, porter un Gear, être ciblée, une
-capacité déclenchée, va à la fois où la carte est entrée en jeu.**
+capacité déclenchée, va à la fois où la carte est entrée en jeu.** Une Legend jouée du Legends area, en {Go Solo} ou non, entre au field avec les Gears qu'elle porte (4.12) : chacun est posé sur ce nouveau play-là aussi,
+un lien `equipped` de plus.
 
 <a id="grace-a-elle"></a>
 ### Où « grâce à elle » s'arrête
@@ -160,6 +161,8 @@ A  Zetatech, tour 1
 
 - **La ligne est la branche qui creuse le plus**, par adversaire et par position ; la synthèse ne la nomme pas ([DRIFT et BREAK](#drift-break)).
 - **Un DRIFT prolonge la ligne ou en sort.** Si la ligne est ABC, jouer D ensuite est un DRIFT qui la prolonge, de −3 à +19 ici ; jouer D à la place de C en est un qui en sort. Il peut valoir plus ou moins : ce n'est pas un échec.
+- **Le tour adverse est un nœud de DRIFT comme un autre** ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)). *River Ward* y est activé en {Quick} et joue un Gear : posé sur une Unit, il la protège ; posé sur *Adam Smasher*, il prépare le {Go Solo} du tour suivant et ses deux Gigs. Avec deux
+  Gears différents, ce sont deux branches de *River Ward*. **Avec le même Gear, la première est le début de la seconde** : `River Ward → Zetatech`, puis `River Ward → Zetatech → Adam Smasher`. L'Unit protégée, en place avant la racine, n'est [dans aucune des deux](#meredith).
 - **La value est celle des tours**, donc ABCD et ABD, qui finissent au même tour, valent ici autant. Seules les parties où l'une est jouée sans l'autre les séparent.
 - **L'ordre nomme toujours** : au rang 1, `River Ward → Mantis Blades → Zetatech` et `River Ward → Zetatech → Mantis Blades`, toutes deux jouées, sont deux branches.
 
@@ -239,20 +242,22 @@ la sienne. **Reconnaître une chaîne possible depuis la main et le board est un
 
 | Compte comme jouée | Règle |
 |---|---|
-| une carte jouée : Unit, Gear, Program, Legend du Legends area, {Go Solo} | 8.13, 11.7.1, 11.29.1 |
+| une carte jouée : Unit, Gear, Program, Legend du Legends area, {Go Solo}, un Program {Quick} en réaction | 8.13, 11.7.1, 11.29.1, 9.10.1 |
 | une carte qu'un effet de son propre siège fait jouer, payée ou « for free » | 11.7.2, 11.7.3 |
-| une Legend appelée, par l'action ou par un effet | 8.12, 11.14.1 |
-| une capacité activée, sous la carte dont la ligne est activée | 8.14, 10.18 |
+| une Legend appelée, par l'action, en réaction ou par un effet | 8.12, 11.14.1, 11.14.2.2 |
+| une capacité activée, à son tour ou en réaction, sous la carte dont la ligne est activée | 8.14, 10.18, 9.10 |
 
 - **Le nom seul** : jouer *River Ward* et l'activer s'écrivent pareil, et c'est [le lien](#identite) qui les distingue. Un choix fait pendant un effet ne
   s'écrit pas.
-- **N'y entrent pas** : vendre (8.11), attaquer (8.15), passer (8.9), et un effet déclenché, que personne ne joue.
+- **N'y entrent pas** : vendre (8.11), attaquer (8.15), bloquer (9.9), passer (8.9), et un effet déclenché, que personne ne joue.
 
 <a id="tour"></a>
 ### Les tours qui comptent
 
-- **Les propres tours du siège** (8.1), [numérotés](synthesis.md#le-tour) 1, 2, 3… Ce qu'il joue pendant le tour adverse, en réaction (9.7 : une Legend
-  appelée, un Program {Quick}, un {Blocker}), n'y est pas.
+- **Les propres tours du siège** (8.1), [numérotés](synthesis.md#le-tour) 1, 2, 3… La fenêtre se compte en eux.
+- **Ce qu'il joue pendant le tour adverse compte aussi, et se range au propre tour suivant**, avant ce qu'il y joue ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)). En réaction (9.7) : une Legend appelée, un Program ou une ligne {Quick} ; ou la carte qu'un effet joue alors. Elle peut lier, être liée, et être la
+  racine : *River Ward*, activé pendant le tour adverse, pose un Gear sur *Adam Smasher*, qui part en {Go Solo} au tour suivant. `River Ward → Zetatech → Adam Smasher` est une chaîne d'écart 0. **Les cartes de l'adversaire, elles, n'en sont jamais.**
+- **Si la partie finit avant ce tour suivant**, la carte n'a pas de tour où se ranger : elle n'est d'aucune chaîne *(proposé)*.
 - **Un tour existe si sa Main Phase s'est ouverte** (8.8). Une partie finie avant, au compte des sept Gigs (1.10.1) ou à la pioche (1.14), n'a
   pas joué ce tour. Une partie finie pendant la Main Phase, si.
 - **Un tour sans carte compte dans l'écart** comme un autre : il peut être sauté, jamais être le premier ni le dernier d'une fenêtre.
@@ -301,10 +306,15 @@ suivant, le seul où elle aurait attaqué. En contrepartie, ce qu'il reprend à 
 | Cas | Ce qui se lit |
 |---|---|
 | **écart 0** | `a = b` : le même calcul, sur un seul tour |
+| **la chaîne part pendant le tour adverse** | rien ne change : celui qui la joue part de la fin de son tour `a − 1`, donc d'avant ce tour adverse ([pourquoi](#depart-adverse)) |
 | **la chaîne part au tour 1** | avant la partie, chacun est à ce que la règle donne : une avance de 0, sans Power |
 | **la partie finit pendant un tour** dont la Main Phase était ouverte | ce tour existe : on le relève à la fin de la partie. C'est en overtime (1.11), 26 à 41 % des parties de [la mesure](#mesure) |
 | **la partie finit avant le tour adverse suivant**, ou à son ouverture (1.10.1) | ce tour n'existe pas : la dernière avance connue de l'adversaire est répétée, il n'a rien gagné ni perdu. 7 à 17 % des fenêtres |
 | **une référence nulle** | la question ne se pose pas : rien n'est divisé. La Power entre telle quelle |
+
+<a id="depart-adverse"></a>
+**Une chaîne commencée pendant le tour adverse garde ce qu'elle y a posé** *(proposé)*. Le relevé de départ de son siège est la fin de son propre tour d'avant, qui existe déjà : le Gear que *River Ward* pose ensuite est donc dans le gain. **On y perd ce qu'elle a retiré à l'adversaire pendant ce tour-là** : il est
+relevé à la fin de ce même tour, une Unit déjà vaincue n'y est plus. Partir de son tour d'avant la garderait, mais lui compterait un tour de plus qu'à celui qui joue la chaîne. Et ce que l'adversaire a pris pendant ce tour adverse est retiré à la chaîne, comme il l'était déjà.
 
 - **Entière, déterministe, additionnable** : que des entiers, aucune moyenne, aucun arrondi. Elle ne dépend ni du pool d'un scénario, ni des autres parties, ni du partage des fils.
 - **Deux fenêtres qui se suivent s'additionnent** : la value des tours 2 à 5 est celle de 2 à 3 plus celle de 4 à 5.
@@ -476,7 +486,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `games` | les parties où ce siège l'a jouée | `games` de la position |
 | `wins` | celles que **ce siège** a gagnées | `games` de la ligne |
 | `value` | [la value](#value) de la fois retenue, en points ; `total` n'est négatif ou nul que pour un [début](#limite) | `games` : **la value moyenne par partie** |
-| `startTurn` | le tour propre du siège où cette fois commence | `games` : **le tour moyen de départ** |
+| `startTurn` | le tour propre du siège où cette fois commence ; celui qui suit, si elle commence [pendant le tour adverse](#tour) | `games` : **le tour moyen de départ** |
 | `gap` | [l'écart](#ecart) : les tours entre sa première carte et sa dernière | `games` : **l'écart moyen** |
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
@@ -508,7 +518,7 @@ Pour les combos, il est de 1,5 en moyenne pour deux cartes, 2,2 pour trois et 2,
 ### Les quatre mesures
 
 Ce sont celles de [`measures`](synthesis.md#mesures), prises pour le siège sur [la fenêtre retenue](#depart), **tours sautés compris** : pour chacun de ses
-propres tours, de son début au début du tour adverse qui suit, effets de fin de tour compris. Les tours adverses n'y sont pas, alors que [la value](#moments) relève l'adversaire à la fin des siens.
+propres tours, de son début au début du tour adverse qui suit, effets de fin de tour compris. Les tours adverses n'y sont pas, alors que [la value](#moments) relève l'adversaire à la fin des siens : la Power d'un Gear joué [pendant l'un d'eux](#tour) est dans la value de sa chaîne, pas dans `powerPlayed` *(proposé)*.
 
 - **Ce sont les mesures des tours entiers, pas des cartes** : ce que Viktor fait pendant `River Ward → Zetatech` y est. Elles disent ce que le siège a fait pendant qu'il
   jouait la chaîne, pas ce qu'elle a causé.
@@ -579,8 +589,8 @@ partie, celle de la ligne de la dérive dans `suites`, qui est prise à la meill
 
 **Le contre est ce que l'adversaire a [joué, appelé ou activé](#action) après la dernière carte du début**, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie.
 
-- **Ses réactions pendant le tour du siège y entrent** (9.7 à 9.10) : une Legend appelée, une Unit qui active son {Blocker} (11.28.2), un Program ou un effet {Quick}. C'est la différence avec
-  [les tours qui comptent](#tour) d'une combo.
+- **Ses réactions pendant le tour du siège y entrent** (9.7 à 9.10) : une Legend appelée, une Unit qui active son {Blocker} (11.28.2), un Program ou un effet {Quick}. Le {Blocker} est la seule qui n'est pas
+  [un play](#action).
 - **Par son nom, une fois par partie** : *Alt Cunningham* appelée puis activée dans l'intervalle compte une partie.
 - **L'ordre de jeu fait foi** : ce qu'il joue en réponse à la dernière carte du début est dans le contre ; ce qu'il joue en réponse à la carte qui suit n'y est pas, mais dans celui du début d'une carte de plus.
 - **`none` compte les parties où il n'a rien joué** dans l'intervalle : c'est une réponse, pas un relevé absent.
@@ -993,13 +1003,13 @@ le fichier reste lisible, à 56 Ko, et montre ce que la limite écarte et les d�
 
 Le début ajouté chez les combos du deck étudié est `6th Street → Royce`, à +5 : 27 combos ont une value positive, il n'est pas dans les vingt premières, et il est là pour `6th Street → Royce → Zetatech`. Hors du graphe, le début
 ajouté chez l'adversaire est sans value : il ne serait pas écrit pour lui-même. L'adversaire gagne le rang 1, donc ses `wins` y sont. Aucune des deux
-parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin pendant un tour.
+parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin pendant un tour. `baseline` ne réagit jamais ([ADR 0693](../../../../../docs/adr/0693-baseline-joue-la-premiere-action-legale-dans-un-ordre-ecrit.md)) : ses campagnes n'ont aucun play du tour adverse.
 
 <a id="a-ecrire"></a>
 <a id="gardes"></a>
 ## Comment elle se compte, et ce qui la tient
 
-- **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre de jeu](#ordre), ses quatre relevés et ses quatre mesures,
+- **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre de jeu](#ordre), combien l'ont été pendant le tour adverse d'avant, ses quatre relevés et ses quatre mesures,
   [le tour coupé par la fin](#moments) compris ; `count/links.rs` y relève [les liens](#releve) ; `campaign/combos/` en fait les chaînes. La partie [`values`](synthesis.md#values) n'y gagne rien : le tour coupé n'y est pas.
 - **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : l'échelle, les points et ce que la règle donne à chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). **Pas les liens** : ils viennent de la partie. Ce fichier entre donc
   dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer), l'index des interactions non.
@@ -1021,12 +1031,15 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 | un vol, un jet ou un combat causé par un effet, un effet de remplacement | aucun lien `triggered` ; ce que la capacité touche ensuite reste `targeted` |
 | un déclencheur créé (« à la fin de ce tour… ») | il agit au nom de la carte qui l'a créé, sans lien `triggered` |
 | une carte rejouée, ou jouée en Go Solo | son nouveau play : ce qui suit va à lui |
-| une carte jouée pendant le tour adverse | aucun play, donc aucun lien, ni d'elle ni vers elle |
-| un fait du tour adverse entre deux cartes déjà jouées | au tour suivant du siège, donc [trop tard](#grace-a-elle) pour une chaîne |
+| les Gears que porte une Legend jouée du Legends area | un lien `equipped` de chacun vers ce nouveau play |
+| une carte jouée pendant le tour adverse | un play, [rangé au propre tour suivant](#tour) ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)) ; aucun si la partie finit avant |
+| un fait du tour adverse dont l'une des deux cartes y est jouée | au tour suivant du siège, où elle est rangée : à l'heure |
+| un fait du tour adverse entre deux cartes jouées avant lui | au tour suivant du siège aussi, donc [trop tard](#grace-a-elle) pour une chaîne |
+| un {Blocker} | aucun play : il ne joue rien et n'agit sur aucune carte du siège |
 | le même fait répété entre les deux mêmes plays | un seul lien, le premier |
 | deux liens de même forme entre deux cartes, un dans chaque sens | les deux, celui de la première carte d'abord |
 
-**Rejouer une partie les montre** : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `links` à côté du pas qui les fonde, et `brought` à côté de celui qui met une carte en main, que la campagne demande `combos` ou non. `late: true` dit un lien trop tardif pour une chaîne.
+**Rejouer une partie les montre** : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `links` à côté du pas qui les fonde, et `brought` à côté de celui qui met une carte en main, que la campagne demande `combos` ou non. `late: true` dit un lien trop tardif pour une chaîne, `rival: true` une carte jouée pendant le tour adverse qui précède son `turn`. **La synthèse ne le dit pas** : elle compte ces plays au tour où ils se rangent.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 

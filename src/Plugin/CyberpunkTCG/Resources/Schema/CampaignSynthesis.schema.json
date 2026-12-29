@@ -1190,7 +1190,7 @@
           "$ref": "#/$defs/Balance"
         },
         "startTurn": {
-          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; `total` divisé par `games` est le tour moyen de départ.",
+          "description": "Le tour propre du siège où la fois retenue commence, son 1er, son 2e… ; celui qui suit, si elle commence pendant le tour adverse ; `total` divisé par `games` est le tour moyen de départ.",
           "$ref": "#/$defs/Measure"
         },
         "gap": {
