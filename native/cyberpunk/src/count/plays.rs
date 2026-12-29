@@ -18,6 +18,7 @@ use std::sync::LazyLock;
 
 use serde::Serialize;
 
+use super::counters::{Act, Counters, SeatActs, Stance, Target};
 use super::links::{Form, Links, SeatLinks};
 use super::measured::Measured;
 use super::{ValueCount, ValueTurn, Values, Watch};
@@ -53,6 +54,8 @@ pub(crate) struct SeatPlays {
     pub(crate) cut: bool,
     /// Ce que ses cartes se sont fait, chacune par le rang de son play dans tous ces tours mis bout à bout.
     pub(crate) links: SeatLinks,
+    /// Ce qu'elles ont pris à l'adversaire ; vide quand personne ne le demande.
+    pub(crate) acts: SeatActs,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,8 +77,9 @@ pub(crate) struct Plays {
     pub(super) cards: HashMap<String, u16>,
     seats: [Seat; 2],
     links: Links,
+    counters: Option<Counters>,
     /// La Main Phase du tour en cours s'est ouverte ([pourquoi](self#un-tour)).
-    open: bool,
+    pub(super) open: bool,
 }
 
 struct Seat {
@@ -88,7 +92,8 @@ struct Seat {
 }
 
 impl Plays {
-    pub(crate) fn of(origin: &GameState) -> Result<Plays, Guard> {
+    /// `counters` : relever aussi [les actes](super::counters), qui coûtent quelques lectures de plus par pas.
+    pub(crate) fn of(origin: &GameState, counters: bool) -> Result<Plays, Guard> {
         let mut cards = HashMap::new();
         for card in origin.seats.iter().flat_map(targets::all_cards) {
             let slug = card.card.slug();
@@ -114,6 +119,7 @@ impl Plays {
             cards,
             seats: [seat(0)?, seat(1)?],
             links: Links::new()?,
+            counters: counters.then(Counters::new).transpose()?,
             open: false,
         })
     }
@@ -128,15 +134,26 @@ impl Plays {
             let reading = self.values.cut(end, seat)?;
             self.seats[seat].ends(reading);
         }
+        let acts = match self.counters {
+            Some(counters) => {
+                let turns = [0, 1].map(|seat| (self.seats[seat].turns.len(), cut == Some(seat)));
+                let [zero, one] = [0, 1].map(|seat: usize| self.seats[seat].cards());
+                counters.settled(&self.links, turns, [&zero, &one])
+            }
+            None => Default::default(),
+        };
         let [zero, one] = self.seats.map(|seat| seat.turns);
-        let [zeros, ones] = self
+        let links = self
             .links
             .settled([&zero, &one].map(|turns| turns.iter().map(|turn| turn.cards.len()).sum()));
-        let plays = [(0, zero, zeros), (1, one, ones)].map(|(seat, turns, links)| SeatPlays {
-            turns,
-            cut: cut == Some(seat),
-            links,
-        });
+        let ([zeros, ones], [zero_acts, one_acts]) = (links, acts);
+        let plays =
+            [(0, zero, zeros, zero_acts), (1, one, ones, one_acts)].map(|(seat, turns, links, acts)| SeatPlays {
+                turns,
+                cut: cut == Some(seat),
+                links,
+                acts,
+            });
 
         Ok((plays, self.values.settled(end, deck)?))
     }
@@ -207,7 +224,51 @@ struct NotedBrought {
     with: Option<Named>,
 }
 
+/// Un acte à côté du fait qui le fonde ; `late` : hors de la fenêtre de sa carte, il n'est pas compté.
+#[derive(Serialize)]
+struct NotedAct {
+    seat: i64,
+    form: Stance,
+    by: Named,
+    /// Le propre tour du siège où il se range, si ce tour a lieu.
+    turn: u16,
+    reduced: Vec<NotedAmount>,
+    /// Les cartes adverses qui viennent de quitter le jeu : si l'une casse une chaîne ne se sait qu'à la fin.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    removed: Vec<Named>,
+    /// Un combat qu'aucun blocage n'a ouvert : compté s'il casse une chaîne, et seulement alors.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    ordinary: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    rival: bool,
+    late: bool,
+}
+
+#[derive(Serialize)]
+struct NotedAmount {
+    target: Target,
+    amount: u16,
+}
+
 impl Plays {
+    fn noted_act(&self, act: &Act) -> NotedAct {
+        let seat = usize::from(act.seat == 1);
+        let amounts = Target::ALL.into_iter().zip(act.reduced);
+        let amounts = amounts.filter(|&(_, amount)| amount > 0);
+
+        NotedAct {
+            seat: act.seat,
+            form: act.stance,
+            by: self.named(seat, act.play),
+            turn: act.turn,
+            reduced: amounts.map(|(target, amount)| NotedAmount { target, amount }).collect(),
+            removed: act.removed.iter().map(|&play| self.named(1 - seat, play)).collect(),
+            ordinary: act.ordinary,
+            rival: act.rival,
+            late: act.late(),
+        }
+    }
+
     /// Le play de ce rang, qui est au plus celui qui vient d'être joué.
     fn named(&self, seat: usize, play: u16) -> Named {
         let Seat {
@@ -233,6 +294,13 @@ impl Plays {
 }
 
 impl Seat {
+    /// La carte de chacun de ses plays, ceux qui n'ont pas de tour compris.
+    fn cards(&self) -> Vec<u16> {
+        let turns = self.turns.iter().flat_map(|turn| &turn.cards);
+
+        turns.chain(&self.playing).copied().collect()
+    }
+
     fn ends(&mut self, reading: ValueTurn) {
         self.turns.push(OwnTurn {
             reading,
@@ -256,6 +324,9 @@ impl Watch for Plays {
                 _ => {}
             }
         }
+        if let Some(counters) = &mut self.counters {
+            counters.stepped(&self.links, step)?;
+        }
         self.links.stepped(step)?;
         match step.step {
             ImposedStep::Turn(TurnStep::OpenMainPhase) => self.open = true,
@@ -275,6 +346,9 @@ impl Watch for Plays {
         self.values.answered(fact, paid, after)?;
         for seat in &mut self.seats {
             seat.measured.answered(fact, paid, after)?;
+        }
+        if let Some(counters) = &mut self.counters {
+            counters.answered(&self.links, fact, after)?;
         }
         self.links.answered(fact, after)?;
         match fact.option() {
@@ -303,9 +377,12 @@ impl Watch for Plays {
                 with: with.map(|with| self.named(seat, with)),
             }));
         }
+        let last = self.counters.iter().flat_map(|counters| counters.last(&self.links));
+        let counters: Vec<NotedAct> = last.map(|act| self.noted_act(act)).collect();
         let written = [
             (!links.is_empty()).then(|| format!("\"links\":{}", to_php_json(&links))),
             (!brought.is_empty()).then(|| format!("\"brought\":{}", to_php_json(&brought))),
+            (!counters.is_empty()).then(|| format!("\"counters\":{}", to_php_json(&counters))),
         ];
 
         written

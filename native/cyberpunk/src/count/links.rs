@@ -77,11 +77,22 @@ pub(crate) struct SeatLinks {
     pub(crate) brought: Vec<Brought>,
 }
 
+/// Le nombre de tours entre la première carte d'une chaîne et sa dernière, au plus ; entre une carte mise en main et le tour où elle est
+/// jouée, et entre la carte d'un counter et son dernier acte aussi.
+pub(crate) const WIDEST: usize = 3;
+
 /// Le play d'une carte ([lequel](self#a-quel-play)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Entry {
-    seat: i64,
-    play: u16,
+pub(super) struct Entry {
+    pub(super) seat: i64,
+    pub(super) play: u16,
+}
+
+/// Où en est un siège à un instant : le tour où il joue, ou jouera, et combien de plays il a faits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Told {
+    turn: u16,
+    plays: usize,
 }
 
 /// Ce qu'un effet en attente ou en cours doit à des cartes jouées.
@@ -118,7 +129,8 @@ enum Act<'a> {
 #[derive(Debug, Default)]
 struct Seat {
     found: SeatLinks,
-    plays: u16,
+    /// Le propre tour de chaque play, et le play où la même carte est entrée en jeu : lui-même, sauf pour une activation.
+    plays: Vec<(u16, u16)>,
     /// Les propres tours finis.
     ended: u16,
     held: HashMap<String, Held>,
@@ -136,6 +148,13 @@ pub(super) struct Links {
     created: Vec<(String, String, Option<Entry>)>,
     /// Le pas en cours.
     step: usize,
+}
+
+/// Les cartes que l'instruction `at` de l'effet en cours a liées.
+pub(super) fn bound<'a>(state: &'a GameState, at: &'a str) -> impl Iterator<Item = &'a String> {
+    let done = state.effects.resolving.iter().flat_map(|one| &one.done);
+
+    done.filter(move |one| one.at == at).flat_map(|one| &one.cards)
 }
 
 fn index(seat: i64) -> usize {
@@ -189,11 +208,89 @@ impl Links {
     }
 
     /// Le tour où ce siège joue, ou jouera.
-    fn turn(&self, seat: i64) -> u16 {
+    pub(super) fn turn(&self, seat: i64) -> u16 {
         self.seats[index(seat)].ended + 1
     }
 
-    fn entry(&self, card: &str) -> Option<Entry> {
+    /// Le pas en cours.
+    pub(super) fn steps(&self) -> usize {
+        self.step
+    }
+
+    /// Le play de la source de cet effet.
+    pub(super) fn source(&self, effect: i64) -> Option<Entry> {
+        self.effects.get(&effect).and_then(|effect| effect.source)
+    }
+
+    /// Le propre tour où ce play est joué, qu'il ait lieu ou non.
+    pub(super) fn played(&self, seat: i64, play: u16) -> u16 {
+        self.seats[index(seat)].plays[usize::from(play)].0
+    }
+
+    /// Pour chaque play de ce siège, celui où la même carte est entrée en jeu.
+    pub(super) fn bodies(&self, seat: usize) -> Vec<u16> {
+        self.seats[seat].plays.iter().map(|play| play.1).collect()
+    }
+
+    pub(super) fn told(&self, seat: i64) -> Told {
+        Told {
+            turn: self.turn(seat),
+            plays: self.seats[index(seat)].plays.len(),
+        }
+    }
+
+    /// Les plays de celles de ces cartes que `seat` a jouées.
+    pub(super) fn plays_of<'a>(&self, seat: i64, cards: impl IntoIterator<Item = &'a String>) -> Vec<u16> {
+        let entries = cards.into_iter().filter_map(|card| self.entry(card));
+
+        entries
+            .filter(|entry| entry.seat == seat)
+            .map(|entry| entry.play)
+            .collect()
+    }
+
+    /// Si la carte du play `body` de `seat`, partie au pas `step` quand il en était à `told`, a cassé une chaîne
+    /// (`counters.md#chaine`) : deux ou trois cartes déjà liées dont elle était, la fenêtre ouverte, que rien n'a prolongées
+    /// ensuite et dont la fenêtre s'est fermée avant la fin de la partie. `turns` : combien de tours le siège a eus, le dernier coupé
+    /// ou non.
+    pub(super) fn broken(&self, seat: i64, body: u16, told: Told, step: usize, turns: (usize, bool)) -> bool {
+        let Seat { found, plays, .. } = &self.seats[index(seat)];
+        let (played, cut) = turns;
+        let turn = |play: usize| usize::from(plays[play].0);
+        let near = |first: usize, play: &usize| turn(*play) <= turn(first) + WIDEST;
+        // Le premier des deux plays, le second, et le lien fait au tour du second, avant ce pas si `before`.
+        let linked = |one: usize, other: usize, before: bool| {
+            found.links.iter().any(|link| {
+                (usize::from(link.from.min(link.to)), usize::from(link.from.max(link.to))) == (one, other)
+                    && usize::from(link.turn) == turn(other)
+                    && (!before || link.step < step)
+            })
+        };
+        let ended = |chain: &[usize]| {
+            let mut next = (chain[chain.len() - 1] + 1..plays.len()).take_while(|play| near(chain[0], play));
+            chain.iter().any(|&play| plays[play].1 == body)
+                && !next.any(|next| turn(next) <= played && chain.iter().any(|&play| linked(play, next, false)))
+        };
+        let closes = |first: usize| {
+            let last = turn(first) + WIDEST;
+            usize::from(told.turn) <= last && (last < played || (last == played && !cut))
+        };
+
+        (0..told.plays).filter(|&first| closes(first)).any(|first| {
+            let after = |play: usize| (play + 1..told.plays).take_while(move |next| near(first, next));
+            after(first)
+                .filter(|&second| linked(first, second, true))
+                .any(|second| {
+                    ended(&[first, second])
+                        || after(second).any(|third| {
+                            (linked(first, third, true) || linked(second, third, true))
+                                && ended(&[first, second, third])
+                        })
+                })
+        })
+    }
+
+    pub(super) fn entry(&self, card: &str) -> Option<Entry> {
         self.entries.get(card).copied()
     }
 
@@ -227,9 +324,11 @@ impl Links {
             self.entries.remove(card);
             self.seats[index(seat)].held.remove(card)
         };
+        let turn = self.turn(seat);
+        let body = self.entry(card).map(|entry| entry.play);
         let of = &mut self.seats[index(seat)];
-        let play = of.plays;
-        of.plays += 1;
+        let play = of.plays.len() as u16;
+        of.plays.push((turn, body.unwrap_or(play)));
         if let Some(Held { by, with, turn, step }) = held {
             of.found.brought.push(Brought {
                 play,
@@ -334,17 +433,13 @@ impl Links {
         &mut self,
         step: &'a StepTaken,
         effect: i64,
-        at: &str,
+        at: &'a str,
         done: bool,
         body: &'a InstructionBody,
     ) -> Act<'a> {
         let Some(seat) = step.seat else { return Act::None };
         let source = if done { self.acts(effect) } else { None };
-        let bound = || {
-            let resolving = step.state.effects.resolving.as_ref();
-            let done = resolving.into_iter().flat_map(|one| &one.done);
-            done.filter(|one| one.at == at).flat_map(|one| &one.cards)
-        };
+        let bound = || bound(&step.state, at);
         let mut touched: Vec<&String> = Vec::new();
         let mut act = Act::None;
         match body {

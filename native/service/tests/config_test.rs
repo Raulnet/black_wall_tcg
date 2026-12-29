@@ -22,6 +22,7 @@ const DEFAULTS: &str = r#"{
       }
     },
     "combos": {
+      "countersLimit": 100,
       "limit": 100
     },
     "maxThreads": 12,

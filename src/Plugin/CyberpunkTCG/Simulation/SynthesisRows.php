@@ -16,7 +16,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
  *
  * <a id="l-ordre"></a>
  * **The order is the one the engine writes without a rule of its own**: the parts of the name one after the other,
- * `null` first, an integer by its value, a string by its bytes.
+ * `null` first, an integer by its value, a string by its bytes. The targets of a counter are its only exception:
+ * a counter is named by theirs, and lists them in {@see SynthesisCounters::TARGETS their own order}.
  */
 final class SynthesisRows
 {
@@ -43,6 +44,9 @@ final class SynthesisRows
         'followed' => ['card', 'links'],
         'then' => ['card', 'links'],
         'others' => ['length'],
+        'lines' => ['card', 'form', 'reduced'],
+        'counters' => ['form', 'reduced'],
+        'reduced' => ['target'],
     ];
 
     /** @var list<string> the parts of a variant in a name, whatever the order its keys were written in */
@@ -112,6 +116,8 @@ final class SynthesisRows
             $part = $row[$key] ?? null;
             $name = [...$name, ...match (true) {
                 'links' === $key => self::links($part),
+                'reduced' === $key => array_column($part, 'target'),
+                'target' === $key => [[(int) array_search($part, array_keys(SynthesisCounters::TARGETS), true)]],
                 !\is_array($part) => [$part],
                 array_is_list($part) => $part,
                 default => array_map(static fn (string $of): mixed => $part[$of] ?? null, self::VARIANT),
@@ -144,12 +150,13 @@ final class SynthesisRows
     {
         foreach ($node as $key => $value) {
             $at = '' === $path ? (string) $key : $path.'.'.$key;
-            if (\in_array($key, $named, true)) {
+            // What a counter reduced names it by its targets, and says how much of each.
+            if (\in_array($key, $named, true) && 'reduced' !== $key) {
                 continue;
             }
             if (\is_int($value)) {
                 yield [$at, $value];
-            } elseif (\is_array($value) && isset(self::NAMES[$key])) {
+            } elseif (\is_array($value) && array_is_list($value) && isset(self::NAMES[$key])) {
                 yield from self::rows($value, $at, self::NAMES[$key]);
             } elseif (\is_array($value) && !array_is_list($value)) {
                 yield from self::walk($value, $at);
@@ -181,6 +188,7 @@ final class SynthesisRows
     private static function written(mixed $part): string
     {
         return match (true) {
+            \is_array($part) && 1 === \count($part) => array_keys(SynthesisCounters::TARGETS)[$part[0]],
             \is_array($part) => \sprintf(
                 '%d>%d:%s',
                 $part[3],

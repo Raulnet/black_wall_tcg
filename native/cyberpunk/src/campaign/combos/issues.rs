@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde::{Serialize, Serializer};
 
 use super::record::Seen;
-use super::suites::{self, Board, Hashing, LONGEST, Suite, WIDEST};
-use crate::count::{Measure, catalogue};
+use super::suites::{self, Board, Hashing, LONGEST, Suite};
+use crate::count::{Measure, WIDEST, catalogue};
 
 /// `starts[]`.
 #[derive(Debug, Serialize)]

@@ -89,7 +89,7 @@
       }
     },
     "synthesis": {
-      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, ne se demande qu'avec `combos`.",
+      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, et `counters`, ce que les cartes ont pris à l'adversaire, ne se demandent qu'avec `combos`.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -100,7 +100,8 @@
           "variants",
           "values",
           "combos",
-          "starts"
+          "starts",
+          "counters"
         ]
       }
     },

@@ -694,7 +694,8 @@ pub fn use_cost(
     card_id: Option<&str>,
 ) -> Result<i64, Guard> {
     let (state, book) = (question.state(), question.book());
-    let mut paid = cost + use_more(question, seat, keyword)?;
+    let more = use_more(question, seat, keyword)?;
+    let mut paid = cost + more.iter().map(|(_, more)| more).sum::<i64>();
     if let Some(card_id) = card_id {
         for lasting in &state.effects.lasting {
             if !lasting.cards.iter().any(|card| card == card_id) {
@@ -723,17 +724,17 @@ pub fn use_cost(
 }
 
 /// `Persistents::useMore()` : ce que `$seat` paie en plus pour utiliser `$keyword` — chaque ligne qui
-/// s'applique de son rival.
-fn use_more(question: &Question, seat: i64, keyword: Keyword) -> Result<i64, Guard> {
-    let mut more = 0;
+/// s'applique de son rival, avec l'identité de sa carte.
+pub(crate) fn use_more<'a>(
+    question: &Question<'a>,
+    seat: i64,
+    keyword: Keyword,
+) -> Result<Vec<(&'a str, i64)>, Guard> {
+    let mut more = Vec::new();
     for active in question.actives()? {
         if active.effect.verb == Verb::Use && active.effect.keyword == Some(keyword) && seat != active.controller {
-            more += active
-                .effect
-                .cost_change
-                .as_ref()
-                .and_then(|change| change.value)
-                .unwrap_or(0);
+            let change = active.effect.cost_change.as_ref().and_then(|change| change.value);
+            more.push((active.source_id, change.unwrap_or(0)));
         }
     }
 

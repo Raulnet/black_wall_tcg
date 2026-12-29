@@ -12,43 +12,43 @@ use crate::turn::power;
 use crate::whole_game::{self, MAX_TURNS};
 
 /// Une carte prête, face visible ; `s0-…` ou `s1-…` dit son siège.
-fn card(id: &str, slug: &str) -> Value {
+pub(super) fn card(id: &str, slug: &str) -> Value {
     json!({"id": id, "card": slug, "owner": i64::from(id.starts_with("s1")), "faceUp": true, "state": "ready",
         "lag": false, "equippedTo": null})
 }
 
 /// La même, dans une main ou un deck : ni face ni orientation.
-fn hidden(id: &str, slug: &str) -> Value {
+pub(super) fn hidden(id: &str, slug: &str) -> Value {
     json!({"id": id, "card": slug, "owner": i64::from(id.starts_with("s1")), "faceUp": false, "state": null,
         "lag": false, "equippedTo": null})
 }
 
-fn with(mut card: Value, key: &str, value: Value) -> Value {
+pub(super) fn with(mut card: Value, key: &str, value: Value) -> Value {
     card[key] = value;
 
     card
 }
 
-fn spent(card: Value) -> Value {
+pub(super) fn spent(card: Value) -> Value {
     with(card, "state", json!("spent"))
 }
 
-fn face_down(card: Value) -> Value {
+pub(super) fn face_down(card: Value) -> Value {
     with(card, "faceUp", json!(false))
 }
 
-fn eddies(seat: i64, count: usize) -> Vec<Value> {
+pub(super) fn eddies(seat: i64, count: usize) -> Vec<Value> {
     (0..count)
         .map(|rank| face_down(card(&format!("s{seat}-e{rank}"), "floor-it")))
         .collect()
 }
 
-fn gig(owner: i64, shape: &str, value: i64) -> Value {
+pub(super) fn gig(owner: i64, shape: &str, value: i64) -> Value {
     json!({"owner": owner, "shape": shape, "value": value})
 }
 
 /// Un siège : les zones données, les autres vides, son deck de six Units sans texte.
-fn seat(seat: i64, zones: Value) -> Value {
+pub(super) fn seat(seat: i64, zones: Value) -> Value {
     let deck: Vec<Value> = (0..6)
         .map(|rank| hidden(&format!("s{seat}-d{rank}"), "emergency-atlus"))
         .collect();

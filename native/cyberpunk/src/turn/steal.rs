@@ -122,6 +122,63 @@ pub(crate) fn to_steal(state: &GameState, attack: &Attack) -> Result<i64, Guard>
     reading(state, attack).map(|reading| reading.to_choose)
 }
 
+/// Des Gigs qu'une carte de l'autre siège empêche cette attaque de voler (cyberpunk E17/2.9, `counters.md#cibles`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Withheld {
+    /// L'identité de la carte.
+    pub(crate) source: String,
+    /// Par un effet à durée, sinon par une ligne persistante.
+    pub(crate) lasting: bool,
+    /// « can't steal », sinon « steals N fewer ».
+    pub(crate) barred: bool,
+    pub(crate) gigs: i64,
+}
+
+/// Ce que l'attaque volerait en plus sans chacune des cartes de l'autre siège : d'abord les Gigs qu'elles lui interdisent, puis ceux
+/// qu'elle vole en moins, sur ce qui reste. **Pour le relevé seul** : le vol lit [`to_steal`].
+pub(crate) fn withheld(state: &GameState, attack: &Attack) -> Result<Vec<Withheld>, Guard> {
+    let seat = active(state);
+    let question = Question::of(state, book()?);
+    let steals = steals(power::asked(&question, &attack.attacker)?);
+    let bars = StealBars::of(&question, &Thief::in_play(&attack.attacker), seat)?;
+    let area = &state.seats[index(1 - seat)].zones.gig;
+    let barred: Vec<_> = area.iter().filter_map(|die| bars.on(die)).collect();
+    let stealable = (area.len() - barred.len()) as i64;
+    let missing = steals.min(area.len() as i64) - steals.min(stealable);
+    let mut withheld: Vec<Withheld> = Vec::new();
+    for bar in barred
+        .iter()
+        .take(missing as usize)
+        .filter(|bar| bar.controller != seat)
+    {
+        match withheld.iter_mut().find(|one| one.source == bar.source) {
+            Some(one) => one.gigs += 1,
+            None => withheld.push(Withheld {
+                source: bar.source.to_owned(),
+                lasting: bar.lasting(),
+                barred: true,
+                gigs: 1,
+            }),
+        }
+    }
+    let mut left = steals;
+    for (lasting, fewer) in crate::effect::persistent::steals_fewer_by(state, question.book(), &attack.attacker)? {
+        let before = left.min(stealable);
+        left = (left - fewer).max(0);
+        let gigs = before - left.min(stealable);
+        if gigs > 0 && lasting.controller != seat {
+            withheld.push(Withheld {
+                source: lasting.source.id.clone(),
+                lasting: true,
+                barred: false,
+                gigs,
+            });
+        }
+    }
+
+    Ok(withheld)
+}
+
 /// `AttackReading::steals()` : zéro à power 0, sinon ⌊P / 10⌋ + 1 (la power courante est déjà planchée à zéro).
 fn steals(power: i64) -> i64 {
     if power == 0 { 0 } else { power / 10 + 1 }

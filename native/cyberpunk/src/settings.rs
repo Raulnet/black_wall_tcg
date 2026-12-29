@@ -1,10 +1,10 @@
 //! Les clefs de Cyberpunk TCG dans `native_config.json` (cyberpunk E14/1.3, ADR 0900) : les défauts de la recherche, combien de
-//! suites une campagne garde de ses combos (E17/2.3, ADR 0928), et le volume
+//! suites une campagne garde de ses combos (E17/2.3, ADR 0928) et de counters (E17/2.9), et le volume
 //! de la mesure de son budget (E15/4.1, ADR 0920), que lit [`crate::budget`] et jamais le service, et celui de l'étude de la
 //! recherche (E15/5.1, ADR 0922), que lit la commande PHP qui la joue. Le plafond de fils, à côté d'elles dans la même section, appartient au core.
 //!
 //! **Le moteur ne les applique pas de lui-même** : une requête porte les réglages de sa recherche et sa limite (`document/engine/http.md`,
-//! `search`, `combos.limit`), et l'appelant les prend de ce que `GET /health` dit que le service a lu. Une partie se rejoue donc de sa
+//! `search`, `combos.limit`, `combos.countersLimit`), et l'appelant les prend de ce que `GET /health` dit que le service a lu. Une partie se rejoue donc de sa
 //! requête, et une campagne des réglages qu'elle a copiés.
 
 use std::num::NonZeroU32;
@@ -53,6 +53,9 @@ impl Default for Search {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 struct Combos {
+    /// Les counters d'une seule carte gardés de même, à part des suites (`document/engine/counters.md#limite`).
+    #[serde(deserialize_with = "counters_limit")]
+    counters_limit: u32,
     /// Les suites gardées par siège, position et signature adverse, toutes longueurs confondues.
     #[serde(deserialize_with = "limit")]
     limit: u32,
@@ -60,7 +63,10 @@ struct Combos {
 
 impl Default for Combos {
     fn default() -> Combos {
-        Combos { limit: 100 }
+        Combos {
+            counters_limit: 100,
+            limit: 100,
+        }
     }
 }
 
@@ -148,10 +154,17 @@ fn games_per_pair<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::
 }
 
 fn limit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
-    let limit = u32::deserialize(deserializer)?;
+    within("limit", u32::deserialize(deserializer)?)
+}
+
+fn counters_limit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+    within("countersLimit", u32::deserialize(deserializer)?)
+}
+
+fn within<E: serde::de::Error>(key: &str, limit: u32) -> Result<u32, E> {
     if !(1..=LARGEST_LIMIT).contains(&limit) {
-        return Err(serde::de::Error::custom(format!(
-            "« combos.limit » vaut {limit}, un nombre de 1 à {LARGEST_LIMIT} est attendu"
+        return Err(E::custom(format!(
+            "« combos.{key} » vaut {limit}, un nombre de 1 à {LARGEST_LIMIT} est attendu"
         )));
     }
 
@@ -193,7 +206,7 @@ mod tests {
 
     const MEASURE: &str = r#""budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}}"#;
 
-    const COMBOS: &str = r#""combos":{"limit":100}"#;
+    const COMBOS: &str = r#""combos":{"countersLimit":100,"limit":100}"#;
 
     const STUDY: &str = r#""searchStudy":{"gamesPerPair":32}"#;
 
@@ -235,22 +248,36 @@ mod tests {
         )));
     }
 
-    /// Cent suites par défaut, deux cents au plus (cyberpunk E17/2.3) ; aucun `null` : une campagne a toujours une limite.
+    /// Cent par défaut, deux cents au plus (cyberpunk E17/2.3, 2.9) ; aucun `null` : une campagne a toujours ses limites, et l'une se
+    /// règle sans l'autre.
     #[test]
-    fn la_limite_des_combos_va_de_un_a_son_plafond() {
+    fn les_limites_des_combos_vont_de_un_a_leur_plafond() {
         for limit in [1, 100, 200] {
-            let read = read_text(&format!(r#"{{"combos":{{"limit":{limit}}}}}"#)).unwrap();
-            assert!(
-                read.contains(&format!(r#""combos":{{"limit":{limit}}},"search""#)),
-                "{read}"
-            );
+            for (key, complete) in [
+                (
+                    "limit",
+                    format!(r#""combos":{{"countersLimit":100,"limit":{limit}}},"search""#),
+                ),
+                (
+                    "countersLimit",
+                    format!(r#""combos":{{"countersLimit":{limit},"limit":100}},"search""#),
+                ),
+            ] {
+                let read = read_text(&format!(r#"{{"combos":{{"{key}":{limit}}}}}"#)).unwrap();
+                assert!(read.contains(&complete), "{read}");
+            }
         }
         assert!(read_text(r#"{"combos":{}}"#).unwrap().contains(COMBOS));
-        for limit in [0, 201] {
-            let refused = read_text(&format!(r#"{{"combos":{{"limit":{limit}}}}}"#)).unwrap_err();
+        for (key, limit) in [
+            ("limit", 0),
+            ("limit", 201),
+            ("countersLimit", 0),
+            ("countersLimit", 201),
+        ] {
+            let refused = read_text(&format!(r#"{{"combos":{{"{key}":{limit}}}}}"#)).unwrap_err();
             assert_eq!(
                 refused,
-                format!("« combos.limit » vaut {limit}, un nombre de 1 à 200 est attendu")
+                format!("« combos.{key} » vaut {limit}, un nombre de 1 à 200 est attendu")
             );
         }
     }
@@ -292,6 +319,7 @@ mod tests {
                 "playouts50",
             ),
             (r#"{"combos":{"limit":null}}"#, "null"),
+            (r#"{"combos":{"countersLimit":null}}"#, "null"),
             (r#"{"combos":{"kept":100}}"#, "kept"),
             (r#"{"searchStudy":{"seeds":4}}"#, "seeds"),
         ] {

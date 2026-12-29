@@ -5,9 +5,10 @@
 **Un counter est ce qu'une carte du siège prend ou interdit à l'adversaire** : une Unit vaincue, un Gig qu'il n'a pas pu voler, une attaque qu'il n'a pas pu faire. Une [chaîne](combos.md#chaine) monte la value du siège ; un counter stoppe ou réduit un KPI
 de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md), [0945](../../../../../docs/adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)). Un play peut être les deux.
 
-**Rien ne les compte encore** : le relevé est [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md). Raulnet a validé [ses seize lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) le 2026-12-29 ([ADR 0946](../../../../../docs/adr/0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md)).
+**Une campagne les compte quand sa configuration demande `counters`**, avec `combos` ([comment](#demander)), depuis [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md#livree). Raulnet a validé [ses seize lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) le 2026-12-29 ([ADR 0946](../../../../../docs/adr/0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md)).
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json) au format `3.2`, définitions `SeatCounters`, `CounterLine` et `CounterMark`.
+- **Le relevé** : `count/counters.rs`, chaque acte au pas où il a lieu ; **le compte** : `campaign/combos/counters.rs` ; **la garde** : [`Simulation/SynthesisCounters`](../../Simulation/SynthesisCounters.php).
 - **L'exemple** : [`counters-example.json`](counters-example.json), [les actes de trois vraies parties](#exemple) et, inventés, [les trois exemples de Raulnet](#raulnet).
 
 <a id="mots"></a>
@@ -42,14 +43,14 @@ de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-cate
 
 | Cible | `target` | Le montant | Une carte | Ce que le moteur en voit |
 |---|---|---|---|---|
-| **la Power** | `power` | la Power imprimée de l'Unit partie du field, et celle de ses Gears ; ou la Power retirée pendant le tour adverse | *Royce* vainc une Unit | `Defeated`, `Moved`, `Fight` et `Given` dans `referee/step_taken.rs` ; `count/measured.rs` compte déjà les vaincues |
-| **les Gigs** | `gigs` | les Gigs non volés, ou volés par un effet | *Secondhand Bombus* bloque ; *Take Control* ; *Gorilla Arms* | l'action `block` et l'attaque en cours, `turn/react.rs` ; `Steal.prevented`, `OpenSteal` et `Gigs`, `referee/step_taken.rs` ; « steals 1 fewer », `effect/persistent/steals.rs` |
-| **les €$** | `eddies` | les €$ payés en plus | *Riot Shield* : 2 de plus pour {Go Solo} | le coût d'un {Go Solo}, `turn/go_solo_rules.rs` |
+| **la Power** | `power` | la Power imprimée de l'Unit partie du field, et celle de ses Gears ; ou la Power retirée pendant le tour adverse | *Royce* vainc une Unit | `Defeated`, `Moved`, `Fight` et `Given` dans `referee/step_taken.rs`, l'Unit lue dans l'état d'avant |
+| **les Gigs** | `gigs` | les Gigs non volés, ou volés par un effet | *Secondhand Bombus* bloque ; *Take Control* ; *Gorilla Arms* | l'action `block`, l'attaque en cours et ce qu'elle volerait, relue après chaque pas ; `Steal.prevented` et `Gigs`, `referee/step_taken.rs` ; « steals 1 fewer », `effect/persistent/steals.rs` |
+| **les €$** | `eddies` | les €$ payés en plus | *Riot Shield* : 2 de plus pour {Go Solo} | les coûts en plus que l'effet déclare, au {Go Solo} payé |
 | **les cartes** | `cards` | les cartes défaussées de sa main | *Augmented Negotiators*, quand elle bloque | `Moved`, de la main au trash |
-| **le tempo** | `tempo` | [la Power empêchée d'attaquer](#tempo) | *MaxTac Suppression Team* | `turn/attack_rules.rs` et `Kept` |
+| **le tempo** | `tempo` | [la Power empêchée d'attaquer](#tempo) | *MaxTac Suppression Team* | `turn/attack_rules.rs`, à la demande de la Main Phase adverse, et `Kept` |
 | **la chaîne** | `chain` | [1 par carte qui en a cassé une](#chaine) | toute carte qui retire un maillon | `count/links.rs` et `campaign/combos/issues.rs`, à la fin de la partie |
 
-Les chemins sont ceux de `native/cyberpunk/src/`. **`count/links.rs` voit déjà les cartes adverses touchées et les écarte** : un lien est entre cartes d'un même siège.
+Les chemins sont ceux de `native/cyberpunk/src/`. `count/links.rs` écarte les cartes adverses touchées, un lien étant entre cartes d'un même siège ; il dit au relevé quel play a fait quoi.
 
 - **Aucune carte du corpus ne prend un €$ à l'adversaire** : *Riot Shield* est la seule à lui en faire payer un de plus. Les cinq autres cibles en ont plusieurs.
 - **Un Gig bloqué est un compte de la règle, pas un Gig vu** : ce que l'attaque prenait avec sa Power au moment du blocage, 1 plus 1 par tranche de 10 (9.20.1.2), sans dépasser ce que la Gig area contenait. Une attaque arrêtée avant le Steal Step (9.6) compte de même.
@@ -150,7 +151,7 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 
 - **Ce qui se passe pendant le tour adverse se range au propre tour suivant du siège**, une carte jouée en réaction comprise : c'est [la règle des chaînes](combos.md#tour). Tranché par Raulnet le 2026-12-29 ([lecture 12](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures)). Un blocker joué au tour 6 et qui bloque juste après a donc un écart de 1.
 - **La value se lit alors un tour plus loin** : l'adversaire est relevé après le tour d'après, où il a pu reprendre ce qui lui a été pris. Et si la carte est elle-même jouée en réaction, ce qu'elle retire ce tour-là n'est pas dans la value ([pourquoi](combos.md#depart-adverse)). `taken` compte les deux.
-- <a id="tour-absent"></a>**Si la partie finit avant que ce tour suivant ait une Main Phase, l'acte se range au dernier propre tour du siège** *(proposé, [lecture 16](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures))*. Appliquée telle quelle, la règle des chaînes l'effacerait : une carte jouée pendant ce tour adverse n'est d'aucune chaîne. Or le blocage qui garde sept Gigs gagne **à l'ouverture** du tour suivant (1.10.1), avant sa Main Phase :
+- <a id="tour-absent"></a>**Si la partie finit avant que ce tour suivant ait une Main Phase, l'acte se range au dernier propre tour du siège** ([lecture 16](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures)). Appliquée telle quelle, la règle des chaînes l'effacerait : une carte jouée pendant ce tour adverse n'est d'aucune chaîne. Or le blocage qui garde sept Gigs gagne **à l'ouverture** du tour suivant (1.10.1), avant sa Main Phase :
   **un blocker qui gagne la partie ainsi ne serait jamais compté**, et *Memory Relapse*, au rang 1 de l'exemple, non plus.
   - **La fenêtre se juge comme si ce tour avait lieu** : un acte qui serait tombé hors des quatre tours n'est pas compté parce que la partie finit.
   - **Ce que cela coûte** : une règle de plus que les chaînes ; le même blocage a un écart de 0 s'il finit la partie, de 1 sinon ; et une carte jouée en réaction à ce moment reçoit la value du dernier tour, joué avant elle. Une chaîne qui finit à ce dernier tour est marquée de cet acte, alors qu'elle ne l'est pas si la partie continue. Une carte jouée là reste hors de toute chaîne.
@@ -170,7 +171,7 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 **Ce que `value` ne voit pas** : une défausse, puisqu'elle compte les cartes reçues et non la main ; `taken` la compte.
 
 <a id="limite"></a>
-**Sont écrits** les `countersLimit` qui ont le plus pris au total ; aucun qui n'a rien pris, donc jamais un counter qui ne fait que casser une chaîne ; `others` publie le reste. La limite sera un réglage à part de [`combos.limit`](native-config.md#clefs), 100 proposé.
+**Sont écrits** les `countersLimit` qui ont le plus pris au total ; aucun qui n'a rien pris, donc jamais un counter qui ne fait que casser une chaîne ; `others` publie le reste. La limite est un réglage, [`combos.countersLimit`](native-config.md#clefs), à part de `combos.limit` : 100 par défaut, 200 au plus.
 
 <a id="chaine-coupee"></a>
 **Une chaîne reste coupée par sa seule value** : être un counter ne lui donne aucune place. Les onze chaînes de l'exemple qui sont aussi des counters ont toutes une value nulle ou négative : **aucune ne serait écrite**. La carte, elle, garde sa ligne.
@@ -196,10 +197,48 @@ Une chaîne porte dans `counters[]` : `form`, `reduced`, `games`, `wins`, `taken
 
 **Le format `3.2` ajoute trois clefs, toutes facultatives** : `countersLimit`, `counters` à côté de `chains`, `counters` sur une chaîne. Une synthèse d'avant reste valide, et ne dit rien des counters : absent n'est pas zéro. **`counter`, au singulier, existe déjà** dans le format `2.1` et dans [un playbook](../playbook/README.md#contre-playbook) : c'est le contre.
 
+<a id="demander"></a>
+## Les demander
+
+**`counters` dans la `synthesis` d'une [configuration](campaign.md#synthese), avec `combos`** ; sans `combos`, elle est refusée. La synthèse est alors au [format `3.2`](synthesis.md#versions), avec ou sans `starts`. Une campagne qui ne les demande pas ne relève aucun acte et rend la même synthèse, à l'octet.
+Elle recopie [`combos.countersLimit`](native-config.md#clefs) avec ses réglages, et se rejoue avec. Aucun écran ni aucune table ne les montre : l'API les sert avec [les chaînes d'une position](campaign.md#api-combos).
+
+<a id="trace"></a>
+**Rejouer une partie les montre**, que la campagne les demande ou non : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `counters` à côté du pas qui les fonde :
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `seat`, `form`, `by` | le siège, la forme, et la carte : son `play`, le tour où elle est jouée |
+| `turn` | le propre tour où l'acte se range, comme si la partie continuait |
+| `reduced` | ce qui est pris, sans la chaîne |
+| `removed` | les cartes adverses qui viennent de quitter le jeu |
+| `ordinary` | présente et vraie pour un combat qu'aucun blocage n'a ouvert |
+| `late` | vrai hors de [la fenêtre](#fenetre) : pas compté |
+
+**Une chaîne cassée ne se sait qu'à la fin de la partie**, donc la trace ne la dit pas. Elle note tout acte qui a retiré une carte : `reduced` vide ou `ordinary` disent qu'il ne comptera que si une chaîne est cassée. Au rang 1 de l'exemple, *Pyramid Song* y est ainsi au pas 345, sans être un counter.
+
+<a id="gardes"></a>
+## Ce que la garde refuse
+
+La synthèse d'une campagne n'est stockée que si, dans chaque liste :
+
+- `taken` est ce que `reduced` vaut à l'échelle de la campagne, victoires comprises, et chaque cible est prise au moins une fois par partie ;
+- une ligne a pris quelque chose, n'a pas plus de parties que la position, et son écart ne dépasse pas trois tours ;
+- les lignes suivent l'ordre de la carte, de la forme, puis des noms de cibles ; les cibles d'une ligne suivent [le leur](#ligne) ;
+- il n'y a pas plus de `countersLimit` lignes, et `others` n'a rien pris tant qu'il reste des places ;
+- une chaîne n'est pas marquée dans plus de parties qu'elle n'en a ;
+- les clefs sont écrites si `counters` est demandée, et seulement alors.
+
+<a id="memoire"></a>
+## La mémoire
+
+Demandés, ils ajoutent à [ce qu'une partie garde](combos.md#memoire) 16 octets, plus 2 par play et 22 par acte : **0,1 à 0,2 Ko par partie** dans l'exemple, qui a deux à cinq actes par partie. Rien sinon. Le compte grandit avec les lignes différentes, quelques dizaines par siège.
+Dans la synthèse, une ligne pèse 0,3 à 0,4 Ko, donc cent lignes 40 Ko au plus par siège et par position ; les dix listes ont de 18 à 31 noms. [À mesurer](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md#mesurer).
+
 <a id="exemple"></a>
 ## L'exemple
 
-Les actes des trois parties de [`chains-example.json`](chains-example.json), relevés à la main dans leur trace. `CountersExampleTest` en refait les lignes.
+Les actes des trois parties de [`chains-example.json`](chains-example.json), relevés à la main dans leur trace. `CountersExampleTest` en refait les lignes, et le moteur retrouve les onze actes et les cinq lignes.
 
 | Partie | Pas | Carte | Forme | Pris |
 |---|---:|---|---|---|
@@ -234,7 +273,7 @@ Les actes des trois parties de [`chains-example.json`](chains-example.json), rel
 
 **Onze fois, une chaîne est aussi un counter** : `Royce → Live with the Aftermath`, `Dexter → Live with the Aftermath`, et neuf de l'arbre de *Jackie Welles* où *Maman Brigitte* agit. Le fichier les nomme par les rangs de leurs cartes.
 
-**Ce que ces parties n'ont pas** : aucune réaction, donc aucun blocage et aucun « défendre » ; aucun combat ; rien de pris aux Gigs, aux €$, aux cartes ou à la chaîne par un counter. **Quatre cibles sur six et une forme sur trois ne sont donc montrées par aucune vraie partie** ; la 2.9 les déclarera dans ses tests.
+**Ce que ces parties n'ont pas** : aucune réaction, donc aucun blocage et aucun « défendre » ; aucun combat ; rien de pris aux Gigs, aux €$, aux cartes ou à la chaîne par un counter. **Quatre cibles sur six et une forme sur trois ne sont donc montrées par aucune partie de l'exemple** ; des parties déclarées les jouent dans `count/counters/tests.rs`.
 
 <a id="raulnet"></a>
 ### Les trois exemples de Raulnet

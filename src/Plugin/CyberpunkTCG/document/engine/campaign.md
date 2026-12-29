@@ -116,7 +116,7 @@ options qui ne vont pas ensemble.
 
 **Ce qui est stocké**, sur une ligne de `simulation_campaigns` : la configuration, la graine, le scénario, le nombre de parties, la synthèse une fois
 tenue par [sa garde](synthesis.md), et les réglages que le service dit avoir lus :
-`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}`, le premier étant ses propres fils et le reste sa section de
+`{"serviceThreads":1,"budgetMeasure":{"…":"…"},"combos":{"countersLimit":100,"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}`, le premier étant ses propres fils et le reste sa section de
 [`native_config.json`](native-config.md).
 
 | État | Quand |
@@ -260,9 +260,9 @@ meilleure écartée, pour chaque siège qui cherche.
 
 <a id="limite-des-combos"></a>
 **Une campagne qui demande [`combos`](combos.md) recopie de même leur limite**, [`combos.limit`](native-config.md#clefs) : la rejouer garde les mêmes lignes, quel que soit le réglage du moment. Une campagne stockée avant que
-ce réglage existe n'en porte pas, et se rejoue à 100.
+ce réglage existe n'en porte pas, et se rejoue à 100. **Celle qui demande [`counters`](counters.md) recopie de même `combos.countersLimit`.**
 
-**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0` ou la `3.1`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
+**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0`, la `3.1` ou la `3.2`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
 ne change pas. Si elle demandait `outside`, sa configuration est refusée.
 
 <a id="signature"></a>
@@ -334,7 +334,7 @@ les 53 bits de poids fort de `sha256("{graine de la campagne}:campaign:{numéro}
 **Une partie se rejoue seule** depuis la requête de sa campagne et son rang, sans service :
 
 ```bash
-make cyberpunk-campaign-game REQUEST=campagne.json RANK=12   # TRACE=1 : sa trace entière, et ses liens
+make cyberpunk-campaign-game REQUEST=campagne.json RANK=12   # TRACE=1 : sa trace entière, ses liens et ses counters
 ```
 
 Elle rend `{"rank","seed","opponent","variant","game"}`, `game` étant ce que [`play`](http.md#play) rend d'une partie, avec son empreinte. La route
@@ -355,6 +355,7 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values) |
 | `combos` | les [chaînes](combos.md#chaine) de chacun des deux sièges, des cartes qui ont agi l'une sur l'autre en quatre tours, par la value qu'elles creusent | [`combos`](combos.md) |
 | `starts` | ce que sont devenus les [débuts de ces chaînes](combos.md#issues) : la carte qui a suivi, ou aucune ; seulement avec `combos` | `starts`, dans les `chains` de [`combos`](combos.md) |
+| `counters` | [ce que les cartes de chaque siège ont pris ou interdit à l'autre](counters.md) ; seulement avec `combos` | `counters`, dans [`combos`](combos.md), et sur ses chaînes |
 
 **`values` est un nom de plus dans la liste, pas un format de plus** : la configuration reste en `1.0`, et celles qui existent ne changent pas.
 Le format de la synthèse, lui, est [le même](synthesis.md#versions) qu'elle soit demandée ou non. Relever les values prend un second observateur, qui ne
@@ -362,7 +363,7 @@ regarde que les parties d'une campagne qui les demande ([E16/3.1](../../../../..
 l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 
 **`combos` pareillement**, avec deux différences : la synthèse qui la porte est au [format `3.0`](synthesis.md#versions), et le formulaire ne la coche pas d'avance, parce qu'elle a pesé
-jusqu'à [0,3 Mo par signature et par position](speed.md#taille-combos), plus que tout le reste. Elle se demande sous tout comportement. **`starts`** ne se demande qu'avec elle, au [format `3.1`](synthesis.md#versions), et n'est pas cochée non plus ; sans `combos`, la configuration est refusée au chemin `$.synthesis`.
+jusqu'à [0,3 Mo par signature et par position](speed.md#taille-combos), plus que tout le reste. Elle se demande sous tout comportement. **`starts`** ne se demande qu'avec elle, au [format `3.1`](synthesis.md#versions), et n'est pas cochée non plus ; **`counters`** de même, au format `3.2` ; sans `combos`, la configuration est refusée au chemin `$.synthesis`.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas

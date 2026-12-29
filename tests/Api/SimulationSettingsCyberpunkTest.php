@@ -35,7 +35,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
     private const array STUDY = ['gamesPerPair' => 64];
 
     /** What a campaign keeps of its combos (cyberpunk E17/2.3), asked for whole too. */
-    private const array COMBOS = ['limit' => 200];
+    private const array COMBOS = ['countersLimit' => 50, 'limit' => 200];
 
     private string $file;
 
@@ -48,7 +48,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         is_dir(\dirname($file)) || mkdir(\dirname($file), recursive: true);
         is_file($file) && unlink($file);
         $this->engine->setResponseFactory(static fn (): MockResponse => new MockResponse(
-            '{"contract":"1.4","games":{"cyberpunk_tcg":"3.1"},"threads":1,'
+            '{"contract":"1.4","games":{"cyberpunk_tcg":"3.2"},"threads":1,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}',
         ));
     }
@@ -107,7 +107,14 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
                 ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'searchStudy' => ['gamesPerPair' => 12]],
                 '$.searchStudy.gamesPerPair',
             ],
-            [['maxThreads' => 4, 'search' => self::NO_BUDGET, 'combos' => ['limit' => 201]], '$.combos.limit'],
+            [
+                ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'combos' => ['limit' => 201] + self::COMBOS],
+                '$.combos.limit',
+            ],
+            [
+                ['maxThreads' => 4, 'search' => self::NO_BUDGET, 'combos' => ['countersLimit' => 201] + self::COMBOS],
+                '$.combos.countersLimit',
+            ],
         ] as [$settings, $path]) {
             $settings += ['budgetMeasure' => self::MEASURE, 'searchStudy' => self::STUDY, 'combos' => self::COMBOS];
             $error = $this->call(422, 'PUT', self::PATH, ['settings' => $settings]);

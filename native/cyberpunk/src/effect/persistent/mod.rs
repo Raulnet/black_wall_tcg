@@ -37,5 +37,6 @@ pub use question::Question;
 pub use reader::{
     Active, active, given, has_keyword, inherits_unexecuted, lasting_node, soloed, standing_holds, use_cost,
 };
-pub(crate) use reader::{PersistentLine, characteristics, prepared, self_form};
+pub(crate) use reader::{PersistentLine, characteristics, prepared, self_form, use_more};
+pub(crate) use steals::by as steals_fewer_by;
 pub use steals::of as steals_fewer;

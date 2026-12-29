@@ -153,10 +153,11 @@
         values: 'The values of both seats at the end of each turn: the curves of the campaign page',
         combos: 'The chains of both seats: cards that acted on one another within four turns, by the value they dig. Not counted unless asked',
         starts: 'What became of the start of each of these chains: which card followed it, or none. Only with the chains',
+        counters: 'What the cards of both seats took from the rival: gigs kept, power defeated, attacks prevented. Only with the chains',
     } %}
         <div class="form-check">
             <input class="form-check-input" type="checkbox" value="{{ part }}" id="part-{{ part }}" data-part
-                   {{ part in ['combos', 'starts'] ? '' : 'checked' }}>
+                   {{ part in ['combos', 'starts', 'counters'] ? '' : 'checked' }}>
             <label class="form-check-label" for="part-{{ part }}">{{ label }}</label>
         </div>
     {% endfor %}

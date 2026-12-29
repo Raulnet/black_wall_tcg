@@ -44,15 +44,23 @@ final class SynthesisCombos
 
             return;
         }
-        foreach ($asked ? self::SEATS : [] as $seat) {
+        if (!$asked) {
+            return;
+        }
+        $former = false;
+        foreach (self::SEATS as $seat) {
             if (ComboDefinition::Chain !== ComboDefinition::of($position['combos'][$seat])) {
                 yield $path.'.'.$seat => 'des combos d\'un format d\'avant, pas des chaînes';
+                $former = true;
 
                 continue;
             }
             $chains = $position['combos'][$seat][ComboDefinition::Chain->key()];
             $at = \sprintf('%s.%s.%s.starts', $path, $seat, ComboDefinition::Chain->key());
             yield from SynthesisStarts::unanswered($chains, $configuration, $at);
+        }
+        if (!$former) {
+            yield from SynthesisCounters::unanswered($position['combos'], $configuration, $path);
         }
     }
 
@@ -78,6 +86,7 @@ final class SynthesisCombos
                 yield $at => 'une chaîne jouée dans plus de parties que la position n\'en a';
             }
         }
+        yield from SynthesisCounters::violations($position['combos'], $position['games'], $path);
     }
 
     /**
@@ -191,7 +200,25 @@ final class SynthesisCombos
         if ($row['wins'] > $row['games']) {
             yield $path => 'plus de victoires que de parties';
         }
-        foreach (['startTurn', 'gap', 'powerPlayed', 'eddiesSpent', 'rivalPowerDefeated', 'gigsStolen'] as $sum) {
+        foreach (['powerPlayed', 'eddiesSpent', 'rivalPowerDefeated', 'gigsStolen'] as $sum) {
+            if ($row[$sum]['inWins'] > $row[$sum]['total']) {
+                yield $path.'.'.$sum => 'plus dans les victoires que dans toutes les parties';
+            }
+        }
+        yield from self::window($row, $path);
+        yield from self::ways($row, $path.'.ways');
+    }
+
+    /**
+     * Where a chain or a counter was played: its turns, its lists and its examples.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return iterable<string, string>
+     */
+    public static function window(array $row, string $path): iterable
+    {
+        foreach (['startTurn', 'gap'] as $sum) {
             if ($row[$sum]['inWins'] > $row[$sum]['total']) {
                 yield $path.'.'.$sum => 'plus dans les victoires que dans toutes les parties';
             }
@@ -210,7 +237,6 @@ final class SynthesisCombos
         if ($row['opponentLists'] > $row['games']) {
             yield $path.'.opponentLists' => 'plus de listes que de parties';
         }
-        yield from self::ways($row, $path.'.ways');
     }
 
     /**

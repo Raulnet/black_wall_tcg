@@ -137,9 +137,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "countersLimit",
         "limit"
       ],
       "properties": {
+        "countersLimit": {
+          "description": "Les counters d'une seule carte gardés de même, à part des suites (E17/2.9) ; au plus 200. `document/engine/counters.md#limite`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
         "limit": {
           "description": "Les suites gardées par siège, par position et par signature adverse, toutes longueurs confondues ; au plus 200 (`document/engine/combos.md#plafond`).",
           "type": "integer",

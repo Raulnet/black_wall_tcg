@@ -14,10 +14,13 @@
 //! Les [issues des débuts](issues), demandées, sont un passage de plus entre la coupe et le second : elle dit quels débuts lire, et
 //! chacun se lit sur toutes les cartes liées de la partie, écrites ou non.
 //!
+//! [Les counters](counters), demandés, sont un passage à part, et une ligne de plus sur les chaînes gardées.
+//!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
 
 pub(super) mod count;
+mod counters;
 mod issues;
 pub(super) mod record;
 mod suites;
@@ -35,6 +38,8 @@ use crate::whole_game::MAX_TURNS;
 #[derive(Debug, Clone)]
 pub struct Asked {
     limit: usize,
+    /// Combien de counters d'une seule carte écrire ; `None` : ils ne sont pas demandés.
+    pub(super) counters: Option<usize>,
     readings: Readings,
 }
 
@@ -80,18 +85,26 @@ struct Points {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Body {
     limit: usize,
+    #[serde(default)]
+    counters_limit: Option<usize>,
     readings: Readings,
 }
 
 impl Asked {
     /// Lit la clef `combos` d'une requête ; `Err` dit ce qui n'y tient pas.
     pub fn read(value: &Value) -> Result<Asked, String> {
-        let Body { limit, readings } = Body::deserialize(value).map_err(|error| error.to_string())?;
-        if limit == 0 {
-            return Err("« limit » est un entier d'au moins 1".to_owned());
+        let Body {
+            limit,
+            counters_limit: counters,
+            readings,
+        } = Body::deserialize(value).map_err(|error| error.to_string())?;
+        for (name, limit) in [("limit", Some(limit)), ("countersLimit", counters)] {
+            if limit == Some(0) {
+                return Err(format!("« {name} » est un entier d'au moins 1"));
+            }
         }
         for (name, scale) in [
             ("eddies", &readings.eddies),
@@ -102,7 +115,11 @@ impl Asked {
             scale.covers().map_err(|why| format!("« readings.{name} » : {why}"))?;
         }
 
-        Ok(Asked { limit, readings })
+        Ok(Asked {
+            limit,
+            counters,
+            readings,
+        })
     }
 
     /// L'avance d'un joueur à la fin de son tour `turn` (`combos.md#chiffrer`), en points.

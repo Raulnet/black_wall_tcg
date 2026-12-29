@@ -154,14 +154,14 @@ pub fn play(
 }
 
 /// La partie de [`play`], sa trace gardée, et à côté de chaque entrée [les liens réels](crate::count) qu'elle fonde : ses clefs
-/// `links` et `brought`, écrites quand il y en a. Son empreinte est la même.
+/// `links` et `brought`, et ce qu'elle prend à l'adversaire, `counters`, écrites quand il y en a. Son empreinte est la même.
 pub(crate) fn play_linked(
     origin: GameState,
     imposed: Imposed,
     seats: CpuSeats,
     pair: &str,
 ) -> Result<WholeGame, Interrupted> {
-    let mut watch = Plays::of(&origin).map_err(Unserved::from)?;
+    let mut watch = Plays::of(&origin, true).map_err(Unserved::from)?;
 
     record(origin, imposed, seats, true, &mut watch, pair, MAX_TURNS)
 }
@@ -258,17 +258,18 @@ pub fn play_valued(
 }
 
 /// La partie de [`play_valued`], et ce que ses deux sièges y ont joué tour par tour ([`Plays`], cyberpunk E15/3.3), par numéro de
-/// siège. Mêmes comptes, mêmes values.
+/// siège, avec ce que leurs cartes ont pris à l'adversaire si `counters`. Mêmes comptes, mêmes values.
 pub(crate) fn play_turned(
     origin: &GameState,
     imposed: Imposed,
     seats: CpuSeats,
     deck: i64,
+    counters: bool,
     pair: &str,
 ) -> Result<(GameCount, ValueCount, [SeatPlays; 2]), Interrupted> {
     let mut watch = (
         Counter::of(deck).map_err(Unserved::from)?,
-        Plays::of(origin).map_err(Unserved::from)?,
+        Plays::of(origin, counters).map_err(Unserved::from)?,
     );
     let (_facts, end) = run(origin, imposed, seats, None, &mut watch, pair, MAX_TURNS)?;
     let count = watch.0.settled(&end).map_err(Unserved::from)?;

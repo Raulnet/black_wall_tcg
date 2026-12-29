@@ -506,7 +506,7 @@ fn les_tirages_d_une_recherche_ne_relevent_rien() {
         assert_eq!((bare.len(), noted.len()), (seen.0, seen.0));
 
         // Chaque lien relevé est à côté du pas qui le fonde, et rien d'autre n'est ajouté à la trace.
-        let (_, _, plays) = whole_game::play_turned(&origin, Imposed::NOTHING, seats, 0, "").unwrap();
+        let (_, _, plays) = whole_game::play_turned(&origin, Imposed::NOTHING, seats, 0, true, "").unwrap();
         let mut found: Vec<(usize, Value)> = Vec::new();
         for (step, (bare, noted)) in bare.iter().zip(&noted).enumerate() {
             let mut noted: Value = serde_json::from_str(noted).unwrap();
