@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Vingt et une tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([ADR 0933](../../../adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)), la 2.7 le même jour ([ADR 0934](../../../adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)). La 1.4 et la 2.8 le 2026-12-28 ([ADR 0936](../../../adr/0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md)). La 1.5 et la 2.9 le 2026-12-29 ([ADR 0945](../../../adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)).
+Vingt-deux tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28 ([ADR 0933](../../../adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)), la 2.7 le même jour ([ADR 0934](../../../adr/0934-la-commande-qui-lance-une-campagne-affiche-la-memoire-qu-elle-a-prise-rien-n-en-est-stocke.md)). La 1.4 et la 2.8 le 2026-12-28 ([ADR 0936](../../../adr/0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md)). La 1.5 et la 2.9 le 2026-12-29 ([ADR 0945](../../../adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)). La 2.10 le même jour ([ADR 0952](../../../adr/0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md)).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -38,6 +38,7 @@ Vingt et une tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-1
 | [2.7](2.7-la-memoire-d-une-campagne-affichee.md) | La mémoire d'une campagne, affichée | V2 |
 | [2.8](2.8-le-releve-des-liens-reels.md) | Le relevé des liens réels | V2 |
 | [2.9](2.9-le-releve-des-counters.md) | Le relevé des counters | V2 |
+| [2.10](2.10-le-releve-des-units-et-des-vols-possibles.md) | Le relevé des Units et des vols possibles | V2 |
 | [3.1](3.1-la-bibliotheque-des-plays-derivee.md) | La bibliothèque des plays, dérivée | V3 |
 | [3.2](3.2-le-playbook-d-un-deck-derive.md) | Le playbook d'un deck, dérivé | V3 |
 | [3.3](3.3-un-play-ecarte.md) | Un play écarté | V3 |
@@ -46,7 +47,7 @@ Vingt et une tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-1
 | [4.3](4.3-les-campagnes-d-e17.md) | Les campagnes d'E17 | V4 |
 | [5.1](5.1-le-premier-livre-publie.md) | Le premier livre publié | V5 |
 
-**Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.5 ; 2.6 ; 2.7 ; 1.4 ; 2.8 ; 2.1 ; 1.5 ; 2.9 ; 2.2 ; 2.4 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
+**Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.5 ; 2.6 ; 2.7 ; 1.4 ; 2.8 ; 2.1 ; 1.5 ; 2.9 ; 2.2 ; 2.4 ; 2.10 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
 
 **Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même, courtes pour le moment (ADR 0930) ; la relecture du premier livre (5.1).
 
@@ -54,7 +55,7 @@ Vingt et une tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-1
 
 - **V0** questions ouvertes et décisions — rien de cadré : les décisions sont dans les ADR 0927 et 0928
 - **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5
-- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9
+- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — 4.1, 4.2, 4.3
 - **V5** consommateurs — 5.1

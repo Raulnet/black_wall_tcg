@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**875 ADR.**
+**876 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -881,3 +881,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0949](0949-les-neuf-lectures-du-releve-du-contre-sont-validees.md) | 2026-12-29 | acceptée ; précise l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) | Les neuf lectures du relevé du contre sont validées |
 | [0950](0950-les-dix-lectures-des-plays-nommes-a-une-campagne-sont-validees.md) | 2026-12-29 | acceptée | Les dix lectures des plays nommés à une campagne sont validées |
 | [0951](0951-un-play-se-decouvre-par-le-moteur-de-decouverte-par-un-play-relatif-en-jeu-ou-par-une-partie-d-un-humain.md) | 2026-12-29 | acceptée ; complète l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) | Un play se découvre par le moteur de découverte, par un play relatif en jeu, ou par une partie d'un humain |
+| [0952](0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md) | 2026-12-29 | acceptée ; applique l'[ADR 0948](0948-une-chaine-peut-n-avoir-pour-but-que-la-power-ou-le-nombre-d-units-le-nombre-d-units-est-un-kpi-a-part-de-la-power.md) | Le nombre d'Units et les vols possibles se relèvent à côté de la value, qui ne change pas |
