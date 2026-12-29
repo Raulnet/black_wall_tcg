@@ -5,7 +5,7 @@
 **Un counter est ce qu'une carte du siège prend ou interdit à l'adversaire** : une Unit vaincue, un Gig qu'il n'a pas pu voler, une attaque qu'il n'a pas pu faire. Une [chaîne](combos.md#chaine) monte la value du siège ; un counter stoppe ou réduit un KPI
 de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md), [0945](../../../../../docs/adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)). Un play peut être les deux.
 
-**Rien ne les compte encore** : le relevé est [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md). *(proposé)* marque ce que l'ADR ne dit pas : Raulnet a répondu [aux quinze premières lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) le 2026-12-29, et [la seizième](#tour-absent) attend.
+**Rien ne les compte encore** : le relevé est [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md). Raulnet a validé [ses seize lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) le 2026-12-29 ([ADR 0946](../../../../../docs/adr/0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md)).
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json) au format `3.2`, définitions `SeatCounters`, `CounterLine` et `CounterMark`.
 - **L'exemple** : [`counters-example.json`](counters-example.json), [les actes de trois vraies parties](#exemple) et, inventés, [les trois exemples de Raulnet](#raulnet).
@@ -24,7 +24,7 @@ de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-cate
 | **play relatif** | [un bon geste du moment](#relatif), hors du livre |
 | **contre** | [toutes les cartes que l'adversaire a jouées](combos.md#contre) après un début, counter ou non |
 
-**« Counter » et « contre » restent deux mots** *(proposé)* : le contre liste ce que l'adversaire a joué, sans dire si cela a agi ; un counter a agi. Parmi les cartes d'un contre, celles qui ont fait un counter seront dites par [la 2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
+**« Counter » et « contre » restent deux mots** : le contre liste ce que l'adversaire a joué, sans dire si cela a agi ; un counter a agi. Parmi les cartes d'un contre, celles qui ont fait un counter seront dites par [la 2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
 
 <a id="acte"></a>
 ## L'acte
@@ -34,8 +34,8 @@ de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-cate
 - **Il est à une carte du siège** : la source de l'effet, l'Unit qui bloque, ou le Gear qui lui donne {Blocker} quand elle ne l'imprime pas.
 - **Ce que l'adversaire se fait à lui-même n'en est pas un**, sauf si une carte du siège l'y oblige : *Live with the Aftermath* lui fait vaincre une de ses Units.
 - **La carte adverse touchée n'est pas nommée**, comme l'ADR 0945 le propose : elle change à chaque partie. On y perd « bon contre telle carte ». La partie la montre, rejouée par son rang.
-- **Ce qui expire avant le tour adverse n'a rien pris** *(proposé)*. « −4 Power this turn » donné pendant son propre tour ne coûte rien à l'attaque adverse. Une Unit inclinée pendant ce même tour se redresse au début du sien (8.6.3) ; inclinée pendant le tour adverse, par *Padre* appelé en réaction, elle ne peut plus attaquer, et c'est du [tempo](#tempo).
-- **Un effet qui vainc une Unit de Power 0 ne prend rien** *(proposé)*, sauf s'il casse [une chaîne](#chaine).
+- **Ce qui expire avant le tour adverse n'a rien pris**. « −4 Power this turn » donné pendant son propre tour ne coûte rien à l'attaque adverse. Une Unit inclinée pendant ce même tour se redresse au début du sien (8.6.3) ; inclinée pendant le tour adverse, par *Padre* appelé en réaction, elle ne peut plus attaquer, et c'est du [tempo](#tempo).
+- **Un effet qui vainc une Unit de Power 0 ne prend rien**, sauf s'il casse [une chaîne](#chaine).
 
 <a id="cibles"></a>
 ## Ce qu'un counter réduit
@@ -52,14 +52,14 @@ de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-cate
 Les chemins sont ceux de `native/cyberpunk/src/`. **`count/links.rs` voit déjà les cartes adverses touchées et les écarte** : un lien est entre cartes d'un même siège.
 
 - **Aucune carte du corpus ne prend un €$ à l'adversaire** : *Riot Shield* est la seule à lui en faire payer un de plus. Les cinq autres cibles en ont plusieurs.
-- **Un Gig bloqué est un compte de la règle, pas un Gig vu** *(proposé)* : ce que l'attaque prenait avec sa Power au moment du blocage, 1 plus 1 par tranche de 10 (9.20.1.2), sans dépasser ce que la Gig area contenait. Une attaque arrêtée avant le Steal Step (9.6) compte de même.
+- **Un Gig bloqué est un compte de la règle, pas un Gig vu** : ce que l'attaque prenait avec sa Power au moment du blocage, 1 plus 1 par tranche de 10 (9.20.1.2), sans dépasser ce que la Gig area contenait. Une attaque arrêtée avant le Steal Step (9.6) compte de même.
 - **Bloquer une attaque dirigée contre une Unit ne prend pas de Gig** : seul le combat qui suit peut retirer de la Power.
 - **Laissé dehors** : échanger ou modifier un Gig (*Hanako*, *Padre*), qui change le Street Cred et pas le nombre de Gigs ; obliger à attaquer (*Mox Inciters*, *Evelyn Parker*) ; ce que l'adversaire garde en main par crainte.
 
 <a id="tempo"></a>
 ### Le tempo
 
-**Le tempo relevé est la Power que l'adversaire avait prête et qu'une interdiction a empêchée d'attaquer**, tour par tour *(proposé)*. Une Unit compte quand l'interdiction est **la seule** chose qui la retient : prête, sans Lag ou avec {Adrenaline} ou {Go Solo}. C'est la question que
+**Le tempo relevé est la Power que l'adversaire avait prête et qu'une interdiction a empêchée d'attaquer**, tour par tour. Une Unit compte quand l'interdiction est **la seule** chose qui la retient : prête, sans Lag ou avec {Adrenaline} ou {Go Solo}. C'est la question que
 [`attackPower`](synthesis.md#values) pose déjà à chaque tour ; une Unit restée inclinée par « can't ready » se lit au Ready Step (8.6.3), dont le pas nomme les cartes gardées.
 
 **La value le voit donc en partie**, contrairement à ce que dit l'ADR 0945 : une Unit interdite sort de la Power d'attaque de l'adversaire. Au rang 0, *Chrome Reverie* interdit *6th Street Recruits* ; la Power de *yyr_river* au tour 3 est 0 et non 6, et 6 est le tempo pris. **La value de la fenêtre, elle, ne le voit plus toujours** : elle relève l'adversaire [un tour plus loin](#fenetre), au tour 4, où l'Unit peut de nouveau attaquer. Il y reste si l'interdiction tient encore, ou si la partie s'arrête là.
@@ -73,7 +73,7 @@ Les chemins sont ceux de `native/cyberpunk/src/`. **`count/links.rs` voit déjà
 <a id="chaine"></a>
 ### La chaîne adverse
 
-**Une chaîne est cassée quand un acte fait quitter le jeu à un de ses maillons et que plus rien ne la prolonge** *(proposé)* :
+**Une chaîne est cassée quand un acte fait quitter le jeu à un de ses maillons et que plus rien ne la prolonge** :
 
 1. la carte touchée quitte le field ou le Legends area ;
 2. elle est un maillon d'une chaîne de deux ou trois cartes déjà liées, dont [la fenêtre](combos.md#fermeture) est ouverte. Une carte seule n'en est pas une, et une de quatre est finie ;
@@ -84,7 +84,7 @@ C'est un constat, pas une cause : la suite n'aurait peut-être jamais été jou�
 <a id="attaque"></a>
 ### L'attaque ordinaire
 
-**Une attaque ordinaire n'est un counter que si elle casse une chaîne** *(proposé)*. Le combat qu'elle gagne et les Gigs qu'elle vole sont ce que fait toute Unit. C'est la première réponse de Raulnet, mot pour mot, et sa seconde reste vraie : « j'attaque avec **une carte** pour réduire ta capacité d'attaque » est un effet, comme *Overwatch*.
+**Une attaque ordinaire n'est un counter que si elle casse une chaîne**. Le combat qu'elle gagne et les Gigs qu'elle vole sont ce que fait toute Unit. C'est la première réponse de Raulnet, mot pour mot, et sa seconde reste vraie : « j'attaque avec **une carte** pour réduire ta capacité d'attaque » est un effet, comme *Overwatch*.
 
 Fable propose autre chose dans l'ADR 0945 : tout relever, et laisser la coupe choisir. **Sur les trois parties de l'exemple** :
 
@@ -101,7 +101,7 @@ Fable propose autre chose dans l'ADR 0945 : tout relever, et laisser la coupe ch
 <a id="formes"></a>
 ## Sa forme
 
-Chaque acte en a une seule, la première qui convient *(proposé)* :
+Chaque acte en a une seule, la première qui convient :
 
 | Forme | `form` | Quand | Un cas du corpus |
 |---|---|---|---|
@@ -116,14 +116,14 @@ Chaque acte en a une seule, la première qui convient *(proposé)* :
 <a id="controle"></a>
 ### Un contrôle compte quand il retient
 
-**À chaque tour adverse où il retient au moins une Unit, ni avant ni autrement** *(proposé)*. Une interdiction en place que rien ne rencontre n'est pas un counter. *MaxTac Suppression Team* ne se lira donc que face à une Unit jouée avec {Adrenaline} (11.27.2) ou {Go Solo} (11.29.1) : les autres ont Lag et n'attaquaient pas (11.3.1.1).
+**À chaque tour adverse où il retient au moins une Unit, ni avant ni autrement**. Une interdiction en place que rien ne rencontre n'est pas un counter. *MaxTac Suppression Team* ne se lira donc que face à une Unit jouée avec {Adrenaline} (11.27.2) ou {Go Solo} (11.29.1) : les autres ont Lag et n'attaquaient pas (11.3.1.1).
 
 On y perd son effet le plus fort, faire renoncer. Compter chaque tour en place dirait surtout combien de temps la carte est restée ; compter la carte jouée, qu'on l'a jouée.
 
 <a id="blocker"></a>
 ### Un blocker compte quand il bloque
 
-**Posé et jamais incliné, il n'est pas un counter** *(proposé)* : rien ne distingue l'attaque qu'il a découragée de celle que l'adversaire n'aurait pas faite. Ce que valent les blockers qui font peur se lira autrement, en croyance, à [E19](../../../../../docs/tasks/cyberpunk/ROADMAP.md#e19).
+**Posé et jamais incliné, il n'est pas un counter** : rien ne distingue l'attaque qu'il a découragée de celle que l'adversaire n'aurait pas faite. Ce que valent les blockers qui font peur se lira autrement, en croyance, à [E19](../../../../../docs/tasks/cyberpunk/ROADMAP.md#e19).
 
 <a id="identite"></a>
 ## Son identité
@@ -159,7 +159,7 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 <a id="value"></a>
 ## Ce qu'il vaut
 
-**Deux nombres, qui ne disent pas la même chose** *(proposé)* :
+**Deux nombres, qui ne disent pas la même chose** :
 
 <a id="pris"></a>
 - **`taken`, ce qu'il a pris**, est la somme de ce que ses actes ont réduit, à [l'échelle de la value](combos.md#chiffrer) : 5 par Gig, par €$ et par carte, 1 par Power, 1 par Power empêchée d'attaquer. Jamais négatif, il ne contient que cette carte. **C'est lui qui classe.**
