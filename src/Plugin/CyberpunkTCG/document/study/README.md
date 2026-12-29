@@ -8,7 +8,7 @@ après, comme `bbg_meta_2026`, n'y est ni étudiée ni adversaire : [les configu
 Ces neuf listes de [`Resources/Decks/`](../../Resources/Decks/), chacune étudiée contre les neuf, la sienne comprise, en huit variantes. Née
 avec la fiche [cyberpunk E14/5.2](../../../../../docs/tasks/cyberpunk/E14-simulations/5.2-la-premiere-etude.md), jouée le 2026-12-25 sur le
 contenu `1.4` du moteur. Toutes les tables, avec leurs échantillons, sont dans **[`tables.md`](tables.md)**, générées depuis les campagnes ; cette
-page dit comment les lire et ce qui en ressort. La recherche a [la sienne](search/README.md), sur les dix listes, prête et pas encore jouée. Les values de ces listes ont [leur étude](values/README.md), sur ses propres campagnes ; ses parties de la graine 11 sont
+page dit comment les lire et ce qui en ressort. La recherche a [la sienne](search/README.md), sur les dix listes, prête et pas encore jouée, comme [les campagnes du playbook](playbook/README.md). Les values de ces listes ont [leur étude](values/README.md), sur ses propres campagnes ; ses parties de la graine 11 sont
 [les mêmes que celles d'ici](values/README.md#premiere-etude).
 
 <a id="lire"></a>

@@ -262,6 +262,9 @@ make cyberpunk-values-study-play                                  # then cyberpu
 # baseline on either side, 30 campaigns, `searchStudy.gamesPerPair` of native_config.json games per pair (32), NOT PLAYED YET: eight to ten hours
 make cyberpunk-search-study-play ARGS=--dry-run                   # what is left to play; without ARGS, plays it and resumes where it stopped; --limit=3, --deck=, --opponent=
 make cyberpunk-search-study-tables                                # its tables from the stored campaigns (ARGS=--check); cyberpunk-search-study-replay replays ONE, as long as it took
+# The campaigns the playbook is made of (E17/4.3, src/Plugin/CyberpunkTCG/document/study/playbook/README.md): the ten lists, mcts on both sides, one
+# campaign per list, NOT PLAYED YET. --seeds= is required, the volume is chosen by who launches it: 1 is over an hour; stopped, it resumes
+make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing waits for the library of plays
 # Every state of the 100 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the six checks below run it first

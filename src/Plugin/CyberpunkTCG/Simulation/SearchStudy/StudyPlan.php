@@ -29,7 +29,7 @@ final readonly class StudyPlan
     private const int THREADS = 8;
 
     /** The eight variants (ADR 0900), each position beside the other so that two games already compare them. */
-    private const array VARIANTS = [
+    public const array VARIANTS = [
         ['deckHand' => 'keep', 'opponentHand' => 'keep', 'first' => 'deck'],
         ['deckHand' => 'keep', 'opponentHand' => 'keep', 'first' => 'opponent'],
         ['deckHand' => 'mulligan', 'opponentHand' => 'mulligan', 'first' => 'deck'],
