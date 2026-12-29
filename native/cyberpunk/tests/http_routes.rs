@@ -419,7 +419,7 @@ fn at_rest(name: &str) -> (u16, String) {
     (
         200,
         format!(
-            "{{\"contract\":\"1.5\",\"content\":\"3.3\",\"result\":{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}}}",
+            "{{\"contract\":\"1.5\",\"content\":\"3.4\",\"result\":{{\"step\":null,\"skipped\":[],\"state\":{{\"version\":\"{CURRENT}\",\"payload\":{}}}}}}}",
             payload_bytes(name)
         ),
     )

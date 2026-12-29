@@ -26,15 +26,15 @@ final class CyberpunkRustJournalWindowTest extends TestCase
     {
         $window = $this->window();
 
-        self::assertSame([['a' => 'a in 3.3'], ['a']], $this->read($window, 'a'));
-        self::assertSame([['a' => 'a in 3.3'], []], $this->read($window, 'a'), 'the same content reads a line once');
-
-        $this->content = '3.4';
         self::assertSame([['a' => 'a in 3.4'], ['a']], $this->read($window, 'a'));
-        self::assertSame([['a' => 'a in 3.4', 'b' => 'b in 3.4'], ['b']], $this->read($window, 'a', 'b'));
+        self::assertSame([['a' => 'a in 3.4'], []], $this->read($window, 'a'), 'the same content reads a line once');
+
+        $this->content = '3.5';
+        self::assertSame([['a' => 'a in 3.5'], ['a']], $this->read($window, 'a'));
+        self::assertSame([['a' => 'a in 3.5', 'b' => 'b in 3.5'], ['b']], $this->read($window, 'a', 'b'));
 
         $this->content = '3.4';
-        self::assertSame([['a' => 'a in 3.3'], []], $this->read($window, 'a'), 'the first content finds its own line');
+        self::assertSame([['a' => 'a in 3.4'], []], $this->read($window, 'a'), 'the first content finds its own line');
     }
 
     public function test_a_content_this_client_does_not_speak_reads_nothing_kept(): void
