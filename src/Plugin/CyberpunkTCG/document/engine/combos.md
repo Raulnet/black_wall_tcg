@@ -18,9 +18,9 @@ par l'[ADR 0938](../../../../../docs/adr/0938-les-quinze-lectures-du-contrat-d-u
 La value est chiffrée depuis l'[ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
 Une campagne compte cette partie quand [sa configuration la demande](#demander) ; [comment](#a-ecrire). Elle se lit [par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
-- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`) et `Graph` (`2.0`).
+- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`, `starts` en `3.1`) et `Graph` (`2.0`).
 - **Les exemples** : [`chains-example.json`](chains-example.json), les faits de trois vraies parties et leurs chaînes ; [`combos-example.json`](combos-example.json), les combos que le moteur comptait au format `2.0` dans deux d'entre elles ;
-  [`starts-example.json`](starts-example.json), [ce que leurs débuts sont devenus](#exemple-issues).
+  [`chain-starts-example.json`](chain-starts-example.json), [ce que sont devenus les débuts de ces chaînes](#exemple-debuts) ; [`starts-example.json`](starts-example.json), [ce que l'étaient ceux de ces combos](#exemple-issues).
 
 <a id="mots"></a>
 **Un mot par chose** :
@@ -418,7 +418,7 @@ synthèse qui dépend du partage des parties.
 | 200, suites hors du graphe demandées | 12,4 Mo | 116 Mo | 138 Mo |
 | 400, au-delà du réglage | 16,6 Mo | 144 Mo | 182 Mo |
 
-**200 laisse les trois quarts de la mémoire libres** ; 400 tiendrait aussi. Le plafond ne monte pas pour autant : ce qui reste est pour [les issues d'un début](#taille-issues), qui ne sont pas encore comptées.
+**200 laisse les trois quarts de la mémoire libres** ; 400 tiendrait aussi. Le plafond ne monte pas pour autant : ce qui reste est pour [les issues d'un début](#taille-issues), dont le poids n'est mesuré que sur un essai.
 
 <a id="mesure"></a>
 **Ce qu'elle garde à 100, son défaut, mesuré** sur 2 000 parties par deck contre *hanako_control_bbg*, `baseline` des deux côtés, graine 17, le deck étudié premier, pour le deck étudié. « Part de la value » : ce
@@ -552,18 +552,16 @@ chacune de ses dérives. **C'est tout ce qui se compare** :
 ([ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md),
 [0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md),
 [0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)).
-**Ce contrat est écrit, le compte ne l'est pas** : il vient avec [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) et [2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
+**Le moteur les compte depuis [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#livree)**, sur [les chaînes](#chaine), quand [la configuration les demande](#demander-issues). [Le contre](#contre) est écrit ici et n'est pas compté : il vient avec [la 2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md).
 
-**Écrit sur les combos, à reprendre sur les chaînes** : [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) le relit quand les liens réels sont relevés. « Une carte liée » y voudra dire un [lien réel](#lien), un début d'au moins deux cartes sera nommé par ses cartes et ses liens, et `starts` ira dans `chains`, au format `3.1`. Les nombres et l'exemple de cette section restent ceux des combos jusque-là.
-
-**Ici, un début a une, deux ou trois cartes.** `A → B` et `A → N` ont `A` pour début commun. Rien d'autre ne change : une carte seule n'est toujours [pas une combo](#suite), et n'a pas de ligne
-dans `suites`. Une suite [hors du graphe](#hors-graphe) n'a pas d'issues : elle n'est qu'une candidate, et un play est fait de cartes liées.
+**Un début a une, deux ou trois cartes.** `A → B` et `A → N` ont `A` pour début commun. Une carte seule, la racine, n'est [pas une chaîne](#suite) et n'a pas de ligne dans `suites` ; elle a des issues. **Un début est nommé par ses cartes et ses liens**, comme [une chaîne](#identite) : `River Ward → Zetatech`
+où *Zetatech* est posée sur lui, et `River Ward → Zetatech` où il l'a fait jouer, sont deux débuts, et chacun a ses parties. Il est lu [sans sa dernière carte ni ce qui la lie](#derives).
 
 **Une partie donne à chaque début joué par un siège une issue, et une seule** :
 
 | Issue | Clef | Quand |
 |---|---|---|
-| **suivi**, vers telle dérive | `followed` | une carte liée à une des siennes a été jouée après lui, dans la fenêtre ; **la première** nomme la dérive |
+| **suivi**, vers telle branche | `followed` | une carte qui a un [lien réel](#lien) avec une des siennes a été jouée après lui, dans la fenêtre ; **la première** nomme la branche, avec tous ses liens vers le début |
 | **interrompu** | `interrupted` | la fenêtre s'est fermée sans elle, la partie continuant |
 | **fini avec la partie** | `gameOver` | la partie s'est terminée avant que la fenêtre se ferme |
 
@@ -572,9 +570,16 @@ dans `suites`. Une suite [hors du graphe](#hors-graphe) n'a pas d'issues : elle 
 [la fenêtre d'une combo](#ecart), vue d'avance : une carte jouée plus tard ne ferait pas une dérive. Le temps qui reste dépend donc du début : une carte du tour 2 a trois tours devant elle, `6th Street → Zetatech`,
 des tours 2 à 4, n'en a qu'un. Si ce troisième tour n'a pas lieu, ou si la partie se termine pendant lui, le début est fini avec la partie.
 
+- **Une carte jouée pendant le tour adverse appartient au propre tour qui suit** ([comment](#tour)) : celle du tour adverse qui vient après le troisième tour est hors de la fenêtre, et la partie qui finit là a laissé la fenêtre se fermer.
+- **Une carte liée trop tard ne suit pas** ([grâce à elle](#grace-a-elle)) : le lien doit être fait au tour de la seconde carte.
+- **Le même Gear posé sur une Unit en place arrête son début** : `River Ward → Zetatech`, où la seule carte touchée était en jeu avant la racine, se lit *interrompu* quand une autre partie le prolonge par une Legend ([lecture 19 de la 2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#lectures)). Le counter dira la différence.
+
+<a id="noeud-adverse"></a>
+**Le tour adverse est un embranchement** ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)). Une issue *suivie* dit donc combien de fois la carte qui suit y a été jouée, avec sa value : `rivalTurn`. Le reste de la ligne est joué pendant les propres tours. La clef manque quand il n'y en a aucune.
+
 <a id="fois-suivie"></a>
 **La fois lue est la première qui a une suite ; s'il n'y en a aucune, la première tout court.** Une partie peut jouer un début plusieurs fois ; ses fois se rangent par la place de sa première carte dans l'ordre de jeu,
-puis de la deuxième, puis de la troisième. *Interrompu* et *fini avec la partie* disent donc qu'**aucune dérive de ce début n'a été jouée dans cette partie**.
+puis de la deuxième, puis de la troisième. *Interrompu* et *fini avec la partie* disent donc qu'**aucune dérive de ce début n'a été jouée dans cette partie**. Entre les deux, c'est la première fois tout court qui tranche.
 
 Ce n'est pas [la fois retenue](#depart), celle qui creuse le plus, parce qu'elle contredirait `suites`. Au rang 1 de [l'exemple](#exemple), `River Ward → Mantis Blades` a été joué au tour 1, puis fini de nouveau
 par les *Mantis Blades* du tour 4 ; la fois retenue va jusqu'au tour 4, où plus rien ne suit. Le début se lirait *interrompu*, alors que sa dérive `River Ward → Mantis Blades → Zetatech` a une ligne pour cette même
@@ -584,8 +589,22 @@ partie.
 **Un suivi porte la value de sa dérive**, [chiffrée](#chiffrer) du tour de la première carte à celui de la carte qui suit, pour la fois lue. Elle se compare d'une dérive à l'autre du même début. Elle ne dépasse jamais, dans une
 partie, celle de la ligne de la dérive dans `suites`, qui est prise à la meilleure fois. Les deux autres issues n'en portent pas : aucune dérive n'a été jouée.
 
+<a id="ensuite"></a>
+#### Ce qui est venu ensuite
+
+**Être suivi d'abord par une carte n'empêche pas une autre de venir.** Chaque ligne de `followed` porte donc `then` : par autre branche du même début, celles de ses parties où cette branche a été jouée aussi ([ADR 0935](../../../../../docs/adr/0935-les-vingt-et-une-lectures-du-contrat-d-un-playbook-de-la-coupe-des-combos-et-de-leur-index-sont-validees.md), lecture 3).
+
+- **À quelque fois du début que ce soit**, et non à la seule fois lue. C'est ce qui fait tomber les comptes juste : **une chaîne a dans `suites` les parties où sa dernière carte a suivi son début d'abord, plus celles où elle est venue ensuite**, sans une de plus ni de moins, victoires comprises.
+- **Sa `value` est celle de la branche qui a suivi d'abord**, dans ces parties-là, et non la sienne : elle se soustrait de la ligne. Sa `rivalTurn` aussi.
+- **Une partie peut être dans plusieurs lignes de `then`** : elles ne s'additionnent pas entre elles.
+- **La même branche jouée deux fois n'y est pas** : elle est déjà la ligne.
+
+**Un DRIFT se compte alors dérive par dérive** : sa ligne de `followed`, moins ce qu'elle a dans `then` pour la carte de la ligne. Si `A → B` est la ligne, le DRIFT vers `N` a `N.games − N.then[B].games` parties, et sa value totale est `N.value − N.then[B].value`.
+
 <a id="contre"></a>
 #### Le contre
+
+**Écrit, pas encore compté** : c'est [E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md) qui l'ajoutera aux lignes, dans une version mineure de plus.
 
 **Le contre est ce que l'adversaire a [joué, appelé ou activé](#action) après la dernière carte du début**, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie.
 
@@ -603,28 +622,35 @@ serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerai
 <a id="ligne-issue"></a>
 #### Ce qu'une ligne porte
 
-`starts` est à côté de `suites` et de `others`, dans `graph` et pour chacun des deux sièges : **une ligne par début d'une combo écrite**, dans l'ordre de `cards`.
+`starts` est à côté de `suites` et de `others`, dans `chains` et pour chacun des deux sièges : **une ligne par début d'une chaîne écrite**, dans l'ordre de `cards`, puis de `links`.
 
 ```json
-{"cards": ["6th-street-recruits", "zetatech-faceplate"], "games": 2, "wins": 1,
- "followed": [{"card": "zetatech-faceplate", "games": 1, "wins": 0, "value": {"total": 33, "inWins": 0}, "counter": {"none": 1, "cards": []}}],
- "interrupted": {"games": 1, "wins": 1, "counter": {"none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 1},
-                                                                     {"card": "maman-brigitte-spirit-of-death", "games": 1}]}},
- "gameOver": {"games": 0, "wins": 0, "counter": {"none": 0, "cards": []}}}
+{"cards": ["river-ward-detective-on-the-hunt"], "links": [], "games": 2, "wins": 1,
+ "followed": [
+  {"card": "mantis-blades", "links": [{"from": 1, "to": 0, "form": "equipped"}],
+   "games": 1, "wins": 0, "value": {"total": -10, "inWins": 0},
+   "then": [{"card": "zetatech-faceplate", "links": [{"from": 1, "to": 0, "form": "equipped"}],
+             "games": 1, "wins": 0, "value": {"total": -10, "inWins": 0}}]},
+  {"card": "zetatech-faceplate", "links": [{"from": 1, "to": 0, "form": "equipped"}],
+   "games": 1, "wins": 1, "value": {"total": 15, "inWins": 15}, "then": []}],
+ "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}}
 ```
 
 | Clef | Ce qu'elle compte |
 |---|---|
-| `cards` | le début, d'une à trois cartes : il nomme la ligne |
+| `cards`, `links` | le début, d'une à trois cartes, et ce qui les lie, `[]` pour une seule : ils nomment la ligne |
 | `games`, `wins` | les parties où ce siège l'a joué, et celles qu'il a gagnées ; pour deux ou trois cartes, ce sont ceux de sa ligne dans `suites` |
-| `followed[]` | une ligne par dérive, nommée par `card`, la carte qui suit, dans l'ordre de `card`, **que la dérive soit écrite dans `suites` ou non** |
+| `followed[]` | une ligne par branche, nommée par `card`, la carte qui suit, et par `links`, ce qui la lie au début ; dans leur ordre, **que la chaîne soit écrite dans `suites` ou non** |
+| `value` | la value de la branche, `total` et `inWins` |
+| `rivalTurn` | celles de ces parties où la carte qui suit a été jouée [pendant le tour adverse](#noeud-adverse) : `games`, `wins`, `value` ; absente, aucune |
+| `then[]` | [ce qui est venu ensuite](#ensuite), nommé pareil, dans le même ordre ; vide, rien |
 | `interrupted`, `gameOver` | toujours écrites, même à zéro |
-| `value` | la value de la dérive, `total` et `inWins` |
-| `counter` | le contre : `none`, et `cards`, dans l'ordre de `card`, chacune avec ses parties |
+
+**Dans `links`, un bout est une place dans le début ; celle de la carte qui suit est le nombre de ses cartes.** Ajouter `card` et `links` à ceux du début donne donc la ligne de la chaîne dans `suites`.
 
 - **Les issues s'additionnent aux parties** : `games` est la somme de ceux de `followed`, d'`interrupted` et de `gameOver` ; `wins` aussi.
-- **Tout est compté [avant la coupe](#memoire)** : une dérive que la limite écarte de `suites` reste dans `followed`. Une carte qui n'y est pas compte zéro.
-- **Une dérive a dans `suites` au moins autant de parties que dans `followed`** : elle peut avoir été jouée sans que sa dernière carte soit la première à suivre.
+- **La coupe ne choisit que les débuts** : chacun est lu sur toutes les cartes liées de ses parties, donc une dérive que la limite écarte de `suites` reste dans `followed` et dans `then`. Une carte qui n'y est pas compte zéro.
+- **Une dérive a dans `suites` ses parties de `followed` et celles de `then`** : [exactement](#ensuite).
 - **[D'une campagne à l'autre](#additionner)**, dans les mêmes conditions, tout s'additionne pour un début écrit des deux côtés.
 
 <a id="drift-break"></a>
@@ -638,12 +664,32 @@ Deux précautions, que l'exemple montre :
 
 - **Être suivi d'abord par une autre carte n'empêche pas de tenir la ligne.** `River Ward → Zetatech` est la combo de *River Ward* qui creuse le plus, et les deux parties l'ont jouée ; mais *Mantis Blades* ou *Meredith* a suivi
   *River Ward* avant *Zetatech*. Lu sur la seule première carte, ce sont deux DRIFT ; lu sur toute la fenêtre, la ligne est tenue deux fois. **Les deux comptes sont dans la synthèse** : les parties où la ligne est tenue
-  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`, au total et [non dérive par dérive](../playbook/README.md#manque). Sur les débuts du deck étudié dont la ligne continue, 10 parties : la carte de la ligne suit la première dans 5, et est jouée dans la fenêtre dans 9.
+  sont `games` de la suite début + carte de la ligne, et les suivis qui ne la tiennent pas, le reste de `followed`, [dérive par dérive](#ensuite). Sur les débuts du deck étudié dont la ligne continue, 10 parties : la carte de la ligne suit la première dans 5, et est jouée dans la fenêtre dans 9.
   Chez l'adversaire, 2 et 6 sur 8.
 - **Un début qui est toute la ligne n'a ni DRIFT ni BREAK** : si `A → B` creuse plus que `A → B → C`, le play finit à `B`, et rien n'est interrompu après lui.
 
+<a id="exemple-debuts"></a>
+#### L'exemple, sur les chaînes
+
+[`chain-starts-example.json`](chain-starts-example.json) porte les cinq débuts des neuf chaînes que [les deux parties](#exemple-chaines) écrivent pour le deck étudié ; l'adversaire n'en écrit aucune. `ChainStartsExampleTest` les refait depuis les seuls faits de [`chains-example.json`](chains-example.json), et le moteur les compte à l'identique.
+
+| Début | Rang 0 | Rang 1 |
+|---|---|---|
+| `River Ward`, la racine | suivi, *Zetatech* au tour 4, +15 | suivi, *Mantis Blades* le même tour, −10 ; *Zetatech* ensuite |
+| `River Ward → Zetatech` | **interrompu** : au tour 5, *Johnny* et *Bombus* n'agissent sur aucune des deux | suivi, la seconde *Zetatech*, +23 ; *Mantis Blades* ensuite |
+| `River Ward → Mantis Blades` | — | suivi, *Zetatech*, +23 ; *Mantis Blades* ensuite |
+| `River Ward → Mantis Blades → Zetatech` | — | suivi, *Zetatech*, +23 ; *Mantis Blades* ensuite |
+| `River Ward → Zetatech → Zetatech` | — | suivi, *Mantis Blades*, +23 |
+
+**La ligne de *River Ward* est `River Ward → Zetatech`**, qui creuse le plus au total, et les deux parties la tiennent : 1 dans `followed`, 1 dans le `then` de *Mantis Blades*, les 2 de sa ligne dans `suites`. Le DRIFT vers *Mantis Blades* a donc 1 − 1 = 0 partie, et sa value 0. Sans `then`, on y lirait un DRIFT à −10.
+
+**Ce que cet exemple n'a pas** : un début fini avec la partie, une carte jouée pendant le tour adverse. Les tests du moteur les déclarent (`campaign/combos/tests.rs`).
+
 <a id="exemple-issues"></a>
-#### L'exemple, à la main
+#### L'exemple de la 1.1, sur les combos, à la main
+
+**Ses cartes sont liées sur le papier, pas par des faits**, et il porte le contre, que rien ne compte encore : il n'est au format d'aucune synthèse qu'une campagne rende. Il reste parce qu'il a été écrit à la main avant le compte, et que [l'exemple du playbook](../playbook/README.md) s'y appuie.
+**Le moteur le retrouve**, contre à part : les deux mêmes parties, liées par les paires d'alors, rendent ses 25 lignes sans un écart (`StartsExampleTest`).
 
 [`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 14 pour le deck étudié, dont 4 d'une carte, et 11 pour
 l'adversaire, dont 2. Ce que *hanako_control_bbg* joue, à chacun de ses tours, qui suit le tour de même numéro de *yyr_river* :
@@ -678,9 +724,23 @@ l'adversaire, dont 2. Ce que *hanako_control_bbg* joue, à chacun de ses tours, 
 Aucune des deux parties n'a de réaction : ce cas du [contre](#contre) demandera son propre test.
 
 <a id="taille-issues"></a>
-#### Ce que cela pèse, estimé
+#### Ce que cela pèse
 
-**Rien n'est mesuré : le compte n'existe pas.** L'estimation part de la campagne n° 12 de la base de développement, *yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100, [sa coupe refaite hors ligne](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures) : ses combos disent
+**Un essai, pas une mesure** : 64 parties de *yyr_river* contre *hanako_control_bbg*, `baseline` des deux côtés, limite 100. La vraie mesure est [à lancer](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#mesurer).
+
+| Par signature, par position | *yyr_river* | *hanako_control_bbg* |
+|---|---:|---:|
+| Débuts écrits, dont d'une seule carte | 27 à 30, dont 6 ou 7 | 9 à 14, dont 2 ou 3 |
+| Lignes de `followed` | 66 à 68 | 22 à 35 |
+| Lignes de `then` | 58 | 21 à 33 |
+| Poids de `starts` | 0,023 Mo | 0,008 à 0,013 Mo |
+| — dont `then` | un tiers | un tiers |
+| Poids de `suites`, à côté | 0,05 à 0,06 Mo | 0,02 à 0,04 Mo |
+
+- **Les issues ajoutent donc 30 à 45 % au poids des chaînes**, à ce volume.
+- **`then` est ce qui peut grossir** : au plus une ligne par couple de branches d'un même début. Une racine qui aurait 30 branches, toutes croisées, en ferait 870, soit environ 0,1 Mo. Le nombre de parties n'y change rien au-delà : ce sont les cartes du deck et leurs liens qui bornent.
+
+**Le contre, lui, est estimé**, avant son compte et sur les combos du format `2.0`. L'estimation part de la campagne n° 12 de la base de développement, *yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100, [sa coupe refaite hors ligne](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures) : ses combos disent
 combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exemple](#exemple-issues) : 237 octets par début, 121 par dérive, 49 par carte d'un contre.
 
 | Par signature, par position | *yyr_river* | *hanako_control_bbg* |
@@ -695,14 +755,15 @@ combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exempl
 - **Les débuts d'une seule carte sont environ un sur six** : 9 à 13 lignes par siège, au plus une par nom de la liste, quel que soit le nombre de parties.
 - **Le contre fait presque tout le poids.** Garder toutes les cartes ajouterait au plus 0,9 Mo par signature et par position, trois fois [ce que pèsent les combos](speed.md#taille-combos). C'est un plafond : il suppose que chaque issue a vu
   toutes les cartes de l'adversaire, ce qu'une campagne courte n'approche pas. Dans l'exemple, un contre a moins de deux cartes en moyenne.
-- **À mesurer par la 2.1 et la 2.2.** Contre une ou deux signatures, le plafond tient. Contre sept, aux deux positions, il ajouterait jusqu'à 13 Mo à une synthèse de 6, que PHP relit [avec 72 Mo](#plafond) sur 512 : si la
+- **À mesurer par la 2.2.** Contre une ou deux signatures, le plafond tient. Contre sept, aux deux positions, il ajouterait jusqu'à 13 Mo à une synthèse de 6, que PHP relit [avec 72 Mo](#plafond) sur 512 : si la
   mesure l'approche, le contre devra recevoir une limite, publiée comme celle des suites.
 
 <a id="demander-issues"></a>
 #### Les demander
 
-**`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander), sans laquelle elle n'a pas de sens : ses lignes sont les débuts des chaînes écrites. La configuration l'acceptera quand le moteur la comptera ; d'ici là elle la refuse.
-La synthèse sera alors au format `3.1`, une version mineure (l'exemple, écrit sur les combos, est en `2.1`) : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+**`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander). Demandée sans elle, la configuration est refusée, au chemin `$.synthesis` : ses lignes sont les débuts des chaînes écrites. L'écran la propose, non cochée.
+
+**La synthèse est alors au format `3.1`**, une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet, en `3.0` si elle demande `combos`. Le contenu HTTP est [en `3.1`](http.md#contrat) aussi.
 
 <a id="facons"></a>
 ### Les façons dont une chaîne a été jouée
@@ -804,8 +865,8 @@ make cyberpunk-combos-index ARGS=--check      # n'écrit rien, sort non nul s'il
 Une campagne dont la liste étudiée n'existe plus ne se dérive plus : la commande la nomme, laisse ses lignes et sort non nul.
 
 <a id="index-des-issues"></a>
-**Les [issues d'un début](#issues) auront leur table**, quand [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) et [2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md) les compteront. Proposé : les mêmes colonnes de
-situation, le début sous la même clef, et une ligne par issue, `followed` avec sa carte, `interrupted` ou `gameOver`, avec ses parties, ses victoires, sa value et son contre en JSON. Pas ici : un début d'une seule carte n'est pas une combo, et un début a plusieurs issues.
+**Les [issues d'un début](#issues) n'ont pas de table** : elles sont comptées et se lisent de la synthèse, que [l'API](campaign.md#api-combos) sert avec les chaînes d'une position. La table attend le contre ([E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md)) et la dérivation qui la lira ([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)). Proposé : les mêmes colonnes de
+situation, le début sous la même clef, et une ligne par issue. Pas ici : un début d'une seule carte n'est pas une chaîne, et un début a plusieurs issues.
 
 <a id="demander"></a>
 ## La demander
@@ -813,13 +874,13 @@ situation, le début sous la même clef, et une ligne par issue, `followed` avec
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`** ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
 
 **Une synthèse stockée en `2.0` ou en `1.3` se lit toujours**, par l'API, la page de la campagne et [l'index](#definitions) ; elle ne se compare pas à une `3.0`, dont les lignes ne comptent pas la même chose. [La rejouer](campaign.md#lancer) en rend une en `3.0`, et la commande le dit. La `2.1`, que rien n'a jamais
-écrite, ne le sera pas : les issues d'un début viendront en `3.1`.
+écrite, ne le sera pas : [les issues d'un début](#demander-issues) sont en `3.1`.
 
 <a id="exemple"></a>
 ## Un exemple entier
@@ -1039,7 +1100,7 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 | le même fait répété entre les deux mêmes plays | un seul lien, le premier |
 | deux liens de même forme entre deux cartes, un dans chaque sens | les deux, celui de la première carte d'abord |
 
-**Rejouer une partie les montre** : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `links` à côté du pas qui les fonde, et `brought` à côté de celui qui met une carte en main, que la campagne demande `combos` ou non. `late: true` dit un lien trop tardif pour une chaîne, `rival: true` une carte jouée pendant le tour adverse qui précède son `turn`. **La synthèse ne le dit pas** : elle compte ces plays au tour où ils se rangent.
+**Rejouer une partie les montre** : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `links` à côté du pas qui les fonde, et `brought` à côté de celui qui met une carte en main, que la campagne demande `combos` ou non. `late: true` dit un lien trop tardif pour une chaîne, `rival: true` une carte jouée pendant le tour adverse qui précède son `turn`. **Dans la synthèse, seules [les issues](#noeud-adverse) le disent** ; une ligne de `suites` compte ces plays au tour où ils se rangent.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 
@@ -1051,6 +1112,16 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - une chaîne au-delà des `limit` premières, ou sans value, n'est le début d'aucune autre ; ou une value positive est écartée alors qu'il reste des places ;
 - `gap.total` dépasse `3 × games`, ou `examples` n'est pas fait des trois premiers rangs, croissants ;
 - les façons sont plus nombreuses que les parties, un tour vide en ouvre ou en ferme une, ou une façon ne contient pas les cartes de sa chaîne dans des tours qui se suivent.
+
+<a id="gardes-issues"></a>
+**Celle des issues** ([`SynthesisStarts`](../../Simulation/SynthesisStarts.php)) refuse une synthèse où :
+
+- `starts` est écrite sans être demandée, ou demandée et pas écrite ;
+- elle n'a pas une ligne par début d'une chaîne écrite, racine comprise, et aucune autre ;
+- les issues d'un début ne font pas ses parties et ses victoires, ou celles-ci ne sont pas celles de sa ligne dans `suites` ;
+- une chaîne écrite n'a pas les parties et les victoires de sa ligne de `followed` et de ses lignes de `then` [additionnées](#ensuite) ;
+- `then` ou `rivalTurn` compte plus que sa ligne, ou `then` nomme la branche de sa propre ligne ;
+- un lien d'une branche ne touche pas sa carte, ou ses liens ne sont pas dans leur ordre.
 
 Elle ne relit pas les faits. **L'exemple tient le reste** : `ChainsExampleTest` compare ce que le moteur relève et ce qu'il compte à [`chains-example.json`](chains-example.json), et `CombosExampleTest` la requête à celle que PHP envoie.
 
@@ -1064,7 +1135,9 @@ passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 2. **la coupe**, une seule fois, sur le compte entier : les `limit` premières, sans trier les autres, puis leurs débuts ;
 3. **un second passage** compte tout des seules chaînes gardées, dont leurs façons.
 
-Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 24 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+**[Les issues](#issues) ajoutent un passage entre les deux**, quand elles sont demandées : la coupe dit quels débuts lire, et chacun se lit sur toutes les cartes liées de chaque partie. Rien n'y est tenu par partie : ce qui grandit est le nombre de branches différentes, environ 100 octets par ligne de `followed` et 80 par ligne de `then`.
+
+Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 28 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
 
 | Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
 |---:|---:|---:|---:|
@@ -1072,7 +1145,9 @@ Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent ave
 | 20 000 | 20,2 s | 23,0 s | 98 Mo |
 | 200 000 | 196 s | 269 s | 638 Mo |
 
-**Un million de parties demanderaient environ 3 Go**, par extrapolation ; le total compte, pas sa répartition en signatures. Dans PHP, c'est [la taille de la synthèse](speed.md#taille-combos) qui borne, et elle suit les signatures.
+**Par le calcul, une partie de l'exemple tient en 0,4 à 0,5 Ko** depuis les chaînes, six fois moins : un million en demanderait environ 0,5 Go, le double le temps de réunir les fils. Les 4 octets par tour qu'ajoute la 2.1 y sont, 40 à 50 par partie. [À mesurer](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#mesurer).
+
+**Un million de parties demandaient environ 3 Go** au format `2.0`, par extrapolation ; le total compte, pas sa répartition en signatures. Dans PHP, c'est [la taille de la synthèse](speed.md#taille-combos) qui borne, et elle suit les signatures.
 
 <a id="a-venir"></a>
 ## Ce qui reste à cadrer : lire une combo à travers les decks

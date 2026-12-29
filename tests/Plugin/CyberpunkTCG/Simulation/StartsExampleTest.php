@@ -14,8 +14,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **The example of the issues of a start** (cyberpunk E17/1.1, `document/engine/combos.md#issues`): `starts-example.json`
- * is what the two games of `combos-example.json` will carry once the engine counts `starts` (E17/2.1). Nothing counts it
- * yet: the example is held to the schema, to the combos it belongs to and to its own sums.
+ * was written by hand on the two games of `combos-example.json`, whose combos were linked on paper. It is held to the
+ * schema, to the combos it belongs to and to its own sums; and the engine, given those links on paper, finds its issues
+ * (E17/2.1) — all but the `counter`, which E17/2.2 will count. What it counts of the chains is in
+ * {@see ChainStartsExampleTest}.
  */
 final class StartsExampleTest extends TestCase
 {
@@ -23,10 +25,33 @@ final class StartsExampleTest extends TestCase
 
     private const string VECTOR = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-format-2-0.json';
 
+    private const string PAPER = __DIR__ . '/../../../../native/cyberpunk/tests/campaign-paper-starts-vector.json';
+
     public function testTheSchemaTakesTheExampleInFormat21(): void
     {
         self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(CyberpunkCampaignSynthesis::schema()));
         self::assertSame([], self::refused(self::synthesis()));
+    }
+
+    #[TestWith(['deck'])]
+    #[TestWith(['opponent'])]
+    public function testTheEngineFindsItsIssues(string $seat): void
+    {
+        $issue = static fn (array $one): array => ['games' => $one['games'], 'wins' => $one['wins']];
+        $written = static fn (array $row): array => [
+            'cards' => $row['cards'],
+            ...$issue($row),
+            'followed' => array_map(static fn (array $one): array => [
+                'card' => $one['card'],
+                ...$issue($one),
+                'value' => $one['value'],
+            ], $row['followed']),
+            'interrupted' => $issue($row['interrupted']),
+            'gameOver' => $issue($row['gameOver']),
+        ];
+        $counted = self::json(self::PAPER)[$seat];
+
+        self::assertEquals(array_map($written, array_values(self::starts($seat))), array_map($written, $counted));
     }
 
     /** ADR 0911: a synthesis in 2.0 has no `starts`, and stays valid. */

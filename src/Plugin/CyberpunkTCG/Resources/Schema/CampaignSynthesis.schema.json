@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `3.0` quand la configuration demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.1` quand la configuration demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
       "enum": [
         "1.0",
         "1.1",
@@ -21,7 +21,8 @@
         "1.3",
         "2.0",
         "2.1",
-        "3.0"
+        "3.0",
+        "3.1"
       ]
     },
     "games": {
@@ -1132,6 +1133,13 @@
           "items": {
             "$ref": "#/$defs/Others"
           }
+        },
+        "starts": {
+          "description": "Écrite quand la configuration demande `starts`, et seulement alors : une ligne par début d'une chaîne de `suites`, d'une à trois cartes, dans l'ordre de `cards`, puis de `links`. Le sens : `document/engine/combos.md#issues`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ChainStart"
+          }
         }
       }
     },
@@ -1295,6 +1303,204 @@
         }
       }
     },
+    "ChainStart": {
+      "description": "Un début d'une chaîne, et ce qui l'a suivi : une seule issue par partie, donc `games` est la somme des parties de ses issues.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "links",
+        "games",
+        "wins",
+        "followed",
+        "interrupted",
+        "gameOver"
+      ],
+      "properties": {
+        "cards": {
+          "description": "Ses cartes, dans l'ordre où elles ont été jouées. Une carte seule, la racine, est un début sans être une chaîne.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Card"
+          }
+        },
+        "links": {
+          "description": "Ce qui les lie, comme dans la ligne d'une chaîne ; vide pour une carte seule.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        },
+        "games": {
+          "description": "Les parties où ce siège l'a joué au moins une fois.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "followed": {
+          "description": "Suivi : une ligne par branche dont la carte a été la première carte liée jouée après lui, dans l'ordre de `card`, puis de `links`, que sa chaîne soit écrite dans `suites` ou non ; vide quand il n'a jamais eu de suite.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FollowedBranch"
+          }
+        },
+        "interrupted": {
+          "description": "Interrompu : sa fenêtre s'est fermée, à la fin du troisième tour propre après sa première carte, sans carte liée de plus.",
+          "$ref": "#/$defs/IssueGames"
+        },
+        "gameOver": {
+          "description": "Fini avec la partie : elle s'est terminée avant que sa fenêtre se ferme.",
+          "$ref": "#/$defs/IssueGames"
+        }
+      }
+    },
+    "FollowedBranch": {
+      "description": "Les parties où un début a d'abord été suivi par une même branche.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "links",
+        "games",
+        "wins",
+        "value",
+        "then"
+      ],
+      "properties": {
+        "card": {
+          "description": "La carte qui suit.",
+          "$ref": "#/$defs/Card"
+        },
+        "links": {
+          "description": "Tous les liens réels entre la carte qui suit et celles du début ; un rang de `cards` par bout, le sien étant le nombre de cartes du début. Avec `card`, ils nomment la branche.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value de la branche, en points, du tour de la première carte du début à celui de la carte qui suit ; `total` divisé par `games` est sa moyenne.",
+          "$ref": "#/$defs/Balance"
+        },
+        "rivalTurn": {
+          "description": "Celles de ces parties où la carte qui suit a été jouée pendant le tour adverse ; absente, il n'y en a aucune.",
+          "$ref": "#/$defs/BranchGames"
+        },
+        "then": {
+          "description": "Par autre branche du même début, celles de ces parties où elle a été jouée aussi, à quelque fois du début que ce soit ; dans le même ordre, vide quand aucune ne l'a été. Une partie peut être dans plusieurs.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LaterBranch"
+          }
+        }
+      }
+    },
+    "LaterBranch": {
+      "description": "Les parties d'une ligne de `followed` où une autre branche est venue aussi.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "links",
+        "games",
+        "wins",
+        "value"
+      ],
+      "properties": {
+        "card": {
+          "description": "La carte de cette autre branche.",
+          "$ref": "#/$defs/Card"
+        },
+        "links": {
+          "description": "Tous les liens réels entre la carte qui suit et celles du début ; un rang de `cards` par bout, le sien étant le nombre de cartes du début. Avec `card`, ils nomment la branche.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "Dans ces parties, la value de la ligne de `followed`, et non celle de cette autre branche : elle s'en soustrait.",
+          "$ref": "#/$defs/Balance"
+        },
+        "rivalTurn": {
+          "description": "Celles de ces parties où la carte de la ligne de `followed` a été jouée pendant le tour adverse ; absente, il n'y en a aucune.",
+          "$ref": "#/$defs/BranchGames"
+        }
+      }
+    },
+    "BranchGames": {
+      "description": "Des parties d'une branche, et sa value dans celles-là.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins",
+        "value"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "$ref": "#/$defs/Balance"
+        }
+      }
+    },
+    "IssueGames": {
+      "description": "Les parties où un début n'a pas eu de suite, zéro comprise.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "SeatCombos": {
       "description": "Les suites d'un siège : ses combos et, quand la configuration demande `outside`, celles que rien ne lie.",
       "type": "object",
@@ -1346,7 +1552,7 @@
       }
     },
     "Start": {
-      "description": "Un début, et ce qui l'a suivi : une seule issue par partie, donc `games` est la somme des parties de ses issues.",
+      "description": "Au format `2.1`, celui de l'exemple écrit sur les combos : un début, et ce qui l'a suivi : une seule issue par partie, donc `games` est la somme des parties de ses issues.",
       "type": "object",
       "additionalProperties": false,
       "required": [

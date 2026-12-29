@@ -82,6 +82,7 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
         ];
         yield 'an unknown count' => [['synthesis' => ['plans']], '$.synthesis[0]'];
         yield 'the suites outside the graph, which no longer exist' => [['synthesis' => ['combos', 'outside']], '$.synthesis[1]'];
+        yield 'the issues of the starts without the chains' => [['synthesis' => ['measures', 'starts']], '$.synthesis'];
         yield 'no thread' => [['threads' => 0], '$.threads'];
         yield 'the seed of the campaign, which stands beside it' => [['seed' => 7], '$.seed'];
         yield 'another format' => [['format' => '2.0'], '$.format'];
@@ -100,6 +101,11 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
             $behaviours = ['behaviours' => ['deck' => $deck, 'opponent' => $opponent]];
             self::assertSame([], self::violations([...self::documented(), ...$behaviours]), $deck . ' × ' . $opponent);
         }
+    }
+
+    public function test_the_issues_of_the_starts_are_asked_with_the_chains(): void
+    {
+        self::assertSame([], self::violations([...self::documented(), 'synthesis' => ['starts', 'combos']]));
     }
 
     public function test_every_key_is_required(): void

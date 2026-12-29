@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `3.0`
+# La synthèse d'une campagne de simulations — format `3.1`
 
 <a id="synthese"></a>
 
@@ -10,16 +10,17 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `3.0`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `3.0` quand la configuration demande `combos`, sinon
+**La version courante est `3.1`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `3.1` quand la configuration demande `starts`, sinon `3.0` quand elle demande `combos`, sinon
 `1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. De `1.0` à `1.3`, chacune est la précédente plus une clef facultative : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` et la `3.0` sont majeures**, pour `combos` seulement ; toutes les autres clefs y gardent le leur
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). **Ce numéro n'est pas
-[celui du contenu HTTP](http.md#contrat)**, qui monte pour lui-même : un contenu `3.0` rend une synthèse `1.1` à qui ne demande ni recherche ni `combos`.
+[celui du contenu HTTP](http.md#contrat)**, qui monte pour lui-même : un contenu `3.1` rend une synthèse `1.1` à qui ne demande ni recherche ni `combos`.
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
-| `3.0` | dans [`combos`](combos.md), les [chaînes](combos.md#chaine) à la place des combos : `chains`, dont chaque ligne porte ses `links` et ses `opens`, remplace `graph` et `outside` ([E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#livree)) ; `search` y est aussi si un siège cherche | quand la configuration demande `combos` |
-| `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` ; le schéma la garde pour [leur exemple](starts-example.json) | jamais : [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) les écrira sur les chaînes, [en `3.1`](combos.md#demander), quand la configuration les demande |
+| `3.1` | [`starts`](combos.md#issues), les issues des débuts, dans `chains` ([E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#livree)) | quand la configuration demande `starts`, et `combos` avec elle |
+| `3.0` | dans [`combos`](combos.md), les [chaînes](combos.md#chaine) à la place des combos : `chains`, dont chaque ligne porte ses `links` et ses `opens`, remplace `graph` et `outside` ([E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#livree)) ; `search` y est aussi si un siège cherche | sinon, quand la configuration demande `combos` |
+| `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` ; le schéma la garde pour [leur exemple](starts-example.json) | jamais : elles sont comptées sur les chaînes, en `3.1` |
 | `2.0` | dans [`combos`](combos.md), `limit` compte [toutes les longueurs ensemble](combos.md#limite), aucune combo sans value n'est écrite que comme début, et `outside` n'est là que demandée | plus jamais ; l'API, l'écran et [l'index](combos.md#definitions) lisent celles qu'une base porte encore |
 | `1.3` | [`combos`](combos.md), les suites de cartes des deux sièges, `limit` de chaque famille et de chaque longueur | plus jamais ; de même |
 | `1.2` | [`search`](#recherche), les comptes de la recherche | sinon, quand un siège cherche |
@@ -393,8 +394,8 @@ parties ont fini.
 - Dans `search`, chaque siège qui cherche a ses comptes et l'autre `null`. `choices` a un choix par décision de `requests`, chaque décision le même budget ;
   `optionalEffects` est la somme des choix `apply_effect` et `decline_effect` de la carte ; un siège n'a pas plus de choix cherchés que de choix dans `actions`,
   pour le deck étudié. Les tirages gagnés et nuls ne dépassent pas les tirages, ni une estimation 100 %.
-- Dans `combos`, [les siennes](combos.md#gardes).
-- Le format est `3.0` si la configuration demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
+- Dans `combos`, [les siennes](combos.md#gardes) ; dans ses `starts`, [celles des issues](combos.md#gardes-issues).
+- Le format est `3.1` si la configuration demande `starts` ; sinon `3.0` si elle demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 
 Elle ne relit ni le type d'une carte ni la signature d'une liste : cela demande le corpus.

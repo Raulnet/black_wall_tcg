@@ -251,10 +251,16 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 - **`break`, `gameOver`** : celles de l'issue.
 
 <a id="manque"></a>
-**Ce qu'il manque pour l'écrire.** La synthèse compte la première carte qui suit, et combien de parties tiennent la ligne ; elle ne croise pas les deux. Combien de parties sont un DRIFT se sait donc au total, **pas dérive par dérive**, dès qu'une
-ligne est tenue après une autre carte. Il faut que [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md) compte, dans chaque ligne de `followed`, les parties où une autre carte liée est venue ensuite dans la
-fenêtre : par carte, `games`, `wins` et `value`. Un DRIFT est alors sa ligne de `followed`, moins ce qu'elle a pour la carte de la ligne. **Estimé** sur [la même campagne que les issues](../engine/combos.md#taille-issues), avant que la coupe soit resserrée : 0,05 à 0,3 Mo de plus au plus par
-siège, signature et position. Croiser aussi le contre en coûterait dix fois plus : c'est pourquoi il garde ses propres `games`.
+**Ce que la synthèse donne pour l'écrire.** Depuis [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#livree), elle compte pour chaque début [ce qui est venu ensuite](../engine/combos.md#ensuite). **Chaque issue de cette table s'en lit**, pour un début dont la ligne continue par la carte `B` :
+
+| `outcomes` | Dans `starts` et `suites` |
+|---|---|
+| `held` | la ligne de `suites` du début et de `B` |
+| le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, et la part jouée [pendant le tour adverse](../engine/combos.md#noeud-adverse) |
+| `break`, `gameOver` | `interrupted`, `gameOver` |
+
+Un DRIFT dont il ne reste aucune partie ne s'écrit pas. **Il manque encore le contre** ([E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md)). **Le croiser avec ce qui est venu ensuite** coûterait dix fois plus que `then` : c'est pourquoi il garde ses propres `games`. Une branche étant nommée [par sa carte et ses liens](../engine/combos.md#ligne-issue),
+deux DRIFT peuvent avoir la même carte ; les réunir ou non est à la dérivation ([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)).
 
 <a id="ecart-local"></a>
 ### Un écart limité à une liste

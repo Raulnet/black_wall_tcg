@@ -67,6 +67,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         foreach ($this->lists->violations($configuration) as $path => $message) {
             $refused[] = self::violation($path, $message);
         }
+        if (SynthesisStarts::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            $refused[] = self::violation(
+                '$.synthesis',
+                '`starts` ne se demande qu\'avec `combos` : ses lignes sont les débuts des chaînes écrites',
+            );
+        }
 
         return $refused;
     }
