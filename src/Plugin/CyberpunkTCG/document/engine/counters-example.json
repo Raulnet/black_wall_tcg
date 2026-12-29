@@ -1,0 +1,101 @@
+{
+  "games": [
+    {"rank": 0,
+     "deck": {"acts": [
+        {"play": 4, "form": "attack", "step": 107, "turn": 3, "reduced": [{"target": "power", "amount": 2}]}],
+      "left": [
+        {"play": 2, "step": 182, "what": "attack", "gigs": 1},
+        {"play": 4, "step": 188, "what": "attack", "gigs": 1},
+        {"play": 5, "step": 259, "what": "attack", "gigs": 1},
+        {"play": 4, "step": 265, "what": "attack", "gigs": 1}]},
+     "opponent": {"acts": [
+        {"play": 4, "form": "control", "step": 99, "turn": 2, "reduced": [{"target": "tempo", "amount": 6}]},
+        {"play": 10, "form": "attack", "step": 214, "turn": 4, "reduced": [{"target": "power", "amount": 6}]},
+        {"play": 12, "form": "attack", "step": 291, "turn": 5, "reduced": [{"target": "power", "amount": 4}]}],
+      "left": [
+        {"play": 1, "step": 88, "what": "attack", "gigs": 1},
+        {"play": 14, "step": 313, "what": "swap"},
+        {"play": 10, "step": 324, "what": "attack", "gigs": 1}]}},
+    {"rank": 1,
+     "deck": {"acts": [
+        {"play": 11, "form": "attack", "step": 286, "turn": 5, "reduced": [{"target": "power", "amount": 6}]},
+        {"play": 13, "form": "attack", "step": 404, "turn": 6, "reduced": [{"target": "power", "amount": 6}]},
+        {"play": 14, "form": "attack", "step": 413, "turn": 6, "reduced": [{"target": "power", "amount": 3}]}],
+      "left": [
+        {"play": 3, "step": 112, "what": "attack", "gigs": 1},
+        {"play": 3, "step": 185, "what": "attack", "gigs": 1},
+        {"play": 5, "step": 191, "what": "attack", "gigs": 1},
+        {"play": 6, "step": 319, "what": "attack"}]},
+     "opponent": {"acts": [
+        {"play": 8, "form": "attack", "step": 217, "turn": 4, "reduced": [{"target": "power", "amount": 6}]},
+        {"play": 12, "form": "control", "step": 393, "turn": 5, "reduced": [{"target": "tempo", "amount": 4}]}],
+      "left": [
+        {"play": 7, "step": 135, "what": "swap"},
+        {"play": 4, "step": 145, "what": "attack", "gigs": 1},
+        {"play": 10, "step": 239, "what": "swap"},
+        {"play": 4, "step": 249, "what": "attack", "gigs": 1},
+        {"play": 6, "step": 257, "what": "attack", "gigs": 1},
+        {"play": 11, "step": 342, "what": "power_until_end_of_turn"},
+        {"play": 11, "step": 345, "what": "unit_without_power"},
+        {"play": 12, "step": 352, "what": "spend"},
+        {"play": 13, "step": 362, "what": "swap"},
+        {"play": 6, "step": 375, "what": "attack", "gigs": 1},
+        {"play": 8, "step": 385, "what": "attack", "gigs": 1}]}},
+    {"rank": 3,
+     "deck": {"acts": [
+        {"play": 9, "form": "attack", "step": 222, "turn": 4, "reduced": [{"target": "power", "amount": 2}]}],
+      "left": [
+        {"play": 4, "step": 165, "what": "attack", "gigs": 1},
+        {"play": 4, "step": 251, "what": "attack", "gigs": 1},
+        {"play": 4, "step": 327, "what": "attack", "gigs": 1},
+        {"play": 9, "step": 333, "what": "attack", "gigs": 1},
+        {"play": 4, "step": 444, "what": "attack", "gigs": 2},
+        {"play": 9, "step": 450, "what": "attack", "gigs": 1},
+        {"play": 12, "step": 456, "what": "attack", "gigs": 1}]},
+     "opponent": {"acts": [
+        {"play": 7, "form": "attack", "step": 192, "turn": 3, "reduced": [{"target": "power", "amount": 6}]}],
+      "left": [
+        {"play": 1, "step": 121, "what": "attack", "gigs": 1},
+        {"play": 10, "step": 277, "what": "swap"},
+        {"play": 7, "step": 288, "what": "attack", "gigs": 1},
+        {"play": 13, "step": 368, "what": "swap"},
+        {"play": 8, "step": 381, "what": "attack", "gigs": 1},
+        {"play": 7, "step": 387, "what": "attack", "gigs": 1},
+        {"play": 16, "step": 507, "what": "swap"},
+        {"play": 8, "step": 517, "what": "attack", "gigs": 1},
+        {"play": 7, "step": 523, "what": "attack", "gigs": 1}]}}
+  ],
+  "chains": [
+    {"rank": 0, "seat": "opponent", "plays": [6, 10], "value": -26, "steps": [214]},
+    {"rank": 0, "seat": "opponent", "plays": [6, 12], "value": -33, "steps": [291]},
+    {"rank": 0, "seat": "opponent", "plays": [6, 7, 10], "value": -26, "steps": [214]},
+    {"rank": 0, "seat": "opponent", "plays": [6, 7, 12], "value": -33, "steps": [291]},
+    {"rank": 0, "seat": "opponent", "plays": [6, 10, 12], "value": -33, "steps": [214, 291]},
+    {"rank": 0, "seat": "opponent", "plays": [6, 7, 10, 12], "value": -33, "steps": [214, 291]},
+    {"rank": 1, "seat": "deck", "plays": [5, 11], "value": 0, "steps": [286]},
+    {"rank": 1, "seat": "deck", "plays": [10, 13], "value": -32, "steps": [404]},
+    {"rank": 1, "seat": "opponent", "plays": [5, 8], "value": -11, "steps": [217]},
+    {"rank": 3, "seat": "opponent", "plays": [6, 7], "value": -17, "steps": [192]},
+    {"rank": 3, "seat": "opponent", "plays": [6, 7, 14], "value": -83, "steps": [192]}
+  ],
+  "countersLimit": 100,
+  "deck": {"lines": [
+    {"card": "live-with-the-aftermath", "form": "attack", "reduced": [{"target": "power", "total": 6, "inWins": 0}], "games": 1, "wins": 0, "taken": {"total": 6, "inWins": 0}, "value": {"total": -23, "inWins": 0}, "startTurn": {"total": 5, "inWins": 0}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [1]},
+    {"card": "royce-don-t-call-me-simon", "form": "attack", "reduced": [{"target": "power", "total": 2, "inWins": 2}], "games": 1, "wins": 1, "taken": {"total": 2, "inWins": 2}, "value": {"total": -18, "inWins": -18}, "startTurn": {"total": 3, "inWins": 3}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0]}],
+    "others": {"distinct": 0, "plays": 0, "taken": 0}},
+  "opponent": {"lines": [
+    {"card": "chrome-reverie", "form": "control", "reduced": [{"target": "tempo", "total": 6, "inWins": 0}], "games": 1, "wins": 0, "taken": {"total": 6, "inWins": 0}, "value": {"total": 12, "inWins": 0}, "startTurn": {"total": 2, "inWins": 0}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0]},
+    {"card": "maman-brigitte-spirit-of-death", "form": "attack", "reduced": [{"target": "power", "total": 12, "inWins": 6}], "games": 2, "wins": 1, "taken": {"total": 12, "inWins": 6}, "value": {"total": -12, "inWins": 7}, "startTurn": {"total": 8, "inWins": 4}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0, 1]},
+    {"card": "memory-relapse", "form": "control", "reduced": [{"target": "tempo", "total": 4, "inWins": 4}], "games": 1, "wins": 1, "taken": {"total": 4, "inWins": 4}, "value": {"total": 31, "inWins": 31}, "startTurn": {"total": 5, "inWins": 5}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [1]}],
+    "others": {"distinct": 0, "plays": 0, "taken": 0}},
+  "cases": {
+    "blocker": {"card": "secondhand-bombus", "form": "defend", "reduced": [{"target": "gigs", "total": 1, "inWins": 1}], "games": 1, "wins": 1, "taken": {"total": 5, "inWins": 5}, "value": {"total": -5, "inWins": -5}, "startTurn": {"total": 7, "inWins": 7}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0]},
+    "overwatch": {"cards": ["river-ward-detective-on-the-hunt", "overwatch-panam-s-gift"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 1, "value": {"total": 9, "inWins": 9}, "startTurn": {"total": 4, "inWins": 4}, "gap": {"total": 1, "inWins": 1}, "powerPlayed": {"total": 4, "inWins": 4}, "eddiesSpent": {"total": 6, "inWins": 6}, "rivalPowerDefeated": {"total": 6, "inWins": 6}, "gigsStolen": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0], "opens": [], "ways": {"distinct": 1, "most": [{"turns": [["river-ward-detective-on-the-hunt"], ["overwatch-panam-s-gift"]], "games": 1, "wins": 1}]}, "counters": [{"form": "attack", "reduced": [{"target": "power", "total": 6, "inWins": 6}], "games": 1, "wins": 1, "taken": {"total": 6, "inWins": 6}}]},
+    "maxtac": {"card": "maxtac-suppression-team", "form": "control", "reduced": [{"target": "tempo", "total": 4, "inWins": 4}], "games": 1, "wins": 1, "taken": {"total": 4, "inWins": 4}, "value": {"total": 0, "inWins": 0}, "startTurn": {"total": 5, "inWins": 5}, "gap": {"total": 0, "inWins": 0}, "opponentLists": 1, "examples": [0]}
+  },
+  "plays": {
+    "blocker": {"cards": ["secondhand-bombus"], "start": [], "drifts": [], "categories": ["counter"], "counters": [{"form": "defend", "targets": ["gigs"]}], "lifecycle": {"state": "discovered"}, "provenance": {"enteredBy": "7b719fc7d0c8", "weighedBy": ["7b719fc7d0c8"]}, "conditions": null, "abandonWhen": null, "afterBreak": null},
+    "overwatch": {"cards": ["river-ward-detective-on-the-hunt", "overwatch-panam-s-gift"], "start": ["river-ward-detective-on-the-hunt"], "drifts": [], "categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}], "lifecycle": {"state": "discovered"}, "provenance": {"enteredBy": "7b719fc7d0c8", "weighedBy": ["7b719fc7d0c8"]}, "conditions": null, "abandonWhen": null, "afterBreak": null},
+    "maxtac": {"cards": ["maxtac-suppression-team"], "start": [], "drifts": [], "categories": ["counter"], "counters": [{"form": "control", "targets": ["tempo"]}], "lifecycle": {"state": "discovered"}, "provenance": {"enteredBy": "7b719fc7d0c8", "weighedBy": ["7b719fc7d0c8"]}, "conditions": null, "abandonWhen": null, "afterBreak": null}
+  }
+}

@@ -59,12 +59,31 @@ final class PlaysExampleTest extends TestCase
             ['lifecycle' => ['state' => 'discovered', 'reason' => 'x']], '$.lifecycle',
         ];
         yield 'a weight' => [['value' => 38], '$.value'];
-        yield 'a play of one card' => [['cards' => ['mantis-blades']], '$.cards'];
+        yield 'a play without a card' => [['cards' => []], '$.cards'];
+        yield 'a third category' => [['categories' => ['chain', 'control']], '$.categories[1]'];
+        yield 'a counter that does not say what it reduces' => [
+            ['counters' => [['form' => 'defend', 'targets' => []]]], '$.counters[0].targets',
+        ];
         yield 'a play of five cards' => [['cards' => array_fill(0, 5, 'mantis-blades')], '$.cards'];
         yield 'conditions already filled' => [['conditions' => []], '$.conditions'];
         yield 'no campaign' => [
             ['provenance' => ['enteredBy' => '7b719fc7d0c8', 'weighedBy' => []]], '$.provenance.weighedBy',
         ];
+    }
+
+    /** Version 1.1 (E17/1.5): Raulnet's three examples, of one category or two; the plays above stay valid without any. */
+    #[TestWith(['blocker'])]
+    #[TestWith(['overwatch'])]
+    #[TestWith(['maxtac'])]
+    public function testTheSchemaTakesACounter(string $case): void
+    {
+        $library = self::library();
+        $play = self::json('document/engine/counters-example.json')['plays'][$case];
+
+        self::assertSame([], self::refused($play, 'Play'));
+        self::assertSame([], self::refused(['format' => '1.1', 'plays' => [$play]] + $library, 'PlayLibrary'));
+        self::assertSame('1.0', $library['format']);
+        self::assertSame(\array_slice($play['cards'], 0, -1), $play['start']);
     }
 
     #[TestWith(['provenance'])]
@@ -92,6 +111,7 @@ final class PlaysExampleTest extends TestCase
         ));
         $names = array_map(static fn (array $play): string => self::named($play['cards']), $plays);
         foreach ($plays as $play) {
+            self::assertGreaterThan(1, \count($play['cards']), 'one card alone is a counter, and says so');
             self::assertSame(\array_slice($play['cards'], 0, -1), $play['start']);
             if (\count($play['start']) > 1) {
                 self::assertContains(self::named($play['start']), $names);

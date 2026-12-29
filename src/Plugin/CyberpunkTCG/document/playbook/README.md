@@ -2,7 +2,7 @@
 
 <a id="play"></a>
 
-Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait découvrir** : *River Ward*, puis *Zetatech*. Il appartient à ses cartes : tout deck qui les a peut le jouer. Ce document dit ce qu'on en
+Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait découvrir** : *River Ward*, puis *Zetatech*. Ce peut être aussi [un counter](#categorie), d'une seule carte ou de plusieurs. Il appartient à ses cartes : tout deck qui les a peut le jouer. Ce document dit ce qu'on en
 écrit, avec [un exemple](#exemple). Ce qu'il vaut n'est pas sur lui : son [poids](#poids) dépend du deck et de l'adversaire, et va dans [le playbook de chaque liste](#playbook).
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
@@ -10,7 +10,7 @@ l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-
 l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). **Rien ne l'écrit encore** : la dérivation est
 [E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
 
-- **Les schémas**, en version `1.0` : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.1` pour un play et sa bibliothèque, `1.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
 - **Les exemples** : [`plays-example.json`](plays-example.json), et [deux playbooks](#exemple-playbook) qui en sortent.
 
@@ -22,11 +22,12 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 | `cards` | [son identité](#identite) : ses cartes, dans l'ordre de jeu |
 | `start` | [son début](#arbre) : les mêmes sans la dernière |
 | `drifts` | [ses dérives](#derives) : les autres cartes qui ont suivi ce début |
+| `categories`, `counters` | [sa catégorie](#categorie), et ce que ses cartes prennent à l'adversaire ; depuis la `1.1`, facultatives |
 | `lifecycle` | [où il en est](#cycle) : découvert, ou écarté avec son motif |
 | `provenance` | [les campagnes](#provenance) dont il sort |
 | `conditions`, `abandonWhen`, `afterBreak` | [trois points d'extension](#extensions), vides |
 
-Toutes sont requises, et aucune autre n'est admise.
+Les autres sont requises, et aucune de plus n'est admise.
 
 <a id="identite"></a>
 ### Son identité : ses cartes
@@ -37,6 +38,25 @@ Toutes sont requises, et aucune autre n'est admise.
 **Un play sortira des [chaînes](../engine/combos.md#chaine)**, dont l'identité porte aussi [leurs liens](../engine/combos.md#identite) : ce contrat, écrit sur les combos, est à reprendre par [E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
 
 **Quels decks y ont accès** se demande aux listes, [comme pour une combo](../engine/combos.md#acces) : un exemplaire de chaque carte suffit, et rien n'est stocké.
+
+<a id="categorie"></a>
+### Sa catégorie : chaîne, counter, ou les deux
+
+**Une chaîne creuse la value du siège, [un counter](../engine/counters.md) réduit un KPI de l'adversaire** ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md)). `categories` porte `chain`, `counter`, ou les deux dans cet ordre. `counters` dit
+[la forme](../engine/counters.md#formes) et [les cibles](../engine/counters.md#cibles), jamais de combien : c'est un [poids](#poids). Les [trois exemples de Raulnet](../engine/counters.md#raulnet) :
+
+| Play | `categories` | `counters` |
+|---|---|---|
+| `Secondhand Bombus` | `["counter"]` | `[{"form": "defend", "targets": ["gigs"]}]` |
+| `River Ward → Overwatch` | `["chain", "counter"]` | `[{"form": "attack", "targets": ["power"]}]` |
+| `MaxTac Suppression Team` | `["counter"]` | `[{"form": "control", "targets": ["tempo"]}]` |
+
+- **Un play d'une seule carte est un counter, et rien d'autre** : ses `categories` sont `["counter"]`, son `start` et ses `drifts` sont vides, il n'est dans aucun arbre.
+- **`counters` va avec sa catégorie** : l'une sans l'autre est une erreur. Le schéma ne sait tenir aucune de ces deux règles : c'est à la garde d'[E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
+- **Un play sans `categories` est une chaîne**, écrite avant la `1.1`. Il ne dit pas s'il est aussi un counter.
+- **[Un play relatif](../engine/counters.md#relatif) n'est pas ici** : ce qu'un siège joue de mieux sur le moment, hors de son livre, est à E19.
+
+**Le playbook reste en `1.0`** : il n'admet pas encore de play d'une seule carte, ni le poids d'un counter. C'est à [E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md) de l'ajouter.
 
 <a id="arbre"></a>
 ### Son début, et l'arbre
@@ -123,7 +143,7 @@ Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`,
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `1.0`, la version du fichier et des plays qu'il porte |
+| `format` | `1.1`, la version du fichier et des plays qu'il porte ; `1.0`, celle de l'exemple, sans catégorie, reste valide |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de `{format, campaigns, plays}`, dans cet ordre |
 | `campaigns` | [les campagnes citées](#campagnes), dans l'ordre où elles ont été stockées |
 | `plays` | les plays, dans l'ordre de `cards`, carte par carte, par octets, le plus court d'abord quand l'un commence l'autre |
