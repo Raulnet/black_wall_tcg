@@ -11,10 +11,14 @@
 //! 3. un second passage ne cherche que celles-là, et en compte tout : les façons et les racines ouvertes ne le sont donc que des
 //!    chaînes gardées.
 //!
+//! Les [issues des débuts](issues), demandées, sont un passage de plus entre la coupe et le second : elle dit quels débuts lire, et
+//! chacun se lit sur toutes les cartes liées de la partie, écrites ou non.
+//!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
 
 pub(super) mod count;
+mod issues;
 pub(super) mod record;
 mod suites;
 #[cfg(test)]

@@ -77,6 +77,8 @@ pub enum Part {
     Variants,
     Values,
     Combos,
+    /// Les issues des débuts des chaînes ; rien à lire sans [`Part::Combos`].
+    Starts,
 }
 
 impl Behaviours {
@@ -125,6 +127,10 @@ impl Configuration {
             _ if repeated(&read.synthesis) => Some("synthesis"),
             _ => None,
         };
+
+        if read.asks(Part::Starts) && !read.asks(Part::Combos) {
+            return Err("« synthesis » demande « starts » sans « combos », dont ce sont les débuts".to_owned());
+        }
 
         match twice {
             Some(key) => Err(format!("« {key} » porte deux fois la même valeur")),

@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Serialize, Serializer};
 
+use super::issues::{self, Start};
 use super::record::{Recorded, Seen};
 use super::suites::{self, Finder, Found, Hashing, LENGTHS, Suite};
 use super::{Asked, Points};
@@ -43,6 +44,9 @@ pub(in crate::campaign) struct SeatCombos {
 struct Counted {
     suites: Vec<Row>,
     others: [Others; 3],
+    /// Non demandée, sa clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    starts: Option<Vec<Start>>,
 }
 
 /// `suites[]`.
@@ -122,6 +126,7 @@ struct Table<'a> {
     seat: usize,
     position: Position,
     batch: usize,
+    starts: bool,
 }
 
 impl Combos {
@@ -136,14 +141,15 @@ impl Combos {
 }
 
 impl SeatCombos {
-    /// Les chaînes de `seat` dans ces parties ; `position` est celle du deck étudié.
+    /// Les chaînes de `seat` dans ces parties, et si `starts` les issues de leurs débuts ; `position` est celle du deck étudié.
     pub(in crate::campaign) fn count(
         asked: &Asked,
         recorded: &Recorded,
         seat: usize,
         position: Position,
+        starts: bool,
     ) -> SeatCombos {
-        SeatCombos::batched(asked, recorded, seat, position, BATCH)
+        SeatCombos::batched(asked, recorded, seat, position, starts, BATCH)
     }
 
     /// Le même compte, `batch` parties notées à la fois.
@@ -152,6 +158,7 @@ impl SeatCombos {
         recorded: &Recorded,
         seat: usize,
         position: Position,
+        starts: bool,
         batch: usize,
     ) -> SeatCombos {
         let table = Table {
@@ -160,6 +167,7 @@ impl SeatCombos {
             seat,
             position,
             batch,
+            starts,
         };
 
         SeatCombos {
@@ -171,6 +179,10 @@ impl SeatCombos {
 impl Table<'_> {
     fn counted(&self) -> Counted {
         let (kept, others) = self.cut();
+        let starts = self.starts.then(|| {
+            let games = self.games().map(|(_, game)| game);
+            issues::count(kept.iter().map(|&(suite, _)| suite), games)
+        });
         let mut suites = Vec::with_capacity(kept.len());
         let mut batch = Vec::new();
         let mut noted = 0;
@@ -184,7 +196,7 @@ impl Table<'_> {
         }
         suites.extend(self.rows(&batch));
 
-        Counted { suites, others }
+        Counted { suites, others, starts }
     }
 
     fn games(&self) -> impl Iterator<Item = (usize, Seen<'_>)> {

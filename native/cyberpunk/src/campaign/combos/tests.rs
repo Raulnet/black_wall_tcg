@@ -66,6 +66,7 @@ fn plays(turns: Turns, links: Links) -> SeatPlays {
 
     SeatPlays {
         turns: played.collect(),
+        cut: false,
         links: SeatLinks {
             links: links.collect(),
             brought: Vec::new(),
@@ -102,9 +103,32 @@ fn alone(own: Turns, links: Links, rival: Turns) -> Value {
 }
 
 fn counted(recorded: &Recorded, limit: usize, seat: usize) -> Value {
-    let seat = SeatCombos::count(&asked(limit), recorded, seat, Position::First);
+    let seat = SeatCombos::count(&asked(limit), recorded, seat, Position::First, false);
 
     serde_json::to_value(seat).unwrap()["chains"].take()
+}
+
+/// Les issues des débuts de ses chaînes.
+fn issues(recorded: &Recorded) -> Vec<Value> {
+    let seat = SeatCombos::count(&asked(100), recorded, 0, Position::First, true);
+    let mut written = serde_json::to_value(seat).unwrap();
+    let starts = written["chains"]["starts"].as_array_mut().unwrap();
+
+    std::mem::take(starts)
+}
+
+fn start<'a>(of: &'a [Value], cards: &[&str]) -> &'a Value {
+    let found = of.iter().find(|row| row["cards"] == json!(cards));
+
+    found.unwrap_or_else(|| panic!("{cards:?} n'est pas un début écrit"))
+}
+
+/// Les parties d'un début : suivies, interrompues, finies avec la partie.
+fn split(start: &Value) -> [i64; 3] {
+    let games = |of: &Value| of["games"].as_i64().unwrap();
+    let followed = start["followed"].as_array().unwrap().iter().map(games).sum();
+
+    [followed, games(&start["interrupted"]), games(&start["gameOver"])]
 }
 
 /// Les liens d'une ligne, dits comme on les déclare.
@@ -542,7 +566,7 @@ fn une_ligne_porte_ses_trois_facons_les_plus_jouees_et_ses_trois_plus_petits_ran
     merged.add(recorded(&[3]));
     assert_eq!(counted(&merged, 100, 0), seat);
     for batch in [1, 7] {
-        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, batch);
+        let batched = SeatCombos::batched(&asked(100), &whole, 0, Position::First, false, batch);
         assert_eq!(
             serde_json::to_value(batched).unwrap()["chains"],
             seat,
@@ -604,4 +628,138 @@ fn une_demande_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
         let message = Asked::read(&wrong).unwrap_err();
         assert!(message.contains(said), "{pointer} : {message}");
     }
+}
+
+/// Une partie qui joue `A → B`, écrite, à côté d'une autre dont seul le début est lu.
+fn beside(own: SeatPlays) -> Vec<Value> {
+    let mut recorded = Recorded::default();
+    let chain = plays(&[(&[A, B], 9)], &[(1, 0, Equipped)]);
+    game(0, 0, Some(0), &[chain, nobody()], &mut recorded);
+    game(1, 0, Some(1), &[own, nobody()], &mut recorded);
+
+    issues(&recorded)
+}
+
+/// `combos.md#fermeture` : le troisième propre tour après la première carte doit avoir lieu et finir ; coupé par la fin de la partie, ou
+/// jamais ouvert, le début finit avec elle.
+#[test]
+fn un_debut_sans_suite_est_interrompu_ou_fini_avec_la_partie() {
+    let of = |turns: usize, cut: bool| {
+        let empty: &[&str] = &[];
+        let own: Vec<(&[&str], i64)> = (0..turns)
+            .map(|turn| (if turn == 0 { &[A] } else { empty }, 0))
+            .collect();
+        let mut own = plays(&own, &[]);
+        own.cut = cut;
+        let starts = beside(own);
+        let one = start(&starts, &[A]);
+        assert_eq!(one["games"], 2);
+        assert_eq!(one["wins"], 1);
+
+        split(one)
+    };
+
+    assert_eq!(of(3, false), [1, 0, 1], "le tour 4 n'a pas lieu");
+    assert_eq!(of(4, true), [1, 0, 1], "la partie finit pendant lui");
+    assert_eq!(of(4, false), [1, 1, 0], "il finit");
+    assert_eq!(of(5, true), [1, 1, 0], "le cinquième, coupé, vient après la fermeture");
+}
+
+/// Une carte jouée le quatrième tour après la première est hors de la fenêtre ; une carte que rien ne lie au début n'est pas une suite.
+#[test]
+fn une_carte_trop_tardive_ou_sans_lien_ne_suit_pas() {
+    let late: Turns = &[(&[A, C], 0), (&[], 0), (&[], 0), (&[], 0), (&[B], 0)];
+    let starts = beside(plays(late, &[(2, 0, Equipped)]));
+
+    assert_eq!(split(start(&starts, &[A])), [1, 1, 0]);
+}
+
+/// `combos.md#fois-suivie` : la première fois qui a une suite, même après une qui n'en a pas ; et la première carte liée, même quand une
+/// autre vaut plus.
+#[test]
+fn la_fois_lue_est_la_premiere_qui_a_une_suite() {
+    let own: Turns = &[(&[A], 1), (&[A], 2), (&[B], 5), (&[C], 30)];
+    let mut recorded = Recorded::default();
+    let linked = plays(own, &[(2, 1, Equipped), (3, 1, Triggered)]);
+    game(0, 0, Some(0), &[linked, nobody()], &mut recorded);
+    let starts = issues(&recorded);
+
+    assert_eq!(
+        *start(&starts, &[A]),
+        json!({
+            "cards": [A], "links": [], "games": 1, "wins": 1,
+            "followed": [{
+                "card": B, "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 1,
+                "value": {"total": 5 - 1, "inWins": 5 - 1},
+                "then": [{
+                    "card": C, "links": [{"from": 1, "to": 0, "form": "triggered"}], "games": 1, "wins": 1,
+                    "value": {"total": 5 - 1, "inWins": 5 - 1}
+                }]
+            }],
+            "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}
+        }),
+        "`C` est venue ensuite : la value est celle de `B`"
+    );
+}
+
+/// Un nœud de DRIFT pendant le tour adverse (ADR 0939) : l'issue dit que la carte qui suit y a été jouée, et combien elle y a creusé.
+#[test]
+fn une_issue_dit_si_la_carte_qui_suit_a_ete_jouee_pendant_le_tour_adverse() {
+    let mut recorded = Recorded::default();
+    for (rank, ahead) in [(0, 0), (1, 1), (2, 2)] {
+        // `D` puis `B` au tour 2 : jouées toutes deux au propre tour, puis `D` seule, puis les deux pendant le tour adverse.
+        let mut own = plays(&[(&[A], 1), (&[D, B], 10 + rank)], &[(2, 0, Equipped)]);
+        own.turns[1].ahead = ahead;
+        game(rank as usize, 0, Some(0), &[own, nobody()], &mut recorded);
+    }
+    let starts = issues(&recorded);
+    let followed = &start(&starts, &[A])["followed"][0];
+
+    assert_eq!((&followed["card"], &followed["games"]), (&json!(B), &json!(3)));
+    assert_eq!(followed["value"]["total"], 10 + 11 + 12);
+    assert_eq!(
+        followed["rivalTurn"],
+        json!({"games": 1, "wins": 1, "value": {"total": 12, "inWins": 12}})
+    );
+}
+
+/// Lecture 19 de l'ADR 0943 : avec le même Gear, la même racine tient la branche courte dans une partie et la longue dans l'autre. La courte
+/// n'est pas un DRIFT : son début s'arrête là, interrompu.
+#[test]
+fn le_meme_gear_laisse_un_debut_interrompu() {
+    let tail: [(&[&str], i64); 3] = [(&[], 4), (&[], 4), (&[], 4)];
+    let shield = [&[(&[B][..], 0), (&[D, C][..], 4)][..], &tail].concat();
+    let mut recorded = Recorded::default();
+    let control = plays(&shield, &[(1, 2, Played), (2, 0, Equipped)]);
+    let power = plays(&[(&[A], 0), (&[D, C, B], 12)], &[(1, 2, Played), (2, 3, Equipped)]);
+    game(0, 0, Some(0), &[control, nobody()], &mut recorded);
+    game(1, 0, Some(0), &[power, nobody()], &mut recorded);
+    let starts = issues(&recorded);
+
+    assert_eq!(split(start(&starts, &[D])), [2, 0, 0]);
+    assert_eq!(split(start(&starts, &[D, C])), [1, 1, 0]);
+}
+
+/// Un début de plusieurs cartes est nommé par ses cartes et ses liens : lié autrement, c'est un autre début.
+#[test]
+fn un_debut_est_nomme_par_ses_cartes_et_ses_liens() {
+    let own: Turns = &[(&[A, B, C], 5)];
+    let mut recorded = Recorded::default();
+    for (rank, form) in [(0, Equipped), (1, Triggered)] {
+        let links = [(1, 0, form), (2, 1, Equipped)];
+        game(rank, 0, Some(0), &[plays(own, &links), nobody()], &mut recorded);
+    }
+    let starts = issues(&recorded);
+    let twice: Vec<_> = starts.iter().filter(|row| row["cards"] == json!([A, B])).collect();
+
+    assert_eq!(
+        twice.iter().map(|row| links_of(row)).collect::<Vec<_>>(),
+        [[(1, 0, "equipped".to_owned())], [(1, 0, "triggered".to_owned())]]
+    );
+    assert!(twice.iter().all(|row| row["games"] == 1 && split(row) == [1, 0, 0]));
+    assert_eq!(
+        start(&starts, &[A])["followed"].as_array().unwrap().len(),
+        2,
+        "deux branches"
+    );
 }

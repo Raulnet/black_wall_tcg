@@ -1,7 +1,7 @@
 //! Ce qu'une position garde de chacune de ses parties en attendant le compte ([pourquoi](super#deux-temps)) : son rang, sa liste
 //! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les plays de chaque propre tour, les liens faits à temps
 //! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
-//! 24 par tour, 2 par play, 6 par lien et 10 par carte mise en main.
+//! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main.
 
 use super::Asked;
 use crate::campaign::synthesis::Position;
@@ -22,6 +22,8 @@ struct Game {
     rank: usize,
     list: u16,
     winner: Option<u8>,
+    /// Le siège dont la fin de la partie a coupé le dernier tour.
+    cut: Option<u8>,
     /// Combien de tours chaque siège y a.
     turns: [u8; 2],
     /// Où commencent ses tours, ceux du siège 0 puis ceux du siège 1.
@@ -54,6 +56,8 @@ struct Turn {
     measures: [i32; 4],
     /// Où finissent ses plays ; ils commencent où finissent ceux du tour d'avant.
     end: u32,
+    /// Combien de ses premiers plays l'ont été pendant le tour adverse d'avant.
+    ahead: u8,
 }
 
 /// Une partie qui vient d'être jouée, telle que la campagne la connaît.
@@ -76,6 +80,8 @@ pub(super) struct Seen<'a> {
     pub(super) first: bool,
     own: &'a [Turn],
     rival: &'a [Turn],
+    /// La partie a fini pendant son dernier tour.
+    cut: bool,
     cards: &'a [u16],
     pub(super) links: &'a [Linked],
     pub(super) brought: &'a [Fetched],
@@ -106,6 +112,7 @@ impl Recorded {
                     lead: narrow(asked.lead(reading, position, index as i64 + 1)),
                     measures: turn.measures.map(narrow),
                     end: narrow(self.cards.len() as i64),
+                    ahead: narrow(turn.ahead as i64),
                 });
             }
             // Le tour d'un play : le premier qui finit après lui.
@@ -131,6 +138,7 @@ impl Recorded {
             rank: game.rank,
             list: narrow(game.list as i64),
             winner: game.winner,
+            cut: game.turns.iter().position(|plays| plays.cut).map(|seat| seat as u8),
             turns: [0, 1].map(|seat: usize| narrow(game.turns[seat].turns.len() as i64)),
             at,
             links,
@@ -186,6 +194,7 @@ impl Recorded {
             first: (position == Position::First) == (seat == 0),
             own: turns[seat],
             rival: turns[1 - seat],
+            cut: game.cut == Some(seat as u8),
             cards: &self.cards,
             links: &self.links[span(|game| game.links)],
             brought: &self.brought[span(|game| game.brought)],
@@ -211,6 +220,16 @@ impl Seen<'_> {
         };
 
         &self.cards[start..self.own[turn - 1].end as usize]
+    }
+
+    /// Combien des premiers plays de son tour `turn` l'ont été pendant le tour adverse d'avant.
+    pub(super) fn ahead(&self, turn: usize) -> usize {
+        usize::from(self.own[turn - 1].ahead)
+    }
+
+    /// Si son tour `turn` a eu lieu jusqu'au bout : la partie continuait quand il a fini.
+    pub(super) fn finished(&self, turn: usize) -> bool {
+        turn < self.own.len() || (turn == self.own.len() && !self.cut)
     }
 
     /// La value de la fenêtre des tours `from` à `to` (`combos.md#moments`) : l'adversaire est relevé après sa réponse, et sa

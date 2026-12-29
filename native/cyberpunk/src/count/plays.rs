@@ -49,6 +49,8 @@ pub(crate) fn catalogue() -> &'static [&'static str] {
 pub(crate) struct SeatPlays {
     /// Ses propres tours, le premier d'abord.
     pub(crate) turns: Vec<OwnTurn>,
+    /// La partie a fini pendant le dernier : il est [coupé](self#un-tour).
+    pub(crate) cut: bool,
     /// Ce que ses cartes se sont fait, chacune par le rang de son play dans tous ces tours mis bout à bout.
     pub(crate) links: SeatLinks,
 }
@@ -118,8 +120,11 @@ impl Plays {
 
     /// Les tours des deux sièges d'une partie finie, par numéro de siège, et ses values vues du siège `deck`.
     pub(crate) fn settled(mut self, end: &GameState, deck: i64) -> Result<([SeatPlays; 2], ValueCount), Guard> {
-        if let Some(active) = end.active_seat.filter(|_| self.open) {
-            let seat = usize::from(active == 1);
+        let cut = end
+            .active_seat
+            .filter(|_| self.open)
+            .map(|active| usize::from(active == 1));
+        if let Some(seat) = cut {
             let reading = self.values.cut(end, seat)?;
             self.seats[seat].ends(reading);
         }
@@ -127,7 +132,11 @@ impl Plays {
         let [zeros, ones] = self
             .links
             .settled([&zero, &one].map(|turns| turns.iter().map(|turn| turn.cards.len()).sum()));
-        let plays = [(zero, zeros), (one, ones)].map(|(turns, links)| SeatPlays { turns, links });
+        let plays = [(0, zero, zeros), (1, one, ones)].map(|(seat, turns, links)| SeatPlays {
+            turns,
+            cut: cut == Some(seat),
+            links,
+        });
 
         Ok((plays, self.values.settled(end, deck)?))
     }

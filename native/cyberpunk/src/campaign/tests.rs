@@ -1,15 +1,18 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
 //! seule, ses values additionnées, et les synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json`,
-//! `campaign-search-vector.json` et `campaign-combos-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
+//! `campaign-search-vector.json`, `campaign-combos-vector.json` et `campaign-starts-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
 
 use engine_core::config::Config;
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+use super::combos::count::SeatCombos;
+use super::combos::record::{Ended, Recorded};
 use super::*;
-use crate::count::{SeatPlays, ValueCount, catalogue};
+use crate::count::{Form, Link, SeatPlays, ValueCount, catalogue};
 use crate::routes::campaign::read;
 
 /// Posée à la main pour réécrire les synthèses suivies au lieu de les tenir.
@@ -664,7 +667,7 @@ fn demander_les_combos_n_ajoute_que_leur_clef() {
 
     assert_eq!(
         (&bare["format"], &with["format"]),
-        (&json!(WITHOUT_SEARCH), &json!(FORMAT))
+        (&json!(WITHOUT_SEARCH), &json!(WITH_COMBOS))
     );
     with["format"] = bare["format"].clone();
     for opponent in with["opponents"].as_array_mut().unwrap() {
@@ -679,6 +682,89 @@ fn demander_les_combos_n_ajoute_que_leur_clef() {
     assert!(written > 0, "aucune chaîne écrite : ce test ne garde rien");
 }
 
+/// Chaque siège de chaque position, ses chaînes.
+fn seats(synthesis: &mut Value) -> Vec<&mut Map<String, Value>> {
+    let opponents = synthesis["opponents"].as_array_mut().unwrap().iter_mut();
+    let positions = opponents.flat_map(|one| one.as_object_mut().unwrap().iter_mut());
+    let combos = positions.filter_map(|(_, position)| position.get_mut("combos")?.as_object_mut());
+    let seats = combos.flat_map(|combos| combos.iter_mut());
+
+    seats
+        .filter_map(|(_, seat)| seat.get_mut("chains")?.as_object_mut())
+        .collect()
+}
+
+/// Les issues n'ajoutent que leur clef et leur format, et ne dépendent ni des fils ni du moment.
+#[test]
+fn demander_les_issues_n_ajoute_que_leur_clef() {
+    let played = |parts: &[&str], count| {
+        let campaign = read(&combining(&json!(parts))).unwrap();
+        campaign.play(threads(count)).unwrap().write()
+    };
+    let bare: Value = serde_json::from_str(&played(&["combos", "measures"], 2)).unwrap();
+    let written = played(&["combos", "measures", "starts"], 1);
+    assert_eq!(written, played(&["combos", "measures", "starts"], 5));
+
+    let mut with: Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(with["format"], FORMAT);
+    with["format"] = bare["format"].clone();
+    let mut starts = 0;
+    for chains in seats(&mut with) {
+        starts += chains.remove("starts").unwrap().as_array().unwrap().len();
+    }
+    assert_eq!(with, bare);
+    assert!(starts > 0, "aucun début écrit : ce test ne garde rien");
+}
+
+/// Un nom : les cartes et les liens d'une ligne, ou ceux de son début et de la branche qui le prolonge.
+fn named(cards: &Value, links: &Value, branch: Option<&Value>) -> String {
+    let (mut cards, mut links) = (cards.as_array().unwrap().clone(), links.as_array().unwrap().clone());
+    if let Some(branch) = branch {
+        cards.push(branch["card"].clone());
+        links.extend(branch["links"].as_array().unwrap().iter().cloned());
+    }
+
+    json!([cards, links]).to_string()
+}
+
+/// Les issues d'un début font ses parties et ses victoires, qui sont celles de sa ligne ; et une chaîne écrite a celles où elle a suivi son
+/// début d'abord, plus celles où elle est venue ensuite (`combos.md#ensuite`).
+#[test]
+fn les_issues_d_un_debut_font_ses_parties_et_celles_de_ses_chaines() {
+    let campaign = read(&combining(&json!(["combos", "starts"]))).unwrap();
+    let mut synthesis: Value = serde_json::from_str(&campaign.play(threads(4)).unwrap().write()).unwrap();
+    let score = |row: &Value| [&row["games"], &row["wins"]].map(|count| count.as_i64().unwrap());
+    let add = |sum: &mut [i64; 2], [games, wins]: [i64; 2]| *sum = [sum[0] + games, sum[1] + wins];
+    let mut later = 0;
+    for chains in seats(&mut synthesis) {
+        let mut held: BTreeMap<String, [i64; 2]> = BTreeMap::new();
+        let mut starts = BTreeMap::new();
+        for start in chains["starts"].as_array().unwrap() {
+            let followed = start["followed"].as_array().unwrap();
+            let mut sum = [0; 2];
+            for issue in followed.iter().chain([&start["interrupted"], &start["gameOver"]]) {
+                add(&mut sum, score(issue));
+            }
+            assert_eq!(sum, score(start), "{start}");
+            starts.insert(named(&start["cards"], &start["links"], None), score(start));
+            for branch in followed {
+                let then = branch["then"].as_array().unwrap();
+                later += then.len();
+                for one in then.iter().chain([branch]) {
+                    let name = named(&start["cards"], &start["links"], Some(one));
+                    add(held.entry(name).or_default(), score(one));
+                }
+            }
+        }
+        for suite in chains["suites"].as_array().unwrap() {
+            let name = named(&suite["cards"], &suite["links"], None);
+            assert_eq!(held[&name], score(suite), "{name}");
+            assert!(starts.get(&name).is_none_or(|start| *start == score(suite)), "{name}");
+        }
+    }
+    assert!(later > 0, "aucune branche venue ensuite : ce test ne garde rien");
+}
+
 /// Une échelle qu'aucune synthèse ne lirait est refusée, comme une synthèse qui la demande sans elle.
 #[test]
 fn l_echelle_et_la_synthese_vont_ensemble() {
@@ -689,6 +775,9 @@ fn l_echelle_et_la_synthese_vont_ensemble() {
     let mut body = combining(&json!(["actions"]));
     body.insert("combos".to_owned(), example()["combos"].clone());
     assert!(refused(&body).contains("ne se lit que d'une synthèse qui la demande"));
+
+    let body = combining(&json!(["starts"]));
+    assert!(refused(&body).contains("demande « starts » sans « combos »"));
 }
 
 /// **L'exemple entier de la fiche E17/1.4.** Son attendu, `chains-example.json`, a été écrit avant ce compte ; il est sous `src/`, que
@@ -746,6 +835,86 @@ fn les_liens_suivis_sont_ceux_que_le_moteur_releve() {
         "campaign-links-vector.json",
         &format!("{}\n", json!({"header": {"what": what}, "games": games})),
     );
+}
+
+/// Les deux parties de l'exemple et les issues de leurs débuts, que la garde PHP recalcule des faits de `chains-example.json`
+/// (`ChainStartsExampleTest`).
+#[test]
+fn les_issues_suivies_sont_celles_que_le_moteur_compte() {
+    let what = "Les deux parties de campaign-combos-vector.json et les issues des débuts de leurs chaînes (cyberpunk E17/2.1) ; \
+                CAMPAIGN_WRITE=1 la réécrit.";
+    let mut body = example();
+    body["configuration"]["synthesis"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("starts"));
+
+    held("campaign-starts-vector.json", what, &body);
+}
+
+/// **L'exemple de la fiche E17/1.1**, écrit à la main sur les combos : les deux mêmes parties, leurs cartes liées par les paires sur le
+/// papier que PHP envoyait alors, et non par ce qu'elles se sont fait. La garde PHP le compare à `starts-example.json`.
+#[test]
+fn les_issues_de_l_exemple_ecrit_sur_les_combos_sont_retrouvees() {
+    let paper: Value = serde_json::from_str(include_str!("../../tests/campaign-format-2-0.json")).unwrap();
+    let pairs: Vec<[&str; 2]> = Vec::deserialize(&paper["links"]).unwrap();
+    let linked = |one: u16, other: u16| {
+        let [one, other] = [one, other].map(|card| catalogue()[usize::from(card)]);
+        pairs.contains(&[one, other]) || pairs.contains(&[other, one])
+    };
+    let campaign = read(&example()).unwrap();
+    let asked = campaign.combos.as_ref().unwrap();
+    let mut recorded = Recorded::default();
+    for rank in [0, 1] {
+        let game = campaign.game(rank).unwrap();
+        let played = campaign.count(&campaign.origin(&game), &game).unwrap();
+        let winner = if played.count.position.wins == 1 { 0 } else { 1 };
+        let mut turns = played.turns.unwrap();
+        for seat in &mut turns {
+            seat.links.links = on_paper(seat, linked);
+        }
+        let ended = Ended {
+            rank,
+            list: 0,
+            winner: Some(winner),
+            position: Position::First,
+            turns: &turns,
+        };
+        recorded.take_in(asked, &ended);
+    }
+    let of = |seat| {
+        let counted = SeatCombos::count(asked, &recorded, seat, Position::First, true);
+        serde_json::to_value(counted).unwrap()["chains"]["starts"].take()
+    };
+    let what = "Les débuts des combos des deux parties de campaign-format-2-0.json, liées par ses paires : l'exemple de la fiche \
+                E17/1.1 (cyberpunk E17/2.1) ; CAMPAIGN_WRITE=1 la réécrit.";
+    let written = json!({"header": {"what": what}, "deck": of(0), "opponent": of(1)});
+
+    kept("campaign-paper-starts-vector.json", &format!("{written}\n"));
+}
+
+/// Un lien par couple de plays dont les cartes font une paire ; la même forme pour tous, les cartes seules nommant alors une combo.
+fn on_paper(plays: &SeatPlays, linked: impl Fn(u16, u16) -> bool) -> Vec<Link> {
+    let turns = plays.turns.iter().zip(1..);
+    let played: Vec<(u16, u16)> = turns
+        .flat_map(|(turn, at)| turn.cards.iter().map(move |&card| (at, card)))
+        .collect();
+    let mut links = Vec::new();
+    for (to, &(_, earlier)) in played.iter().enumerate() {
+        for (from, &(turn, later)) in played.iter().enumerate().skip(to + 1) {
+            if linked(earlier, later) {
+                links.push(Link {
+                    from: from as u16,
+                    to: to as u16,
+                    form: Form::Equipped,
+                    turn,
+                    step: 0,
+                });
+            }
+        }
+    }
+
+    links
 }
 
 fn tracked(file: &str, what: &str, parts: &Value) {
