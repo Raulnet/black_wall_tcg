@@ -82,6 +82,34 @@ final class CombosExampleTest extends TestCase
         self::assertSame(str_replace('"limit":100,', '"limit":200,', $bodies[0]), $bodies[2]);
     }
 
+    /** Their own limit is sent when they are asked and only then; settings copied before them have none. */
+    public function testTheLimitOfTheCountersIsSentWhenTheyAreAsked(): void
+    {
+        $request = self::json(self::TRACKED . 'campaign-combos-request.json')['request'];
+        $asked = $request['configuration'];
+        $asked['synthesis'][] = 'counters';
+        $sent = [];
+        $campaigns = CampaignProvider::on(new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$sent) {
+                $sent[] = json_decode($options['body'], true, 512, \JSON_THROW_ON_ERROR)['combos'];
+
+                return new MockResponse('{}', ['http_code' => 500]);
+            },
+        ));
+        $limits = ['combos' => ['countersLimit' => 30, 'limit' => 40]];
+        $plays = [[$asked, []], [$asked, $limits], [$request['configuration'], $limits]];
+        foreach ($plays as [$configuration, $settings]) {
+            try {
+                $campaigns->play($configuration, $request['seed'], $settings, 1.0);
+            } catch (NativeGameEngineUnavailable) {
+            }
+        }
+
+        self::assertSame([100, 100], [$sent[0]['limit'], $sent[0]['countersLimit']]);
+        self::assertSame([40, 30], [$sent[1]['limit'], $sent[1]['countersLimit']]);
+        self::assertArrayNotHasKey('countersLimit', $sent[2]);
+    }
+
     public function testItsSynthesisHolds(): void
     {
         self::assertSame([], self::violations(self::vector()));

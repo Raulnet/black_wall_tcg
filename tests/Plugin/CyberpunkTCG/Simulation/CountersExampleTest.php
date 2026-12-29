@@ -7,6 +7,8 @@ namespace App\Tests\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignSynthesis;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisCombos;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +16,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * **The example of the counters** (cyberpunk E17/1.5, `document/engine/counters.md`): `counters-example.json` carries what
  * the three games of `chains-example.json` did to the rival, read in their traces by hand, the acts that count and those
- * that do not. The engine notes none of it yet (E17/2.9): the rows are derived again here, from those facts alone.
+ * that do not. The rows are derived again here, from those facts alone, and the engine (E17/2.9) is held to both:
+ * the acts it notes in the three games, `campaign-acts-vector.json`, and the rows of the two it counts,
+ * `campaign-counters-vector.json`.
  */
 final class CountersExampleTest extends TestCase
 {
@@ -29,6 +33,192 @@ final class CountersExampleTest extends TestCase
     {
         self::assertSame([], CyberpunkJsonSchema::unsupportedKeywords(CyberpunkCampaignSynthesis::schema()));
         self::assertSame([], self::refused(self::synthesis()));
+    }
+
+    /** The eleven acts read by hand, and no other: none of the thirty-eight gestures left out is noted. */
+    public function testTheEngineNotesTheActsOfTheExample(): void
+    {
+        $noted = array_column(self::json(self::TRACKED . 'campaign-acts-vector.json')['games'], null, 'rank');
+        $games = self::games();
+        self::assertSame(array_keys($games), array_keys($noted));
+
+        foreach ($games as $rank => $game) {
+            foreach (SynthesisCombos::SEATS as $seat) {
+                $plays = self::plays($game[$seat]);
+                $expected = array_map(static fn (array $act): array => [
+                    'card' => $plays[$act['play']]['card'],
+                    'form' => $act['form'],
+                    'play' => $act['play'],
+                    'reduced' => $act['reduced'],
+                    'start' => $plays[$act['play']]['turn'],
+                    'turn' => $act['turn'],
+                ], $game[$seat]['acts']);
+
+                self::assertEquals($expected, $noted[$rank][$seat], \sprintf('%d, %s', $rank, $seat));
+            }
+        }
+    }
+
+    public function testTheEngineCountsTheCountersOfTheExample(): void
+    {
+        $counted = self::vector()['synthesis']['opponents'][0]['first']['combos'];
+
+        self::assertSame(self::example()['countersLimit'], $counted['countersLimit']);
+        foreach (SynthesisCombos::SEATS as $seat) {
+            self::assertSame(self::example()[$seat], $counted[$seat]['counters']);
+            self::assertSame([], array_column($counted[$seat]['chains']['suites'], 'counters'));
+        }
+    }
+
+    /** Asking them adds their keys and the format, and moves nothing else. */
+    public function testItIsTheSynthesisOfTheChainsAndTheirCounters(): void
+    {
+        $with = self::vector()['synthesis'];
+        $without = self::json(self::TRACKED . 'campaign-combos-vector.json')['synthesis'];
+        self::assertSame(['3.2', '3.0'], [$with['format'], $without['format']]);
+        $with['format'] = '3.0';
+        foreach (['first', 'second'] as $position) {
+            $combos = &$with['opponents'][0][$position]['combos'];
+            unset($combos['countersLimit'], $combos['deck']['counters'], $combos['opponent']['counters'], $combos);
+        }
+
+        self::assertSame($without, $with);
+    }
+
+    public function testItsSynthesisHolds(): void
+    {
+        self::assertSame([], self::violations(self::vector()));
+    }
+
+    /** What a comparison reads of a counter: how much of each target, under its name. */
+    public function testEveryCountHasItsPath(): void
+    {
+        $counts = SynthesisRows::counts(self::vector()['synthesis']);
+        $at = 'opponents[bbg].first.combos.deck.counters.';
+
+        self::assertSame(6, $counts[$at . 'lines[live-with-the-aftermath/attack/power].reduced[power].total'] ?? null);
+        self::assertSame(0, $counts[$at . 'others.distinct'] ?? null);
+    }
+
+    /** @param \Closure(array<string, mixed>): array<string, mixed> $break changes the combos of the position */
+    #[DataProvider('unheld')]
+    public function testABrokenCountIsRefused(\Closure $break, string $said): void
+    {
+        $vector = self::vector();
+        $combos = &$vector['synthesis']['opponents'][0]['first']['combos'];
+        $combos = $break($combos);
+
+        self::assertStringContainsString($said, implode("\n", self::violations($vector)));
+    }
+
+    /** @return iterable<string, array{\Closure, string}> */
+    public static function unheld(): iterable
+    {
+        $line = static fn (array $change): \Closure => static fn (array $combos): array => array_replace_recursive(
+            $combos,
+            ['deck' => ['counters' => ['lines' => [$change]]]],
+        );
+        $others = static fn (array $change): \Closure => static fn (array $combos): array => array_replace_recursive(
+            $combos,
+            ['deck' => ['counters' => ['others' => $change]]],
+        );
+        $mark = static fn (array $change): \Closure => static function (array $combos) use ($change): array {
+            $combos['deck']['chains']['suites'][0]['counters'] = [$change + [
+                'form' => 'attack', 'reduced' => [['target' => 'power', 'total' => 6, 'inWins' => 0]],
+                'games' => 1, 'wins' => 0, 'taken' => ['total' => 6, 'inWins' => 0],
+            ]];
+
+            return $combos;
+        };
+
+        yield 'more taken than reduced' => [$line(['taken' => ['total' => 7]]), 'pas ce qu\'il a réduit'];
+        yield 'less than one a game' => [$line(['games' => 7]), 'moins d\'un par partie'];
+        yield 'more games than the position' => [$line(['games' => 3]), 'plus de parties ou de victoires'];
+        yield 'more than three turns' => [$line(['gap' => ['total' => 4]]), 'plus de trois tours'];
+        yield 'another example' => [$line(['examples' => [0, 1]]), 'pas ses trois premiers rangs'];
+        yield 'one put aside with a place left' => [
+            $others(['distinct' => 1, 'plays' => 1, 'taken' => 5]),
+            'un counter écarté alors qu\'il reste des places',
+        ];
+        yield 'plays of no counter' => [$others(['plays' => 1]), 'des counters écartés sans partie'];
+        yield 'more lines than the limit' => [
+            static fn (array $combos): array => ['countersLimit' => 1] + $combos,
+            'plus de 1 lignes',
+        ];
+        yield 'two lines swapped' => [
+            static function (array $combos): array {
+                $lines = &$combos['deck']['counters']['lines'];
+                $lines = array_reverse($lines);
+
+                return $combos;
+            },
+            'ne suit pas la précédente',
+        ];
+        yield 'targets in another order' => [
+            static function (array $combos): array {
+                $combos['deck']['counters']['lines'][0]['reduced'] = [
+                    ['target' => 'power', 'total' => 6, 'inWins' => 0],
+                    ['target' => 'chain', 'total' => 1, 'inWins' => 0],
+                ];
+
+                return $combos;
+            },
+            'ne suit pas la précédente',
+        ];
+        yield 'a line that took nothing' => [
+            static function (array $combos): array {
+                $line = &$combos['deck']['counters']['lines'][0];
+                $line['reduced'] = [['target' => 'chain', 'total' => 1, 'inWins' => 0]];
+                $line['taken']['total'] = 0;
+
+                return $combos;
+            },
+            'n\'a rien pris, et n\'a pas de ligne',
+        ];
+        yield 'a chain marked in more games than it has' => [$mark(['games' => 3]), 'plus de parties ou de victoires'];
+        yield 'a chain that took what it did not reduce' => [
+            $mark(['taken' => ['total' => 5, 'inWins' => 0]]),
+            'pas ce qu\'il a réduit',
+        ];
+    }
+
+    public function testAMarkedChainHolds(): void
+    {
+        $vector = self::vector();
+        $chain = &$vector['synthesis']['opponents'][0]['first']['combos']['deck']['chains']['suites'][0];
+        $chain['counters'] = [[
+            'form' => 'attack', 'reduced' => [
+                ['target' => 'power', 'total' => 6, 'inWins' => 0], ['target' => 'gigs', 'total' => 1, 'inWins' => 0],
+            ],
+            'games' => 1, 'wins' => 0, 'taken' => ['total' => 11, 'inWins' => 0],
+        ]];
+        $chain['wins'] = 0;
+
+        self::assertSame([], array_filter(
+            self::violations($vector),
+            static fn (string $violation): bool => str_contains($violation, 'counters'),
+        ));
+    }
+
+    public function testTheyAreWrittenWhenAskedAndOnlyThen(): void
+    {
+        $asked = self::vector();
+        unset($asked['synthesis']['opponents'][0]['second']['combos']['opponent']['counters']);
+        unset($asked['synthesis']['opponents'][0]['first']['combos']['countersLimit']);
+        $said = implode("\n", self::violations($asked));
+        self::assertStringContainsString('second.combos.opponent.counters demandé, pas compté', $said);
+        self::assertStringContainsString('first.combos.countersLimit demandé, pas compté', $said);
+
+        $asked = self::vector();
+        $asked['synthesis']['format'] = '3.0';
+        self::assertStringContainsString('le format 3.2', implode("\n", self::violations($asked)));
+
+        $unasked = self::vector();
+        $unasked['configuration']['synthesis'] = ['measures', 'combos'];
+        $said = implode("\n", self::violations($unasked));
+        self::assertStringContainsString('le format 3.2', $said);
+        self::assertStringContainsString('deck.counters compté sans être demandé', $said);
+        self::assertStringContainsString('countersLimit compté sans être demandé', $said);
     }
 
     /** ADR 0911: a minor version. What was written before is valid, and nothing in it says it has no counter. */
@@ -313,24 +503,40 @@ final class CountersExampleTest extends TestCase
     }
 
     /**
-     * The synthesis of the two games as E17/2.9 will write it, with Raulnet's three examples added to the deck's part.
+     * The synthesis of the two games as the engine writes it, with Raulnet's three examples added to the deck's part.
      *
      * @return array<string, mixed>
      */
     private static function synthesis(): array
     {
-        $synthesis = ['format' => '3.2'] + self::json(self::TRACKED . 'campaign-combos-vector.json')['synthesis'];
+        $synthesis = self::vector()['synthesis'];
         $combos = &$synthesis['opponents'][0]['first']['combos'];
-        $example = self::example();
-        $combos['countersLimit'] = $example['countersLimit'];
-        foreach (['deck', 'opponent'] as $seat) {
-            $combos[$seat]['counters'] = $example[$seat];
-        }
-        ['blocker' => $blocker, 'maxtac' => $maxtac, 'overwatch' => $chain] = $example['cases'];
+        ['blocker' => $blocker, 'maxtac' => $maxtac, 'overwatch' => $chain] = self::example()['cases'];
         array_push($combos['deck']['counters']['lines'], $blocker, $maxtac);
         $combos['deck']['chains']['suites'][] = $chain;
 
         return $synthesis;
+    }
+
+    /** @return array<string, mixed> the two games of the example, played and counted by the engine */
+    private static function vector(): array
+    {
+        return self::json(self::TRACKED . 'campaign-counters-vector.json');
+    }
+
+    /**
+     * @param array<string, mixed> $vector
+     *
+     * @return list<string> what the guard refuses of it, its path then why
+     */
+    private static function violations(array $vector): array
+    {
+        $guard = new CyberpunkCampaignSynthesis(new CyberpunkJsonSchemaValidator());
+
+        return array_map(
+            static fn (array $fault): string => $fault['path'] . ' ' . $fault['message'],
+            $guard->violations($vector['synthesis'], $vector['configuration']),
+        );
     }
 
     /**

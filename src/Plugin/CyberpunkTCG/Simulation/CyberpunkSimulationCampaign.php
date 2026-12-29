@@ -32,7 +32,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
  * copied, never of the machine as it is now. Without one it is refused when it is played, not when it is created: a
  * configuration is judged without asking the service.
  *
- * **The number of combos it keeps is copied too** ({@see CombosAsked::limit()}, cyberpunk E17/2.3).
+ * **The number of combos it keeps is copied too** ({@see CombosAsked::limit()}, cyberpunk E17/2.3), and the number of
+ * counters ({@see CombosAsked::countersLimit()}, cyberpunk E17/2.9).
  */
 final readonly class CyberpunkSimulationCampaign implements SimulationCampaignInterface
 {
@@ -71,6 +72,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
             $refused[] = self::violation(
                 '$.synthesis',
                 '`starts` ne se demande qu\'avec `combos` : ses lignes sont les débuts des chaînes écrites',
+            );
+        }
+        if (SynthesisCounters::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            $refused[] = self::violation(
+                '$.synthesis',
+                '`counters` ne se demande qu\'avec `combos` : une chaîne dit si elle est aussi un counter',
             );
         }
 
@@ -114,7 +121,10 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         $deck = $this->lists->deck($configuration);
         $opponents = $this->lists->opponents($configuration);
         $combos = SynthesisCombos::isAsked($configuration)
-            ? $this->combos->of(CombosAsked::limit($settings))
+            ? $this->combos->of(
+                CombosAsked::limit($settings),
+                SynthesisCounters::isAsked($configuration) ? CombosAsked::countersLimit($settings) : null,
+            )
             : null;
         $answer = $this->engine->askWithin(NativeGameRoute::Campaign, [
             'configuration' => $configuration,

@@ -20,6 +20,9 @@ final readonly class CombosAsked
      */
     public const int LIMIT = 100;
 
+    /** The same for the counters of one card (cyberpunk E17/2.9, `document/engine/counters.md#limite`). */
+    public const int COUNTERS_LIMIT = 100;
+
     /** A reading of `values.json` => its name in `points`. */
     private const array NAMES = [
         'eddies' => 'eddies',
@@ -38,10 +41,26 @@ final readonly class CombosAsked
         return (int) ($settings['combos']['limit'] ?? self::LIMIT);
     }
 
-    /** @return array{limit: int, readings: array<string, array{points: int, lines: list<array<string, int|string>>}>} */
-    public function of(int $limit): array
+    /** @param array<string, mixed> $settings the same; settings copied before the counters do not name it */
+    public static function countersLimit(array $settings): int
     {
-        return ['limit' => $limit, 'readings' => $this->readings()];
+        return (int) ($settings['combos']['countersLimit'] ?? self::COUNTERS_LIMIT);
+    }
+
+    /**
+     * @param int|null $counters how many counters of one card, `null` when they are not asked: the key is not sent
+     *
+     * @return array{
+     *     limit: int,
+     *     countersLimit?: int,
+     *     readings: array<string, array{points: int, lines: list<array<string, int|string>>}>,
+     * }
+     */
+    public function of(int $limit, ?int $counters = null): array
+    {
+        return ['limit' => $limit]
+            + (null === $counters ? [] : ['countersLimit' => $counters])
+            + ['readings' => $this->readings()];
     }
 
     /** @return array<string, array{points: int, lines: list<array<string, int|string>>}> in the order of `points` */
