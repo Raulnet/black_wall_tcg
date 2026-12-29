@@ -16,7 +16,7 @@ use super::count::{example, number};
 use super::record::Seen;
 use super::suites::Found;
 use super::{Asked, Points};
-use crate::count::{Acted, Amounts, Measure, Stance, Target, catalogue};
+use crate::count::{Acted, Amounts, Lost, Measure, Stance, Target, catalogue};
 
 /// `counters`, à côté de `chains`.
 #[derive(Debug, Serialize)]
@@ -58,6 +58,17 @@ struct What {
     games: i64,
     wins: i64,
     taken: Measure,
+    /// Non demandés, leurs clefs ne sont pas écrites.
+    #[serde(flatten)]
+    lost: Option<Removed>,
+}
+
+/// Les Units adverses retirées ou retenues, et ce qu'elles pouvaient voler (`counters.md#units`) : ni dans `taken`, ni dans le nom.
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Removed {
+    units_removed: Measure,
+    steals_removed: Measure,
 }
 
 #[derive(Serialize)]
@@ -82,6 +93,7 @@ struct Once {
     start: u16,
     end: u16,
     reduced: Amounts,
+    lost: Lost,
 }
 
 pub(super) fn add(sum: &mut Amounts, reduced: Amounts) {
@@ -121,22 +133,27 @@ impl Points {
 }
 
 impl What {
-    fn of(form: Stance) -> What {
+    fn of(form: Stance, units: bool) -> What {
         What {
             form,
             reduced: [Measure::default(); 6],
             games: 0,
             wins: 0,
             taken: Measure::default(),
+            lost: units.then(Removed::default),
         }
     }
 
-    fn take_in(&mut self, reduced: &Amounts, taken: i64, won: bool) {
+    fn take_in(&mut self, (reduced, lost): (&Amounts, Lost), taken: i64, won: bool) {
         self.games += 1;
         self.wins += i64::from(won);
         self.taken.add(Measure::of(taken, won));
         for (sum, &amount) in self.reduced.iter_mut().zip(reduced) {
             sum.add(Measure::of(i64::from(amount), won));
+        }
+        if let Some(removed) = &mut self.lost {
+            removed.units_removed.add(Measure::of(i64::from(lost.units), won));
+            removed.steals_removed.add(Measure::of(i64::from(lost.steals), won));
         }
     }
 }
@@ -148,7 +165,9 @@ impl SeatCounters {
         let mut lines: BTreeMap<(u16, Named), Line> = BTreeMap::new();
         for game in games {
             for (named, (taken, once)) in met(game.taken.acts, points) {
-                let line = lines.entry(named).or_insert_with(|| Line::of(once.card, once.form));
+                let line = lines
+                    .entry(named)
+                    .or_insert_with(|| Line::of(once.card, once.form, asked.units));
                 line.take_in(&game, &once, taken);
             }
         }
@@ -190,6 +209,7 @@ fn met(acts: &[Acted], points: Points) -> BTreeMap<(u16, Named), (i64, Once)> {
             Some(once) => {
                 once.end = once.end.max(act.turn);
                 add(&mut once.reduced, act.reduced);
+                once.lost.add(act.lost);
             }
             None => times.push(Once {
                 play: act.play,
@@ -198,6 +218,7 @@ fn met(acts: &[Acted], points: Points) -> BTreeMap<(u16, Named), (i64, Once)> {
                 start: act.start,
                 end: act.turn,
                 reduced: act.reduced,
+                lost: act.lost,
             }),
         }
     }
@@ -214,10 +235,10 @@ fn met(acts: &[Acted], points: Points) -> BTreeMap<(u16, Named), (i64, Once)> {
 }
 
 impl Line {
-    fn of(card: u16, form: Stance) -> Line {
+    fn of(card: u16, form: Stance, units: bool) -> Line {
         Line {
             card,
-            what: What::of(form),
+            what: What::of(form, units),
             value: Measure::default(),
             start_turn: Measure::default(),
             gap: Measure::default(),
@@ -228,7 +249,7 @@ impl Line {
 
     fn take_in(&mut self, game: &Seen<'_>, once: &Once, taken: i64) {
         let (start, end) = (usize::from(once.start), usize::from(once.end));
-        self.what.take_in(&once.reduced, taken, game.won);
+        self.what.take_in((&once.reduced, once.lost), taken, game.won);
         for (sum, amount) in [
             (&mut self.value, game.value(start, end)),
             (&mut self.start_turn, start as i64),
@@ -250,17 +271,22 @@ impl Marks {
     /// activée, elle a deux plays (`counters.md#deux-categories`).
     pub(super) fn take_in(&mut self, asked: &Asked, game: &Seen<'_>, one: &Found) {
         let body = |play: usize| game.taken.bodies[play];
-        let mut forms: BTreeMap<Stance, Amounts> = BTreeMap::new();
+        let mut forms: BTreeMap<Stance, (Amounts, Lost)> = BTreeMap::new();
         for act in game.taken.acts {
             let within = (one.from..=one.to).contains(&usize::from(act.turn));
             let of = body(usize::from(act.play));
             if within && one.ranks().any(|rank| body(rank) == of) {
-                add(forms.entry(act.stance).or_default(), act.reduced);
+                let (reduced, lost) = forms.entry(act.stance).or_default();
+                add(reduced, act.reduced);
+                lost.add(act.lost);
             }
         }
-        for (form, reduced) in forms {
-            let mark = self.0.entry(name(form, &reduced)).or_insert_with(|| What::of(form));
-            mark.take_in(&reduced, asked.points().taken(&reduced), game.won);
+        for (form, (reduced, lost)) in forms {
+            let mark = self
+                .0
+                .entry(name(form, &reduced))
+                .or_insert_with(|| What::of(form, asked.units));
+            mark.take_in((&reduced, lost), asked.points().taken(&reduced), game.won);
         }
     }
 }

@@ -417,7 +417,7 @@ fn les_values_d_une_campagne_ne_dependent_ni_des_fils_ni_du_moment() {
 /// Les mêmes 24 parties, jouées seules puis additionnées ici, nombre par nombre sous son chemin : ce que la campagne écrit.
 #[test]
 fn les_values_d_une_campagne_sont_la_somme_de_celles_de_ses_parties() {
-    let campaign = read(&request(2, &four(), &json!(["values"]), 1)).unwrap();
+    let campaign = read(&request(2, &four(), &json!(["values", "units"]), 1)).unwrap();
     let synthesis: Value = serde_json::from_str(&campaign.play(threads(2)).unwrap().write()).unwrap();
     let mut written = BTreeMap::new();
     for opponent in synthesis["opponents"].as_array().unwrap() {
@@ -886,6 +886,9 @@ fn l_echelle_et_la_synthese_vont_ensemble() {
     ] {
         assert!(refused(&countering(parts)).contains("demande « rival_plays » sans « starts »"));
     }
+    for parts in [&["units"][..], &["actions", "units"]] {
+        assert!(refused(&combining(&json!(parts))).contains("demande « units » sans « values » ni « combos »"));
+    }
     let mut body = countering(&["combos", "counters"]);
     body["combos"]["countersLimit"] = json!(0);
     assert!(refused(&body).contains("« countersLimit » est un entier d'au moins 1"));
@@ -1199,7 +1202,7 @@ fn nommer_n_ajoute_que_des_lignes_du_deck_etudie() {
     let mut with = value(&written);
     assert_eq!(
         (&narrow["format"], &with["format"]),
-        (&json!(WITH_RIVAL_PLAYS), &json!(FORMAT))
+        (&json!(WITH_RIVAL_PLAYS), &json!(WITH_NAMED_PLAYS))
     );
     let sides = seats(&mut narrow)
         .into_iter()
@@ -1236,6 +1239,111 @@ fn nommer_n_ajoute_que_des_lignes_du_deck_etudie() {
         }
     }
     assert!(compared >= 2 * named.len(), "lignes et débuts : {compared}");
+}
+
+/// Les clefs que `units` ajoute, où qu'elles soient, et combien.
+fn without_units(value: &mut Value) -> usize {
+    const KEYS: [&str; 8] = [
+        "attackUnits",
+        "possibleSteals",
+        "unitsGained",
+        "rivalUnitsGained",
+        "stealsGained",
+        "rivalStealsGained",
+        "unitsRemoved",
+        "stealsRemoved",
+    ];
+    match value {
+        Value::Object(object) => {
+            let removed = KEYS.iter().filter(|key| object.remove(**key).is_some()).count();
+            removed + object.values_mut().map(without_units).sum::<usize>()
+        }
+        Value::Array(rows) => rows.iter_mut().map(without_units).sum(),
+        _ => 0,
+    }
+}
+
+/// **Le nombre d'Units et les vols possibles n'ajoutent que leurs clefs et leur format** (cyberpunk E17/2.10) : chaque value, chaque
+/// chaîne gardée et chaque counter sont les mêmes, à côté de quoi qu'ils soient demandés. Rien ne dépend des fils.
+#[test]
+fn demander_les_units_n_ajoute_que_leurs_clefs() {
+    for (parts, format, named) in [
+        (&["values", "actions"][..], WITHOUT_SEARCH, false),
+        (&["combos"], WITH_COMBOS, false),
+        (&["combos", "starts", "values"], WITH_STARTS, false),
+        (&["combos", "counters"], WITH_COUNTERS, false),
+        (
+            &["combos", "starts", "counters", "rival_plays", "values"],
+            WITH_RIVAL_PLAYS,
+            false,
+        ),
+        (&["combos", "starts", "counters", "rival_plays"], WITH_NAMED_PLAYS, true),
+    ] {
+        let body = |parts: &[&str]| {
+            let mut body = if parts.contains(&"counters") {
+                countering(parts)
+            } else {
+                combining(&json!(parts))
+            };
+            if named {
+                body["configuration"]["plays"] = naming()["configuration"]["plays"].clone();
+            }
+            read(&body).unwrap()
+        };
+        let bare: Value = serde_json::from_str(&body(parts).play(threads(3)).unwrap().write()).unwrap();
+        let campaign = body(&[parts, &["units"]].concat());
+        let written = campaign.play(threads(1)).unwrap().write();
+        assert_eq!(written, campaign.play(threads(5)).unwrap().write());
+
+        let mut with: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!((&bare["format"], &with["format"]), (&json!(format), &json!(FORMAT)));
+        with["format"] = bare["format"].clone();
+        assert!(without_units(&mut with) > 0, "{parts:?} : ce test ne garde rien");
+        assert_eq!(with, bare, "{parts:?}");
+    }
+}
+
+/// Les deux nombres que l'agent de la fiche E17/2.10 a lus à la main dans les traces, à côté de chaque Power, et ceux que le moteur relève :
+/// chaque tour des trois parties de l'exemple, puis les values, les chaînes et les counters des deux premières. La garde PHP les compare à
+/// `chains-example.json` (`UnitsExampleTest`).
+#[test]
+fn les_units_suivies_sont_celles_que_le_moteur_releve() {
+    let what = "Les trois parties de l'exemple de combos.md : la Power, le nombre d'Units et les vols possibles de chaque tour ; et la \
+                synthèse des deux premières, avec leurs values et leurs counters (cyberpunk E17/2.10) ; CAMPAIGN_WRITE=1 la réécrit.";
+    let mut body = example();
+    let parts = body["configuration"]["synthesis"].as_array_mut().unwrap();
+    parts.extend(["values", "counters", "units"].map(|part| json!(part)));
+    body["combos"]["countersLimit"] = json!(100);
+    let synthesis = read(&body).unwrap().play(threads(2)).unwrap().write();
+    let mut longer = body.clone();
+    longer["configuration"]["seeds"] = json!(4);
+    let campaign = read(&longer).unwrap();
+    let games = [0, 1, 3].map(|rank| {
+        let game = campaign.game(rank).unwrap();
+        let played = campaign.count(&campaign.origin(&game), &game).unwrap();
+        let [deck, opponent] = played.turns.as_ref().unwrap().each_ref().map(|plays| {
+            let turns = plays.turns.iter().map(|turn| {
+                let field = turn.reading.field.unwrap();
+                json!({
+                    "attackPower": turn.reading.attack_power.sum, "attackUnits": field.attack_units.sum,
+                    "possibleSteals": field.possible_steals.sum,
+                })
+            });
+            turns.collect::<Vec<_>>()
+        });
+        json!({"rank": rank, "deck": deck, "opponent": opponent})
+    });
+
+    kept(
+        "campaign-units-vector.json",
+        &format!(
+            "{{\"header\":{},\"seed\":{},\"configuration\":{},\"games\":{},\"synthesis\":{synthesis}}}\n",
+            json!({"what": what}),
+            body["seed"],
+            body["configuration"],
+            json!(games),
+        ),
+    );
 }
 
 /// La clef se lit entière, avec les chaînes, ou se refuse.

@@ -7,7 +7,7 @@ use super::count::SeatCombos;
 use super::record::{Ended, Recorded};
 use super::*;
 use crate::count::Form::{self, Equipped, Played, Targeted, Triggered};
-use crate::count::{Acted, Amounts, Reply, Told};
+use crate::count::{Acted, Amounts, Fielded, Lost, Reply, Told};
 use crate::count::{Brought, Link, OwnTurn, Reading, SeatActs, SeatLinks, SeatPlays, Stance, Target, catalogue};
 
 const A: &str = "6th-street-recruits";
@@ -784,6 +784,7 @@ fn acting(mut plays: SeatPlays, acts: Acts, bodies: &[u16]) -> SeatPlays {
             turn,
             stance,
             reduced,
+            lost: Lost::default(),
             told: Told { turn: 0, plays: 0 },
         }
     });
@@ -945,6 +946,128 @@ fn une_chaine_porte_ce_que_ses_cartes_ont_pris() {
     assert!(row(&counted["chains"], &[A, C]).get("counters").is_none());
 }
 
+/// Une fin de tour : la Power, les Units qui pouvaient attaquer, ce qu'elles pouvaient voler.
+type Fields<'a> = &'a [[i64; 3]];
+
+/// Un siège qui joue ces cartes, puis plus rien, et son field à chaque fin de tour.
+fn fielding(cards: &[&str], links: Links, turns: Fields) -> SeatPlays {
+    let powers: Vec<(&[&str], i64)> = turns
+        .iter()
+        .enumerate()
+        .map(|(at, read)| (if at == 0 { cards } else { &[] }, read[0]))
+        .collect();
+    let mut plays = plays(&powers, links);
+    for (turn, &[_, units, steals]) in plays.turns.iter_mut().zip(turns) {
+        let [attack_units, possible_steals] = [units, steals].map(|sum| Reading { sum, squares: 0 });
+        turn.reading.field = Some(Fielded {
+            attack_units,
+            possible_steals,
+        });
+    }
+
+    plays
+}
+
+/// Trois Units de Power 2 contre une de Power 9, l'exemple de Raulnet (`combos.md#units`) : la chaîne pose moins de Power que
+/// l'adversaire, elle a une value négative et n'est écrite que nommée ; elle a gagné trois Units et trois vols contre un et un. Demander
+/// ces deux nombres ne change ni sa value, ni quelles chaînes sont gardées.
+#[test]
+fn les_deux_nombres_du_field_se_gagnent_sur_la_fenetre_de_la_value() {
+    let gained = |units: bool, position| {
+        let own = fielding(&[A, C], &[(1, 0, Equipped)], &[[6, 3, 3], [2, 1, 1]]);
+        let rival = fielding(&[], &[], &[[9, 1, 1], [20, 2, 3]]);
+        let mut asked = naming(100, &[play(&[A, C], &[(1, 0, "equipped")])]).unwrap();
+        asked.units = units;
+        let mut recorded = [Recorded::default(), Recorded::default()];
+        for (rank, one) in recorded.iter_mut().enumerate() {
+            let turns = [own.clone(), rival.clone()];
+            let ended = Ended {
+                rank,
+                list: 0,
+                winner: Some(rank as u8),
+                position,
+                turns: &turns,
+            };
+            one.take_in(&asked, &ended);
+        }
+        let [mut all, other] = recorded;
+        all.add(other);
+        let written = SeatCombos::count(&asked, &all, 0, position, false);
+        let mut written = serde_json::to_value(written).unwrap()["chains"].take();
+        let row = written["suites"][0].as_object_mut().unwrap();
+        let keys = ["unitsGained", "rivalUnitsGained", "stealsGained", "rivalStealsGained"];
+        let field = keys.map(|key| row.remove(key));
+
+        (field, written)
+    };
+    let twice = |one: i64| Some(json!({"total": 2 * one, "inWins": one}));
+
+    let (first, with) = gained(true, Position::First);
+    assert_eq!(first, [3, 1, 3, 1].map(twice));
+    assert_eq!(with["suites"][0]["value"], json!({"total": -6, "inWins": -3}));
+    let (without, bare) = gained(false, Position::First);
+    assert_eq!(without, [const { None }; 4]);
+    assert_eq!(with, bare);
+
+    // S'il joue second, l'adversaire est lu de sa fin de tour 1 à celle du tour 2, comme pour la value (`combos.md#moments`).
+    let (second, with) = gained(true, Position::Second);
+    assert_eq!(second, [3, 1, 3, 2].map(twice));
+    assert_eq!(with["suites"][0]["value"], json!({"total": -10, "inWins": -5}));
+}
+
+/// Les Units et les vols retirés s'ajoutent d'un acte à l'autre d'un même play, sur la ligne du counter comme sur la chaîne qui le porte ;
+/// ils n'entrent ni dans `taken`, ni dans le choix de la fois retenue, ni dans le classement (`counters.md#units`).
+#[test]
+fn un_counter_porte_les_units_et_les_vols_qu_il_retire_sans_se_classer_par_eux() {
+    use Stance::Attack;
+    use Target::Power;
+    let acts: Acts = &[
+        (0, 1, 1, Attack, &[(Power, 2)]),
+        (0, 1, 1, Attack, &[(Power, 2)]),
+        (1, 1, 1, Attack, &[(Power, 9)]),
+        (2, 1, 1, Attack, &[(Power, 5)]),
+    ];
+    let mut seat = acting(plays(&[(&[A, C, A], 5)], &[(1, 0, Equipped)]), acts, &[0, 1, 2]);
+    let lost = [(1, 1), (1, 1), (1, 1), (5, 9)];
+    for (act, (units, steals)) in seat.acts.acts.iter_mut().zip(lost) {
+        act.lost = Lost { units, steals };
+    }
+    let counted = |units: bool| {
+        let mut asked = countering(1);
+        asked.units = units;
+        let mut recorded = Recorded::default();
+        let ended = Ended {
+            rank: 0,
+            list: 0,
+            winner: Some(0),
+            position: Position::First,
+            turns: &[seat.clone(), nobody()],
+        };
+        recorded.take_in(&asked, &ended);
+
+        serde_json::to_value(SeatCombos::count(&asked, &recorded, 0, Position::First, false)).unwrap()
+    };
+    let mut with = counted(true);
+    let both = |amount: i64| json!({"total": amount, "inWins": amount});
+
+    let line = with["counters"]["lines"][0].as_object_mut().unwrap();
+    assert_eq!((&line["card"], &line["taken"]), (&json!(C), &both(9)));
+    assert_eq!(line.remove("unitsRemoved"), Some(both(1)));
+    assert_eq!(line.remove("stealsRemoved"), Some(both(1)));
+    let suites = with["chains"]["suites"].as_array_mut().unwrap();
+    for row in suites {
+        let row = row.as_object_mut().unwrap();
+        for key in ["unitsGained", "rivalUnitsGained", "stealsGained", "rivalStealsGained"] {
+            assert_eq!(row.remove(key), Some(both(0)), "aucun field relevé dans ces parties");
+        }
+        let mark = row["counters"][0].as_object_mut().unwrap();
+        assert_eq!(mark["taken"], both(13));
+        assert_eq!(mark.remove("unitsRemoved"), Some(both(3)));
+        assert_eq!(mark.remove("stealsRemoved"), Some(both(3)));
+    }
+    assert_eq!(with, counted(false));
+}
+
 /// Une carte jouée par l'adversaire : le play où elle est entrée en jeu, puis où en était le siège du début, son tour et combien de plays
 /// il avait faits.
 type Answers<'a> = &'a [(&'a str, u16, u16, u16)];
@@ -970,6 +1093,7 @@ fn answering(answers: Answers, marks: Marks) -> SeatPlays {
             turn: 1,
             stance,
             reduced,
+            lost: Lost::default(),
             told: Told { turn, plays },
         }
     });

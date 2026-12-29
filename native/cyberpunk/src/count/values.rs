@@ -28,7 +28,7 @@ use std::collections::BTreeMap;
 
 use serde::{Serialize, Serializer};
 
-use super::{Watch, add_rows, paid_by_answer, paid_by_effect};
+use super::{Fielded, Watch, add_rows, paid_by_answer, paid_by_effect};
 use crate::cards::CardBook;
 use crate::effect::persistent::Question;
 use crate::fact::Fact;
@@ -66,6 +66,9 @@ pub struct ValueTurn {
     pub cards_received: Reading,
     pub hand_size: Reading,
     pub attack_power: Reading,
+    /// Toujours relevé, écrit si la campagne le demande ([`ValueCount::without_field`]).
+    #[serde(flatten)]
+    pub field: Option<Fielded>,
     pub gigs: Reading,
     pub gigs_in_play: Reading,
 }
@@ -85,6 +88,16 @@ impl ValueCount {
         self.deck.add(other.deck);
         self.opponent.add(other.opponent);
     }
+
+    /// Les mêmes, sans [les deux relevés du field](Fielded) : leurs clefs ne sont pas écrites.
+    pub(crate) fn without_field(mut self) -> ValueCount {
+        for seat in [&mut self.deck, &mut self.opponent] {
+            let rows = seat.own_turn_end.values_mut().chain(seat.rival_turn_end.values_mut());
+            rows.for_each(|row| row.field = None);
+        }
+
+        self
+    }
 }
 
 impl SeatValues {
@@ -101,6 +114,9 @@ impl ValueTurn {
         self.cards_received.add(other.cards_received);
         self.hand_size.add(other.hand_size);
         self.attack_power.add(other.attack_power);
+        if let Some(field) = other.field {
+            self.field.get_or_insert_default().add(field);
+        }
         self.gigs.add(other.gigs);
         self.gigs_in_play.add(other.gigs_in_play);
     }
@@ -108,14 +124,14 @@ impl ValueTurn {
 
 impl Reading {
     /// Le relevé d'UNE partie : c'est ici, et jamais sur une somme, que le carré se fait.
-    fn of(value: i64) -> Reading {
+    pub(super) fn of(value: i64) -> Reading {
         Reading {
             sum: value,
             squares: value * value,
         }
     }
 
-    fn add(&mut self, other: Reading) {
+    pub(super) fn add(&mut self, other: Reading) {
         self.sum += other.sum;
         self.squares += other.squares;
     }
@@ -186,6 +202,7 @@ impl Values {
             cards_received: Reading::of(held.received),
             hand_size: Reading::of(state.zones.hand.len() as i64),
             attack_power: Reading::of(self.attackers.iter().map(|attacker| attacker.power).sum()),
+            field: Some(Fielded::of(self.attackers.iter().map(|attacker| attacker.power))),
             gigs: Reading::of(state.zones.gig.len() as i64),
             gigs_in_play: Reading::of(gigs_in_play(end)),
         })
@@ -233,7 +250,9 @@ impl Values {
     fn turn_ended(&mut self, state: &GameState) -> Result<(), Guard> {
         let ended = state.turn - 1;
         let in_play = gigs_in_play(state);
-        let attack_power = self.attackers.drain(..).map(|attacker| attacker.power).sum();
+        let attackers = self.attackers.iter().map(|attacker| attacker.power);
+        let (attack_power, field) = (attackers.clone().sum(), Fielded::of(attackers));
+        self.attackers.clear();
         for (held, seat) in self.seats.iter_mut().zip(&state.seats) {
             let payable = payable(self.book, seat)?;
             let own = state.active_seat != Some(seat.seat);
@@ -243,6 +262,7 @@ impl Values {
                 cards_received: Reading::of(held.received),
                 hand_size: Reading::of(seat.zones.hand.len() as i64),
                 attack_power: Reading::of(if own { attack_power } else { 0 }),
+                field: Some(if own { field } else { Fielded::default() }),
                 gigs: Reading::of(seat.zones.gig.len() as i64),
                 gigs_in_play: Reading::of(in_play),
             };

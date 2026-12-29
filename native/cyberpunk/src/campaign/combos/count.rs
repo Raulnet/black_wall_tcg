@@ -75,6 +75,9 @@ struct Row {
     eddies_spent: Measure,
     rival_power_defeated: Measure,
     gigs_stolen: Measure,
+    /// Non demandés, leurs clefs ne sont pas écrites.
+    #[serde(flatten)]
+    field: Option<Field>,
     #[serde(serialize_with = "number")]
     opponent_lists: BTreeSet<u16>,
     examples: Vec<usize>,
@@ -85,6 +88,16 @@ struct Row {
     /// Aucun, la clef n'est pas écrite.
     #[serde(skip_serializing_if = "Marks::is_empty")]
     counters: Marks,
+}
+
+/// Ce que la fenêtre a fait gagner à chaque field, positif ou négatif : des Units qui peuvent attaquer, et des vols possibles.
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Field {
+    units_gained: Measure,
+    rival_units_gained: Measure,
+    steals_gained: Measure,
+    rival_steals_gained: Measure,
 }
 
 /// `opens[]` : une racine ouverte, et dans combien de parties.
@@ -286,7 +299,7 @@ impl Table<'_> {
             .collect();
         let mut rows: Vec<Row> = suites
             .iter()
-            .map(|&suite| Row::of(suite, self.named().contains(&suite)))
+            .map(|&suite| Row::of(suite, self.named().contains(&suite), self.asked.units))
             .collect();
         let mut places: Vec<Vec<Place>> = vec![Vec::new(); suites.len()];
         let mut finder = Finder::default();
@@ -348,7 +361,7 @@ impl Table<'_> {
 }
 
 impl Row {
-    fn of(cards: Suite, named: bool) -> Row {
+    fn of(cards: Suite, named: bool, units: bool) -> Row {
         Row {
             cards,
             links: cards.links(),
@@ -362,6 +375,7 @@ impl Row {
             eddies_spent: Measure::default(),
             rival_power_defeated: Measure::default(),
             gigs_stolen: Measure::default(),
+            field: units.then(Field::default),
             opponent_lists: BTreeSet::new(),
             examples: Vec::new(),
             opens: BTreeMap::new(),
@@ -384,6 +398,17 @@ impl Row {
             (&mut self.gigs_stolen, measures[3]),
         ] {
             sum.add(Measure::of(amount, game.won));
+        }
+        if let Some(field) = &mut self.field {
+            let [units, steals] = game.fielded(one.from, one.to);
+            for (sum, amount) in [
+                (&mut field.units_gained, units[0]),
+                (&mut field.rival_units_gained, units[1]),
+                (&mut field.steals_gained, steals[0]),
+                (&mut field.rival_steals_gained, steals[1]),
+            ] {
+                sum.add(Measure::of(amount, game.won));
+            }
         }
         self.opponent_lists.insert(game.list);
         example(&mut self.examples, game.rank);

@@ -33,8 +33,12 @@
 //! les coups de chaque propre tour, ses mesures ([`measured`]) et son relevé. La campagne les compte.
 //!
 //! **Et avec eux ce que les cartes ont pris à l'adversaire** ([`counters`], cyberpunk E17/2.9), si la campagne le demande.
+//!
+//! **À côté de la Power, le nombre d'Units et les vols possibles** ([`fielded`], cyberpunk E17/2.10) : relevés avec les values et avec les
+//! actes, écrits si la campagne les demande.
 
 mod counters;
+mod fielded;
 mod form;
 mod hand;
 #[cfg(test)]
@@ -56,6 +60,8 @@ mod values_tests;
 #[cfg(test)]
 pub(crate) use counters::SeatActs;
 pub(crate) use counters::{Acted, Amounts, Stance, Target};
+pub use fielded::Fielded;
+pub(crate) use fielded::Lost;
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};

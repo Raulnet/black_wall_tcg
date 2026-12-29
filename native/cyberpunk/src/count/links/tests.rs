@@ -512,6 +512,7 @@ fn les_tirages_d_une_recherche_ne_relevent_rien() {
             let mut noted: Value = serde_json::from_str(noted).unwrap();
             let links = noted.as_object_mut().unwrap().remove("links");
             noted.as_object_mut().unwrap().remove("brought");
+            noted.as_object_mut().unwrap().remove("turnEnd");
             assert_eq!(noted, serde_json::from_str::<Value>(bare).unwrap());
             for link in links.iter().flat_map(|links| links.as_array().unwrap()) {
                 found.push((step, link.clone()));

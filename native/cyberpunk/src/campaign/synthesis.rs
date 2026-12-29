@@ -21,9 +21,13 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration nomme des plays, quoi qu'elle demande d'autre : leurs lignes, marquées `named`, et
-/// leurs débuts, même à zéro partie.
-pub const FORMAT: &str = "3.4";
+/// Le format courant, écrit quand la configuration demande `units`, quoi qu'elle demande d'autre : le nombre d'Units et les vols
+/// possibles, à côté de la Power.
+pub const FORMAT: &str = "3.5";
+
+/// Le format d'une campagne qui nomme des plays sans demander `units` : leurs lignes, marquées `named`, et leurs débuts, même à zéro
+/// partie.
+pub const WITH_NAMED_PLAYS: &str = "3.4";
 
 /// Le format d'une campagne qui demande `rival_plays` sans nommer de play : ce que l'adversaire a joué pendant chaque issue d'un début,
 /// rien d'autre.
@@ -143,6 +147,11 @@ impl<'a> Tally<'a> {
                 against.recorded[side.position as usize].take_in(asked, &game);
             }
             if let Some(values) = one.values {
+                let values = if configuration.asks(Part::Units) {
+                    values
+                } else {
+                    values.without_field()
+                };
                 against.values.entry(side).or_default().add(values);
             }
             let GameCount { first, mut position } = one.count;
@@ -346,8 +355,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.plays.is_some() {
+            format: if configuration.asks(Part::Units) {
                 FORMAT
+            } else if configuration.plays.is_some() {
+                WITH_NAMED_PLAYS
             } else if configuration.asks(Part::RivalPlays) {
                 WITH_RIVAL_PLAYS
             } else if configuration.asks(Part::Counters) {
