@@ -18,6 +18,7 @@ ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` et la `3.0`
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
+| `3.2` | dans [`combos`](combos.md), [les counters](counters.md#ligne) : `countersLimit`, une liste `counters` à côté de `chains`, et `counters` sur une chaîne ([E17/1.5](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#livree)) | pas encore : le schéma la prend pour [leur exemple](counters-example.json), [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md) l'écrira |
 | `3.1` | [`starts`](combos.md#issues), les issues des débuts, dans `chains` ([E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#livree)) | quand la configuration demande `starts`, et `combos` avec elle |
 | `3.0` | dans [`combos`](combos.md), les [chaînes](combos.md#chaine) à la place des combos : `chains`, dont chaque ligne porte ses `links` et ses `opens`, remplace `graph` et `outside` ([E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#livree)) ; `search` y est aussi si un siège cherche | sinon, quand la configuration demande `combos` |
 | `2.1` | [`starts`](combos.md#issues), les issues des débuts, dans `combos` ; le schéma la garde pour [leur exemple](starts-example.json) | jamais : elles sont comptées sur les chaînes, en `3.1` |

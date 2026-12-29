@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/play.schema.json",
   "title": "Cyberpunk TCG — un play de la bibliothèque",
   "description": "Ce qu'est un play, par ses cartes, sans aucun poids : ce qu'il vaut est dans le playbook de chaque liste. Le document : `document/playbook/README.md`.",
-  "$comment": "Version 1.0 (cyberpunk E17/1.2, ADR 0927 à 0929 et 0931). Sa version est le `format` de la bibliothèque qui le porte (`PlayLibrary.schema.json`). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). Que `start` soit `cards` sans sa dernière carte, et ce que `drifts` doit contenir, le document le dit : un schéma ne sait pas le tenir.",
+  "$comment": "Versions 1.0 (cyberpunk E17/1.2, ADR 0927 à 0929 et 0931) et 1.1 (E17/1.5, ADR 0941 et 0945). Sa version est le `format` de la bibliothèque qui le porte (`PlayLibrary.schema.json`). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). Que `start` soit `cards` sans sa dernière carte, ce que `drifts` doit contenir, qu'un play d'une seule carte soit un counter et rien d'autre, sans début ni dérive, et que `counters` aille avec sa catégorie, le document le dit : un schéma ne sait pas le tenir.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -18,18 +18,17 @@
   ],
   "properties": {
     "cards": {
-      "description": "Son identité : ses cartes liées, dans l'ordre de jeu, celle d'une combo.",
+      "description": "Son identité : ses cartes liées, dans l'ordre de jeu, celle d'une combo ; une seule, depuis la 1.1, pour un counter d'une carte et pour lui seul.",
       "type": "array",
-      "minItems": 2,
+      "minItems": 1,
       "maxItems": 4,
       "items": {
         "$ref": "#/$defs/Card"
       }
     },
     "start": {
-      "description": "Son début : ses cartes sans la dernière. Le premier de tous est sa première carte, seule.",
+      "description": "Son début : ses cartes sans la dernière. Le premier de tous est sa première carte, seule. Vide pour un play d'une seule carte, qui n'en a pas.",
       "type": "array",
-      "minItems": 1,
       "maxItems": 3,
       "items": {
         "$ref": "#/$defs/Card"
@@ -41,6 +40,59 @@
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/Card"
+      }
+    },
+    "categories": {
+      "description": "Depuis la 1.1 : chaîne, counter, ou les deux, dans cet ordre. Absente, le play est une chaîne, et rien n'a dit s'il est aussi un counter.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "chain",
+          "counter"
+        ]
+      }
+    },
+    "counters": {
+      "description": "Depuis la 1.1, avec la catégorie counter et jamais sans elle : ce que ses cartes prennent ou interdisent à l'adversaire, une ligne par forme et par cibles. Aucun nombre : ce qu'il prend est un poids.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "form",
+          "targets"
+        ],
+        "properties": {
+          "form": {
+            "description": "Défendre, attaquer ou contrôler.",
+            "enum": [
+              "defend",
+              "attack",
+              "control"
+            ]
+          },
+          "targets": {
+            "description": "Ce qui est réduit, dans l'ordre de l'énumération.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "chain",
+                "power",
+                "gigs",
+                "eddies",
+                "cards",
+                "tempo"
+              ]
+            }
+          }
+        }
       }
     },
     "lifecycle": {

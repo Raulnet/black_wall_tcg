@@ -23,6 +23,8 @@ Une campagne compte cette partie quand [sa configuration la demande](#demander) 
   [`chain-starts-example.json`](chain-starts-example.json), [ce que sont devenus les débuts de ces chaînes](#exemple-debuts) ; [`starts-example.json`](starts-example.json), [ce que l'étaient ceux de ces combos](#exemple-issues).
 
 <a id="mots"></a>
+**Ce qu'une carte prend ou interdit à l'adversaire est un counter**, une autre catégorie de play, qu'une chaîne peut porter aussi : [son contrat](counters.md) est à part, et ne change rien à celui-ci.
+
 **Un mot par chose** :
 
 | Mot | Ce qu'il dit |
@@ -109,7 +111,7 @@ un lien `equipped` de plus.
   ou condition fausse, il n'y a pas de lien.
 
 <a id="adversaire"></a>
-**L'adversaire n'est jamais un maillon.** *Royce* qui vainc une Unit adverse agit, mais sur une carte qui n'est pas de la chaîne ; ce que cela rapporte est dans la value. Ce que l'adversaire joue est [le contre](#contre).
+**L'adversaire n'est jamais un maillon.** *Royce* qui vainc une Unit adverse agit, mais sur une carte qui n'est pas de la chaîne ; ce que cela rapporte est dans la value. Ce qu'elle lui prend est [un counter](counters.md) ; ce que l'adversaire joue est [le contre](#contre).
 
 <a id="papier"></a>
 **Un lien réel que [l'index des interactions](../deck-analyse/interactions.md#lecture) ignore est gardé** : `Royce → Live with the Aftermath` n'y est pas. L'index dit le possible, la campagne ce qui s'est produit ; un tel lien est peut-être une clef qui manque à l'index. Il se retrouve en
@@ -572,7 +574,7 @@ des tours 2 à 4, n'en a qu'un. Si ce troisième tour n'a pas lieu, ou si la par
 
 - **Une carte jouée pendant le tour adverse appartient au propre tour qui suit** ([comment](#tour)) : celle du tour adverse qui vient après le troisième tour est hors de la fenêtre, et la partie qui finit là a laissé la fenêtre se fermer.
 - **Une carte liée trop tard ne suit pas** ([grâce à elle](#grace-a-elle)) : le lien doit être fait au tour de la seconde carte.
-- **Le même Gear posé sur une Unit en place arrête son début** : `River Ward → Zetatech`, où la seule carte touchée était en jeu avant la racine, se lit *interrompu* quand une autre partie le prolonge par une Legend ([lecture 19 de la 2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#lectures)). Le counter dira la différence.
+- **Le même Gear posé sur une Unit en place arrête son début** : `River Ward → Zetatech`, où la seule carte touchée était en jeu avant la racine, se lit *interrompu* quand une autre partie le prolonge par une Legend ([lecture 19 de la 2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#lectures)). [Le counter](counters.md#chaine) ne dira la différence que si une carte adverse a retiré un maillon.
 
 <a id="noeud-adverse"></a>
 **Le tour adverse est un embranchement** ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)). Une issue *suivie* dit donc combien de fois la carte qui suit y a été jouée, avec sa value : `rivalTurn`. Le reste de la ligne est joué pendant les propres tours. La clef manque quand il n'y en a aucune.
@@ -614,6 +616,8 @@ partie, celle de la ligne de la dérive dans `suites`, qui est prise à la meill
 - **L'ordre de jeu fait foi** : ce qu'il joue en réponse à la dernière carte du début est dans le contre ; ce qu'il joue en réponse à la carte qui suit n'y est pas, mais dans celui du début d'une carte de plus.
 - **`none` compte les parties où il n'a rien joué** dans l'intervalle : c'est une réponse, pas un relevé absent.
 - **Il ne dit pas la cause.** Le même contre peut être là quand la ligne tient ; c'est en comparant `games` d'une carte d'une issue à l'autre qu'on verra si elle pèse.
+
+**Le contre n'est pas [le counter](counters.md#mots)** : il liste ce que l'adversaire a joué, que cela ait agi ou non. Celles de ses cartes qui ont fait un counter y seront marquées par la 2.2.
 
 **Toutes ses cartes sont gardées**, pas seulement les plus jouées comme [les façons](#facons). Trois cartes ne diraient que ce qu'il joue à chaque partie, ses Legends d'abord ; et une carte absente d'une issue
 serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerait d'une campagne à l'autre. Leur nombre est borné par les noms de ses listes, jamais par les parties : 18 pour *hanako_control_bbg*, 22 pour *yyr_river*.
@@ -689,6 +693,7 @@ Deux précautions, que l'exemple montre :
 #### L'exemple de la 1.1, sur les combos, à la main
 
 **Ses cartes sont liées sur le papier, pas par des faits**, et il porte le contre, que rien ne compte encore : il n'est au format d'aucune synthèse qu'une campagne rende. Il reste parce qu'il a été écrit à la main avant le compte, et que [l'exemple du playbook](../playbook/README.md) s'y appuie.
+**Il reste jusqu'à ce que [la 2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md) écrive le contre sur les chaînes** *(proposé)* : elle le remplace alors, et l'exemple du playbook change d'appui avec la 3.2. Il ne porte aucun [counter](counters.md).
 **Le moteur le retrouve**, contre à part : les deux mêmes parties, liées par les paires d'alors, rendent ses 25 lignes sans un écart (`StartsExampleTest`).
 
 [`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 14 pour le deck étudié, dont 4 d'une carte, et 11 pour
@@ -1096,7 +1101,7 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 | une carte jouée pendant le tour adverse | un play, [rangé au propre tour suivant](#tour) ([ADR 0939](../../../../../docs/adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)) ; aucun si la partie finit avant |
 | un fait du tour adverse dont l'une des deux cartes y est jouée | au tour suivant du siège, où elle est rangée : à l'heure |
 | un fait du tour adverse entre deux cartes jouées avant lui | au tour suivant du siège aussi, donc [trop tard](#grace-a-elle) pour une chaîne |
-| un {Blocker} | aucun play : il ne joue rien et n'agit sur aucune carte du siège |
+| un {Blocker} | aucun play : il ne joue rien et n'agit sur aucune carte du siège ; c'est [un counter](counters.md#blocker) |
 | le même fait répété entre les deux mêmes plays | un seul lien, le premier |
 | deux liens de même forme entre deux cartes, un dans chaque sens | les deux, celui de la première carte d'abord |
 
