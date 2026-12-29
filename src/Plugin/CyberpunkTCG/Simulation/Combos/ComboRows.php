@@ -12,8 +12,8 @@ use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCombos;
 
 /**
- * The lines of the index a stored campaign gives (cyberpunk E17/2.6, `document/engine/combos.md#index`): its linked combos,
- * {@see ComboCut cut} the same way whatever its format, told from the side that plays them. It writes nothing.
+ * The lines of the index a stored campaign gives (cyberpunk E17/2.6, 2.8, `document/engine/combos.md#index`): its chains,
+ * or the combos of a former format, {@see ComboCut cut} the same way whatever it is, told from the side that plays them. It writes nothing.
  *
  * **The signature of the studied deck is read from its list**, the only thing its synthesis does not say.
  *
@@ -45,7 +45,9 @@ final readonly class ComboRows
                 $signatures = ['deck' => $studied, 'opponent' => $opponent['signature']];
                 foreach (CampaignCombos::POSITIONS as $rank => $position) {
                     $combos = $opponent[$position]['combos'];
+                    $definition = ComboDefinition::of($combos[$seat]);
                     $of = [
+                        'definition' => $definition->value,
                         'seat' => $seat,
                         'signature' => $signatures[$seat],
                         'rival_signature' => $signatures['deck' === $seat ? 'opponent' : 'deck'],
@@ -53,8 +55,11 @@ final readonly class ComboRows
                         'lists' => implode(' ', $opponent['lists']),
                         'conditions' => ComboConditions::id($conditions, $combos['points']),
                     ];
-                    foreach (ComboCut::of($combos[$seat][SynthesisCombos::GRAPH]['suites'], $combos['limit']) as $suite) {
-                        $rows[] = ['combo' => ComboKey::of($suite['cards'])] + $of + self::numbers($suite);
+                    foreach (ComboCut::of($combos[$seat][$definition->key()]['suites'], $combos['limit']) as $suite) {
+                        $rows[] = [
+                            'combo' => ComboKey::of($suite['cards']),
+                            'links' => ComboLinks::of($suite['links'] ?? []),
+                        ] + $of + self::numbers($suite);
                     }
                 }
             }

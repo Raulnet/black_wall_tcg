@@ -12,14 +12,14 @@ Une [campagne](campaign.md) garde celles qui creusent le plus de [value](#value)
 [0916](../../../../../docs/adr/0916-l-ecart-entre-deux-cartes-ne-change-pas-une-combo.md) et
 [0917](../../../../../docs/adr/0917-les-cinq-lectures-du-contrat-des-combos-sont-validees.md)). Ce document dit ce qui se compte, avec [un exemple entier](#exemple).
 
-> **Rien ne compte encore une chaîne.** Le moteur écrit toujours [les combos du format `2.0`](#graphe), liées sur le papier ; le relevé des liens réels vient avec [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md). Ce contrat est celui du
-> [format `3.0`](#demander), et [ses lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.4-le-contrat-d-une-chaine.md#lectures) attendent Raulnet.
+**Le moteur les compte depuis [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#livree)**, au [format `3.0`](#demander) : il relève chaque lien au pas de la partie où il a lieu ([comment](#a-ecrire)). [Les lectures du contrat](../../../../../docs/tasks/cyberpunk/E17-playbook/1.4-le-contrat-d-une-chaine.md#lectures) sont validées
+par l'[ADR 0938](../../../../../docs/adr/0938-les-quinze-lectures-du-contrat-d-une-chaine-sont-validees.md). Ce que comptaient les formats d'avant est [plus bas](#graphe).
 
 La value est chiffrée depuis l'[ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
 Une campagne compte cette partie quand [sa configuration la demande](#demander) ; [comment](#a-ecrire). Elle se lit [par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`) et `Graph` (`2.0`).
-- **Les exemples** : [`chains-example.json`](chains-example.json), les faits de trois vraies parties et leurs chaînes ; [`combos-example.json`](combos-example.json), ce que le moteur compte aujourd'hui de deux d'entre elles ;
+- **Les exemples** : [`chains-example.json`](chains-example.json), les faits de trois vraies parties et leurs chaînes ; [`combos-example.json`](combos-example.json), les combos que le moteur comptait au format `2.0` dans deux d'entre elles ;
   [`starts-example.json`](starts-example.json), [ce que leurs débuts sont devenus](#exemple-issues).
 
 <a id="mots"></a>
@@ -348,42 +348,25 @@ refuserait à *yyr_river* 609 des 6 144 combos qu'il a jouées [dans la mesure](
 `River Ward → Zetatech` est accessible aux listes qui ont *River Ward* en Legend et *Zetatech* au main deck, *yyr_river* par exemple.
 
 <a id="graphe"></a>
-## Ce que le moteur compte encore : les combos, liées sur le papier
+## Ce que comptaient les formats `1.3` et `2.0` : les combos, liées sur le papier
 
-**Jusqu'à [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md), une campagne écrit des combos**, au format `2.0` : les mêmes suites de 2 à 4 cartes, dans la même fenêtre, mais où **deux cartes sont liées quand l'une fournit une clef que
-l'autre demande**, au sens de [l'index des interactions](../deck-analyse/interactions.md#lecture). *6th Street Recruits* fournit `gig:street_cred`, que *Royce: Don't Call Me Simon* demande : jouer l'une puis l'autre est une combo, qu'elles se soient servies
-ou non. Leur identité est leurs cartes seules.
+**Avant [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#livree), une campagne écrivait des combos** : les mêmes suites de 2 à 4 cartes, dans la même fenêtre, mais où **deux cartes étaient liées quand l'une fournit une clef que
+l'autre demande**, au sens de [l'index des interactions](../deck-analyse/interactions.md#lecture). *6th Street Recruits* fournit `gig:street_cred`, que *Royce: Don't Call Me Simon* demande : jouer l'une puis l'autre était une combo, qu'elles se soient servies
+ou non. Leur identité était leurs cartes seules. **Plus rien n'en écrit** ; une campagne stockée alors [se lit toujours](#demander), et ce qui suit dit ce qu'elle compte.
 
-**Le lien se lit sur les deux cartes seules, jamais dans [le graphe d'un deck](../deck-analyse/interactions.md#graphe).** Le graphe d'un deck passe par une clef
-commune, et une troisième carte peut y élargir ce que la clef accepte : *Radioport* demande une **Legend** ARASAKA et *Saburo* une **Unit** ARASAKA. Dans
-*ola_rrg*, qui a les deux, *Minotaur* (Unit ARASAKA) rejoint donc *Radioport*, qui ne le prend pas. Six liens de cette liste sont dans ce cas, aucun des huit
-autres. Une combo qui en dépendrait changerait d'un deck à l'autre.
+**Le lien se lisait sur les deux cartes seules, jamais dans [le graphe d'un deck](../deck-analyse/interactions.md#graphe)**, où une troisième carte peut élargir ce qu'une clef accepte : une combo ne changeait donc pas d'un deck à l'autre. Il n'avait pas de sens, et une carte
+était liée à elle-même si elle fournit et demande la même clef : `Zetatech → Zetatech` était une combo. PHP envoyait ces paires avec la campagne.
 
-- **Une caractéristique imprimée ne nourrit que les types que cette demande-là nomme** ; un texte qui agit sur le rival ne nourrit rien ; une demande sur soi
-  qu'aucune règle ne nourrit ne lie rien. Pour le reste, ce sont les règles du graphe.
-- **Le lien n'a pas de sens** : rien ne dit laquelle se joue d'abord, et une demande « When a friendly Unit… » veut souvent sa carte
-  en place avant ce qui la nourrit.
-- **Une carte est liée à elle-même** si elle fournit et demande la même clef (*Zetatech Faceplate*, `gig:different_values`) : `Zetatech → Zetatech` est une combo.
-- **N'en font pas** : une clef de la famille `rival`, que rien ne fournit, et ce que le règlement seul nourrit, qui ne relie aucune carte.
-
-Sur les 156 cartes du corpus, 1 646 paires sont liées, dont 17 d'une carte avec elle-même, soit 13 % des paires possibles. Un lien dit que les cartes **peuvent**
+Sur les 156 cartes du corpus, 1 646 paires étaient liées, dont 17 d'une carte avec elle-même, soit 13 % des paires possibles *(compté le 2026-12-28)*. Un lien disait que les cartes **peuvent**
 se servir, pas qu'elles l'ont fait. C'est ce que [le lien réel](#lien) corrige.
 
 <a id="hors-graphe"></a>
 ### Les suites hors du graphe, au format `2.0`
 
-**Elles n'ont pas de suite au format `3.0`** : des cartes qu'aucun fait ne lie sont une suite d'événements, et une chaîne que l'index ignore est [une chaîne comme une autre](#papier). `outside` y disparaît, dans la synthèse comme dans la configuration.
+**Elles n'ont pas de suite au format `3.0`** : des cartes qu'aucun fait ne lie sont une suite d'événements, et une chaîne que l'index ignore est [une chaîne comme une autre](#papier). `outside` a disparu de la synthèse, et la configuration la refuse.
 
-Une campagne peut compter aussi les suites **que le graphe ne relie pas** : c'est là qu'une combo imprévue se découvre. **Elle ne le fait que si sa configuration demande [`outside`](#demander)** ; sinon la clef est absente, ce qui
-n'est pas une liste vide. Elles suivent les mêmes règles : l'ordre de jeu, la même
-[fenêtre](#ecart), le même tour compris, [la fois](#depart) qui creuse le plus, le même classement ; mais **aucune de leurs cartes n'est liée à une autre**.
-
-- **Ce sont des candidates, pas des combos.** Une candidate qui creuse autant qu'une combo est peut-être un lien que le graphe ignore. [Combien](#decouverte).
-- **Ou peut-être rien** : sa value est celle de ses tours. `River Ward → Adam Smasher` est deuxième chez *yyr_river* parce que `baseline` appelle ses Legends dans cet ordre, dans 1 999 parties
-  sur 2 000.
-- **Une carte sans lien avec elle-même, jouée deux fois, en est une** : `River Ward → River Ward`, l'activer de nouveau, est la première de *yyr_river*.
-- **Une suite qui mêle les deux n'est comptée nulle part** : `6th Street → Royce → Johnny Silverhand`, où *Johnny* n'est lié à rien, est la combo `6th Street → Royce` et
-  une carte jouée à côté. `6th Street → Royce` est chez les combos, `Royce → Johnny` hors du graphe ; seul l'ensemble des trois se perd.
+Une campagne en `2.0` qui le demandait, et toute campagne en `1.3`, porte aussi sous `outside` les suites **dont aucune carte n'est liée à une autre** : mêmes règles, même classement, autant de places à elles. C'étaient **des candidates, pas des combos** : une candidate qui creusait
+autant qu'une combo était [peut-être un lien que le graphe ignore](#decouverte), ou peut-être rien, sa value étant celle de ses tours. Une suite qui mêlait les deux n'était comptée nulle part.
 
 <a id="limite"></a>
 ## Les suites écrites, et leur limite
@@ -400,10 +383,9 @@ Par signature adverse et par position, pour chaque siège, la synthèse écrit (
 - **Aucun plancher de parties** : une chaîne jouée une fois peut entrer. Elle porte son nombre de parties.
 - **`limit` publie la limite que la campagne a eue** : le réglage, ou 100 si ses réglages n'en portent pas.
 - **Une limite plus haute ajoute des lignes et n'en change aucune** : chacune est comptée sur toute la campagne, quelle que soit la coupe. Seul `others` diminue de ce qui est écrit en plus.
-- **Au format `2.0`, [les suites hors du graphe](#hors-graphe)**, quand la campagne les demande, ont la même règle et **autant de places, à elles** : elles n'en prennent aucune aux chaînes.
 
 **`others` publie ce qui a été joué et n'est pas écrit**, que la limite l'écarte ou que rien n'y soit gagné, une ligne par longueur, même à zéro : `distinct`, le nombre de suites différentes, `plays`, la somme de
-leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple des combos](#exemple-combos), dont la limite est 20, l'adversaire joue 442 combos de quatre cartes ; 8 sont écrites :
+leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'y est pas. Dans [l'exemple des combos](#exemple-combos), au format `2.0` et à la limite de 20, l'adversaire joue 442 combos de quatre cartes ; 8 sont écrites :
 
 ```json
 {"length": 4, "distinct": 434, "plays": 447, "value": -2768}
@@ -412,7 +394,7 @@ leurs `games`, et `value`, la somme de leurs values totales. Un début écrit n'
 **La coupe se fait une seule fois, sur le compte entier de la campagne**, après l'addition des fils. Un fil qui couperait le sien rendrait une
 synthèse qui dépend du partage des parties.
 
-**Les mesures qui suivent sont celles des combos du format `2.0`.** Les chaînes seront bien moins nombreuses, 17 contre 703 dans l'exemple : [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md) dira combien, et si la limite les écarte encore.
+**Les mesures qui suivent sont celles des combos du format `2.0`.** Les chaînes sont bien moins nombreuses, 17 contre 703 dans l'exemple ; combien une campagne entière en joue, et si la limite en écarte encore, n'est pas mesuré ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)).
 
 <a id="plafond"></a>
 **Le réglage va de 1 à 200**, et le service refuse de démarrer au-delà, en le disant. Ce n'est pas le moteur qui borne, c'est PHP, qui relit une synthèse entière avec 512 Mo. Mesuré le 2026-12-28
@@ -500,7 +482,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
 | `examples` | [quelques rangs](#exemples) | — |
 | `opens` | [les racines qu'elle a ouvertes](#ouvre) : `card`, `games`, `wins` ; `[]` quand il n'y en a pas | `games` de la ligne |
-| `ways` | [les façons dont elle a été jouée](#facons) ; au format `2.0`, dans `graph` seulement | — |
+| `ways` | [les façons dont elle a été jouée](#facons) | — |
 
 `value`, `startTurn`, `gap` et les mesures portent `total` et `inWins`, comme [`measures`](synthesis.md#mesures) : `inWins` se divise par `wins`. `value.inWins` peut dépasser `value.total`,
 quand les défaites coûtent.
@@ -709,8 +691,8 @@ combien de débuts seraient écrits. Le poids d'une ligne est celui de [l'exempl
 <a id="demander-issues"></a>
 #### Les demander
 
-**`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander), sans laquelle elle n'a pas de sens : ses lignes sont les débuts des combos écrites. La configuration l'acceptera quand le moteur la comptera ; d'ici là elle la refuse.
-La synthèse sera alors au [format `2.1`](synthesis.md#versions), une version mineure : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+**`starts` est un nom de plus dans `synthesis`**, à côté de [`combos`](#demander), sans laquelle elle n'a pas de sens : ses lignes sont les débuts des chaînes écrites. La configuration l'acceptera quand le moteur la comptera ; d'ici là elle la refuse.
+La synthèse sera alors au format `3.1`, une version mineure (l'exemple, écrit sur les combos, est en `2.1`) : `starts` est une clef facultative de plus, tout le reste garde son sens, et une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 <a id="facons"></a>
 ### Les façons dont une chaîne a été jouée
@@ -727,7 +709,6 @@ de `turns`. Une partie donne à une chaîne une façon. Les parties que `most` n
 
 - **Une façon se répète peu** : parmi les 100 premières de chaque longueur, les trois premières tiennent 13 à 29 % des parties d'une chaîne de deux cartes selon le deck, et 3 à 40 % de
   quatre cartes. C'est un aperçu de la chaîne, pas son résumé.
-- **Au format `2.0`, une suite hors du graphe n'en a pas** : elle n'est qu'une candidate.
 
 <a id="exemples"></a>
 ### Les parties en exemple
@@ -762,33 +743,36 @@ Exemple : une chaîne de *hanako_control_bbg* comptée dans `opponent` sous `fir
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
 <a id="index"></a>
-## L'index : une combo, ses résultats par matchup
+## L'index : une chaîne, ses résultats par matchup
 
-**Une combo a plusieurs performances, selon le matchup** ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)). La synthèse les range par campagne ; la table
-[`cyberpunk_combo_performances`](../../.agent/database.md#combos) les range par combo : une ligne par campagne, siège, signature adverse et position.
+**Une chaîne a plusieurs performances, selon le matchup** ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)). La synthèse les range par campagne ; la table
+[`cyberpunk_combo_performances`](../../.agent/database.md#combos) les range par chaîne : une ligne par campagne, siège, signature adverse et position.
 
-- **Tout est dit du côté de qui joue la combo.** Une ligne de la part `opponent`, écrite sous `first`, porte la signature de l'adversaire, celle du deck étudié en face, et la position `second`. Deux lignes de la même situation ont donc
+- **Tout est dit du côté de qui joue la chaîne.** Une ligne de la part `opponent`, écrite sous `first`, porte la signature de l'adversaire, celle du deck étudié en face, et la position `second`. Deux lignes de la même situation ont donc
   les mêmes colonnes, quel que soit le deck étudié.
 - **Elle recopie [ce qui s'additionne](#additionner)**, dont la value qui classe. `opponentLists`, `examples`, `ways` et `others` se relisent dans la synthèse.
-- **Y entrent les combos écrites, débuts compris** : un début sans value y est, parce qu'une dérive a besoin de lui. **Les [suites hors du graphe](#hors-graphe) n'y entrent pas** : elles ne peuvent pas devenir un play.
-- **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou n'a pas compté ses combos.
+- **Y entrent les chaînes écrites, débuts compris** : un début sans value y est, parce qu'une dérive a besoin de lui. D'une synthèse d'avant, les combos écrites y entrent de même, et jamais les [suites hors du graphe](#hors-graphe).
+- **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou ne les a pas comptées.
 - **La signature du deck étudié est lue de sa liste**, la seule chose que la synthèse ne dit pas.
 
-**Pour les chaînes, la table reste et gagne deux colonnes** *(proposé, à écrire par [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md))* : les liens, en texte, qui complètent la clef, et la définition dont vient la ligne, combo ou chaîne. [La clef des cartes](#clef) ne change pas : elle rend toutes les
-chaînes des mêmes cartes, quels que soient leurs liens. Une ligne de combos ne s'additionne pas à une ligne de chaînes, et n'entre pas dans le playbook.
+<a id="definitions"></a>
+**Chaque ligne dit ce qu'elle compte** : `definition` vaut `chain` au format `3.0`, `combo` pour une synthèse en `1.3` ou `2.0`. **Une ligne de combos ne s'additionne jamais à une ligne de chaînes**, et **seules les lignes `chain` entrent dans un playbook** : une combo dit que des cartes pouvaient
+se servir, pas qu'elles l'ont fait. Une base qui porte des campagnes des deux formats a donc un seul index, juste pour les deux.
 
 <a id="clef"></a>
-**La clef est la suite des cartes en un seul texte, une espace entre deux** : `6th-street-recruits zetatech-faceplate`. Une empreinte serait plus courte, mais ne se lirait pas et ne rendrait qu'une combo à la fois. L'espace n'est dans aucun nom de carte et se range avant tous leurs
-caractères ; comparées par octets, les clefs sont donc dans [l'ordre des lignes](#ligne), et les dérives d'un début, ou toutes les combos d'une première carte, se suivent dans l'index : de la clef suivie d'une espace à la clef suivie de `!`.
+**La clef est la suite des cartes en un seul texte, une espace entre deux** : `6th-street-recruits zetatech-faceplate`. Une empreinte serait plus courte, mais ne se lirait pas et ne rendrait qu'une suite de cartes à la fois. L'espace n'est dans aucun nom de carte et se range avant tous leurs
+caractères ; comparées par octets, les clefs sont donc dans [l'ordre des lignes](#ligne), et les dérives d'un début, ou toutes les chaînes d'une même racine, se suivent dans l'index : de la clef suivie d'une espace à la clef suivie de `!`.
+
+**Les liens complètent la clef, dans leur propre colonne**, en un seul texte dans l'ordre de la ligne : `1>0:equipped 2>0:equipped`. La clef des cartes rend ainsi toutes les chaînes des mêmes cartes, et la colonne dit laquelle. Elle est vide pour une combo, qui n'en a pas.
 
 <a id="format-1-3"></a>
-**Une synthèse au format `1.3` est indexée, recoupée comme une `2.0`.** Elle gardait [`limit` suites de chaque longueur](synthesis.md#versions) : tout ce que la coupe d'aujourd'hui garde y est, avec les mêmes nombres. L'index porte donc les lignes que le moteur
-écrirait aujourd'hui, et deux campagnes des deux formats se lisent ensemble.
+**Une synthèse au format `1.3` est indexée, recoupée comme une `2.0`.** Elle gardait [`limit` suites de chaque longueur](synthesis.md#versions) : tout ce que [la coupe](#limite) garde y est, avec les mêmes nombres. L'index porte donc les lignes que le format `2.0`
+aurait écrites, et deux campagnes de ces deux formats-là se lisent ensemble.
 
 <a id="lire-l-index"></a>
-### Lire une combo
+### Lire une chaîne
 
-`Simulation/Combos/ComboPerformances` rend les performances d'une combo, une par situation. **Une situation est une signature d'en face, une position et des conditions** : les comportements des deux sièges, les variantes imposées, le budget de recherche si l'un cherche, et
+`Simulation/Combos/ComboPerformances` rend les performances de cartes jouées dans un ordre, une par situation. **Une situation est [ce qui se compte](#definitions), les liens, une signature d'en face, une position et des conditions** : les comportements des deux sièges, les variantes imposées, le budget de recherche si l'un cherche, et
 l'échelle de la value. Les conditions sont dites de qui joue (`own`, `rival`), et `conditions` en est l'empreinte, douze caractères.
 
 - **Dans une situation, les lignes s'additionnent ; deux situations restent côte à côte.** `campaigns` nomme celles qui font la somme, et elles seules.
@@ -819,14 +803,13 @@ situation, le début sous la même clef, et une ligne par issue, `followed` avec
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**`outside` demande en plus [les suites hors du graphe](#hors-graphe)**. C'est une famille de `combos` : seule, elle est refusée.
+**La synthèse est alors au format `3.0`** ([les versions](synthesis.md#versions)), une version majeure
+([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
-**La synthèse est alors au format `2.0`**, avec ou sans `outside` ([les versions](synthesis.md#versions)). C'est une version majeure, parce que `limit` a changé de sens et qu'`outside` n'est plus toujours là
-([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : au format `1.3`, `limit` comptait les suites de chaque famille et de chaque longueur, sans value comprises. Une
-synthèse stockée en `1.3` se lit toujours ; [la rejouer](campaign.md#lancer) en rend une en `2.0`, et la commande le dit. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
+**`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
 
-**Les chaînes sont le format `3.0`**, une version majeure : ce qu'une ligne compte change de sens, `graph` et `outside` disparaissent, `links` et `opens` arrivent. Le schéma la connaît, **rien ne l'écrit** : [E17/2.8](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md) l'ouvrira, la configuration refusant
-alors `outside`. Une synthèse en `2.0` ou en `1.3` se lira toujours. La `2.1`, que rien n'a jamais écrite, ne le sera pas : les issues d'un début viendront en `3.1`.
+**Une synthèse stockée en `2.0` ou en `1.3` se lit toujours**, par l'API, la page de la campagne et [l'index](#definitions) ; elle ne se compare pas à une `3.0`, dont les lignes ne comptent pas la même chose. [La rejouer](campaign.md#lancer) en rend une en `3.0`, et la commande le dit. La `2.1`, que rien n'a jamais
+écrite, ne le sera pas : les issues d'un début viendront en `3.1`.
 
 <a id="exemple"></a>
 ## Un exemple entier
@@ -944,12 +927,12 @@ Ce que le deck étudié y joue, et ses liens :
 | 6 | *Secondhand Bombus*, *Dexter*, *River Ward* activé, *Cyberpsychosis* | 77 | −1 | trois, trop loin de l'autre carte |
 
 **Le fichier** : `games` porte, pour chaque partie et chaque siège, ses tours (`lead`, l'avance ; les quatre mesures ; `plays`), ses liens (`from` et `to`, les rangs des cartes dans la partie ; `turn`, le tour du siège où le fait a lieu ; `step`, le pas de la trace) et
-`brought`, les cartes qu'un effet a mises en main et qui ont été jouées. `combos` est la partie de la synthèse, pour une limite de 20. **`ChainsExampleTest` refait la seconde depuis les premiers**, et retrouve les combos par les liens de la requête.
+`brought`, les cartes qu'un effet a mises en main et qui ont été jouées. `combos` est la partie de la synthèse, pour une limite de 20. **Le moteur retrouve les deux** : chaque lien, au pas où il a lieu, et chaque ligne, sans un de plus ni de moins (`ChainsExampleTest`). Le même test refait `combos` depuis les faits seuls, et les combos d'avant par les paires que PHP envoyait.
 
 <a id="exemple-combos"></a>
-### Les combos que le moteur en compte aujourd'hui
+### Les combos que le moteur en comptait au format `2.0`
 
-**Ses combos**, au format `2.0` : 7 dans le rang 0, 52 dans le rang 1, dont 5 dans les deux, soit 54 lignes : 14 de deux cartes, 20 de trois et 20 de quatre. Les 14 de deux cartes, dans l'ordre de leur value totale :
+**Ses combos** : 7 dans le rang 0, 52 dans le rang 1, dont 5 dans les deux, soit 54 lignes : 14 de deux cartes, 20 de trois et 20 de quatre. Les 14 de deux cartes, dans l'ordre de leur value totale :
 
 | Combo | Rang 0 : fenêtre, value | Rang 1 : fenêtre, value | Total | Un lien |
 |---|---|---|---:|---|
@@ -1000,7 +983,7 @@ Ce que le deck étudié y joue, et ses liens :
 
 Value moyenne : 38 / 2 = +19, presque quatre tours d'avance. Écart moyen : 6 / 2 = 3 tours. Power jouée par tour : 35 / (6 + 2) = 4,4.
 
-[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 20 et non [celle d'une campagne](#limite)**, et les suites hors du graphe demandées :
+[`combos-example.json`](combos-example.json) porte la partie entière, pour les deux sièges, **avec une limite de 20 et non [celle d'une campagne](#limite)**, et les suites hors du graphe demandées, telle que `campaign-format-2-0.json` la garde sous `native/cyberpunk/tests/` :
 le fichier reste lisible, à 56 Ko, et montre ce que la limite écarte et les débuts qu'elle fait ajouter. Les suites jouées, et celles qui sont écrites, débuts compris :
 
 | | Combos jouées | Écrites | Hors du graphe, jouées | Écrites |
@@ -1017,24 +1000,46 @@ parties n'a de tour vide, de carte jouée par un effet, de réaction, ni de fin 
 ## Comment elle se compte, et ce qui la tient
 
 - **Le moteur** : `native/cyberpunk/src/count/plays.rs` garde de chaque partie, pour chaque propre tour des deux sièges, ses cartes dans [l'ordre de jeu](#ordre), ses quatre relevés et ses quatre mesures,
-  [le tour coupé par la fin](#moments) compris ; `campaign/combos/` en fait les suites. La partie [`values`](synthesis.md#values) n'y gagne rien : le tour coupé n'y est pas.
-- **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : les liens entre les cartes de toutes les listes de la campagne, lus de
-  `Deck/Interaction/CyberpunkInteractionIndex` sur les deux cartes seules, jamais de `CyberpunkDeckInteractions`, dont les liens [dépendent du deck](#graphe) ; et l'échelle, les points et ce que la règle donne à
-  chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). L'index et ce fichier entrent donc dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer).
+  [le tour coupé par la fin](#moments) compris ; `count/links.rs` y relève [les liens](#releve) ; `campaign/combos/` en fait les chaînes. La partie [`values`](synthesis.md#values) n'y gagne rien : le tour coupé n'y est pas.
+- **PHP envoie ce que le service n'a pas** ([la requête](http.md#combos), `Simulation/Combos/CombosAsked`) : l'échelle, les points et ce que la règle donne à chaque tour, qui ne sont écrits que dans [`values.json`](../../Resources/Values/values.json). **Pas les liens** : ils viennent de la partie. Ce fichier entre donc
+  dans ce qui peut faire [qu'une campagne se rejoue autrement](campaign.md#lancer), l'index des interactions non.
 - **La limite est un paramètre de la requête** : [`combos.limit`](native-config.md#clefs), telle que la campagne l'a recopiée, 20 dans [l'exemple](#exemple). Le plafond est celui du réglage ; la requête n'en a pas.
 
-**Pour les chaînes, la requête ne portera plus les liens** : ils viennent de la partie, plus de l'index. L'échelle et la limite restent. La garde y ajoutera ce qu'elle peut relire : chaque carte après la première a un lien avec une carte d'avant, dans l'ordre, et le début se cherche par ses cartes et ses liens.
+<a id="releve"></a>
+### Le relevé des liens
+
+**Il observe la partie et ne décide rien** : aucun pas ni aucune réponse ne le lit, et une partie est la même à l'octet, regardée ou non. **Les tirages de `mcts` ne relèvent rien** : ils ne passent pas par lui, et il ne voit que les pas de la partie jouée.
+
+Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à valider par Raulnet](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#lectures))* :
+
+| Le cas | Ce que le moteur en fait |
+|---|---|
+| une instruction qui échoue ou ne trouve rien à toucher | elle ne s'est pas exécutée : elle ne lie rien. La suivante du même effet peut lier |
+| un Gear déjà en jeu qu'un effet déplace sur un autre porteur | aucun lien `equipped` : la forme est celle d'un Gear joué |
+| une Unit que l'effet autorise à attaquer ou à être utilisée | `targeted`, comme une carte bonifiée |
+| une capacité déclenchée par une carte qu'un effet incline ou vainc | `triggered`, depuis la carte de cet effet |
+| un vol, un jet ou un combat causé par un effet, un effet de remplacement | aucun lien `triggered` ; ce que la capacité touche ensuite reste `targeted` |
+| un déclencheur créé (« à la fin de ce tour… ») | il agit au nom de la carte qui l'a créé, sans lien `triggered` |
+| une carte rejouée, ou jouée en Go Solo | son nouveau play : ce qui suit va à lui |
+| une carte jouée pendant le tour adverse | aucun play, donc aucun lien, ni d'elle ni vers elle |
+| un fait du tour adverse entre deux cartes déjà jouées | au tour suivant du siège, donc [trop tard](#grace-a-elle) pour une chaîne |
+| le même fait répété entre les deux mêmes plays | un seul lien, le premier |
+| deux liens de même forme entre deux cartes, un dans chaque sens | les deux, celui de la première carte d'abord |
+
+**Rejouer une partie les montre** : [`make cyberpunk-campaign-game`](campaign.md#le-rang) avec `TRACE=1` écrit `links` à côté du pas qui les fonde, et `brought` à côté de celui qui met une carte en main, que la campagne demande `combos` ou non. `late: true` dit un lien trop tardif pour une chaîne.
 
 **La garde** ([`SynthesisCombos`](../../Simulation/SynthesisCombos.php)) refuse une synthèse où :
 
-- `combos` ou `outside` est écrite sans être demandée, ou demandée et pas écrite ;
-- une ligne n'est pas dans l'ordre de `cards`, a plus de victoires que de parties, ou plus de parties que la position ;
-- un début manque, ou a moins de parties qu'une de ses dérives ;
-- une suite au-delà des `limit` premières, ou sans value, n'est le début d'aucune autre ; ou une value positive est écartée alors qu'il reste des places ;
+- `combos` est écrite sans être demandée, demandée et pas écrite, ou écrite dans la forme d'un format d'avant ;
+- une ligne n'est pas dans l'ordre de `cards` puis de `links`, a plus de victoires que de parties, ou plus de parties que la position ;
+- une carte après la première n'a de lien avec aucune carte d'avant, un lien mène d'une carte à elle-même ou hors de la ligne, ou ses liens ne sont pas dans leur ordre ;
+- un début, cherché par ses cartes et ses liens, manque ou a moins de parties qu'une de ses dérives ;
+- `opens` compte plus de parties ou de victoires que la ligne ;
+- une chaîne au-delà des `limit` premières, ou sans value, n'est le début d'aucune autre ; ou une value positive est écartée alors qu'il reste des places ;
 - `gap.total` dépasse `3 × games`, ou `examples` n'est pas fait des trois premiers rangs, croissants ;
-- les façons sont plus nombreuses que les parties, un tour vide en ouvre ou en ferme une, ou une façon ne contient pas les cartes de sa combo dans des tours qui se suivent.
+- les façons sont plus nombreuses que les parties, un tour vide en ouvre ou en ferme une, ou une façon ne contient pas les cartes de sa chaîne dans des tours qui se suivent.
 
-Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` compare ligne à ligne ce que le moteur rend à [`combos-example.json`](combos-example.json), et la requête à celle que PHP envoie.
+Elle ne relit pas les faits. **L'exemple tient le reste** : `ChainsExampleTest` compare ce que le moteur relève et ce qu'il compte à [`chains-example.json`](chains-example.json), et `CombosExampleTest` la requête à celle que PHP envoie.
 
 <a id="memoire"></a>
 ### La mémoire : tout compter avant de couper
@@ -1042,11 +1047,11 @@ Elle ne relit pas les liens. **L'exemple tient le reste** : `CombosExampleTest` 
 **Classer par value demande de tout compter avant de couper** : une suite peu jouée peut monter, donc rien ne s'écarte en route. Les façons, elles, seraient jusqu'à 719 000 par siège en 2 000 parties. Le moteur
 passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 
-1. **un premier passage** ne garde de chaque suite que sa value totale et ses parties, soit 24 octets ;
-2. **la coupe**, une seule fois, sur le compte entier : les `limit` premières de la famille, sans trier les autres, puis leurs débuts ;
-3. **un second passage** compte tout des seules suites gardées, dont les façons des combos.
+1. **un premier passage** ne garde de chaque chaîne que sa value totale et ses parties, soit 32 octets ;
+2. **la coupe**, une seule fois, sur le compte entier : les `limit` premières, sans trier les autres, puis leurs débuts ;
+3. **un second passage** compte tout des seules chaînes gardées, dont leurs façons.
 
-**Non demandées, les suites hors du graphe ne sont pas comptées du tout**, ni au premier passage ni au second. Seuls les tours joués s'accumulent avec les parties, et rien ne les borne : **environ 3 Ko par partie**. Mesuré à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 24 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
 
 | Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
 |---:|---:|---:|---:|

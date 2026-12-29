@@ -41,8 +41,26 @@ final class StudyPagesTest extends TestCase
     {
         $page = $this->listPage(baseline: true);
 
-        self::assertStringContainsString('| `bbg` | premier | a → b | 3 / 4 · +2,0 | non écrite | — |', $page);
-        self::assertStringContainsString('| `bbg` | premier | a → b → c | 1 / 4 · −4,0 | 0 / 4 | — |', $page);
+        self::assertStringContainsString('| `bbg` | premier | a → b (2 posée sur 1) | 3 / 4 · +2,0 | non écrite | — |', $page);
+        self::assertStringContainsString('| `bbg` | premier | a → b → c (2 posée sur 1, 2 joue 3) | 1 / 4 · −4,0 | 0 / 4 | — |', $page);
+    }
+
+    /** Cyberpunk E17/2.8 — a study begun before the chains holds campaigns of two definitions. */
+    public function test_a_chain_is_not_said_unplayed_in_a_campaign_that_counted_combos(): void
+    {
+        $former = self::synthesis();
+        foreach ($former['opponents'] as &$opponent) {
+            foreach (['first', 'second'] as $position) {
+                $opponent[$position]['combos']['deck'] = ['graph' => ['suites' => [], 'others' => []]];
+            }
+        }
+        unset($opponent);
+        $page = (new StudyListPage('yyr', ['bbg', 'yyr'], [
+            StudyScenario::SearchAgainstSearch->value => StudyCampaign::of(self::synthesis()),
+            StudyScenario::BaselineAgainstSearch->value => StudyCampaign::of($former),
+        ]))->page();
+
+        self::assertStringContainsString('| a → b (2 posée sur 1) | 3 / 4 · +2,0 | non comptée | — |', $page);
     }
 
     private function overview(int $gamesPerPair): StudyOverview
@@ -66,7 +84,7 @@ final class StudyPagesTest extends TestCase
             $unwritten = self::synthesis();
             foreach ($unwritten['opponents'] as &$opponent) {
                 $opponent['first']['search']['deck'] = null;
-                $opponent['first']['combos']['deck']['graph'] = [
+                $opponent['first']['combos']['deck']['chains'] = [
                     'suites' => [],
                     'others' => [['length' => 2, 'distinct' => 7], ['length' => 3, 'distinct' => 0]],
                 ];
@@ -82,6 +100,8 @@ final class StudyPagesTest extends TestCase
     private static function synthesis(): array
     {
         $none = ['decisions' => 0, 'estimates' => 0];
+        $equipped = ['from' => 1, 'to' => 0, 'form' => 'equipped'];
+        $played = ['from' => 1, 'to' => 2, 'form' => 'played'];
         $card = ['card' => 'yorinobu', 'offered' => 2, 'chosen' => 1];
         $turn = ['kinds' => [['kind' => 'attack', 'offered' => 2, 'chosen' => 1, 'cards' => [$card]]]];
         $first = [
@@ -105,10 +125,10 @@ final class StudyPagesTest extends TestCase
                     'declined' => ['chosen' => $none, 'rejected' => $none],
                 ]],
             ]],
-            'combos' => ['deck' => ['graph' => [
+            'combos' => ['deck' => ['chains' => [
                 'suites' => [
-                    ['cards' => ['a', 'b'], 'games' => 3, 'value' => ['total' => 6]],
-                    ['cards' => ['a', 'b', 'c'], 'games' => 1, 'value' => ['total' => -4]],
+                    ['cards' => ['a', 'b'], 'links' => [$equipped], 'games' => 3, 'value' => ['total' => 6]],
+                    ['cards' => ['a', 'b', 'c'], 'links' => [$equipped, $played], 'games' => 1, 'value' => ['total' => -4]],
                 ],
                 'others' => [],
             ]]],
@@ -119,7 +139,7 @@ final class StudyPagesTest extends TestCase
             'draws' => 0,
             'actions' => [],
             'search' => ['deck' => ['choices' => [], 'optionalEffects' => []]],
-            'combos' => ['deck' => ['graph' => ['suites' => [], 'others' => []]]],
+            'combos' => ['deck' => ['chains' => ['suites' => [], 'others' => []]]],
         ];
 
         return ['games' => 8, 'opponents' => [

@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation;
 
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
+
 /**
- * The guard of the combos of a synthesis (cyberpunk E15/3.3, E17/2.5, `document/engine/combos.md#gardes`): they are written
- * when they are asked and only then, no row counts more than what holds it, a family keeps at most `limit` rows and none
- * without a value but the starts of the others, and nothing worth a place is put aside while one is left. It reads rows
- * their schema accepts, in an order {@see SynthesisRows} holds.
+ * The guard of the chains of a synthesis (cyberpunk E15/3.3, E17/2.5, 2.8, `document/engine/combos.md#gardes`): they are
+ * written when they are asked and only then, each card after the first is linked to one before it, no row counts more than
+ * what holds it, a seat keeps at most `limit` rows and none without a value but the starts of the others, and nothing worth
+ * a place is put aside while one is left. It reads rows their schema accepts, in an order {@see SynthesisRows} holds.
  */
 final class SynthesisCombos
 {
     public const string PART = 'combos';
 
-    /** The suites outside the graph, a family of `combos` that is counted only when it is asked beside it. */
-    public const string OUTSIDE = 'outside';
-
     public const array SEATS = ['deck', 'opponent'];
-
-    /** The linked suites: the combos themselves. */
-    public const string GRAPH = 'graph';
 
     /** The turns after the first card its last one may be played at. */
     private const int WIDEST = 3;
@@ -32,17 +29,7 @@ final class SynthesisCombos
     }
 
     /**
-     * Whether the configuration asks the suites outside the graph without the combos they are a family of.
-     *
-     * @param array<string, mixed> $configuration
-     */
-    public static function isOutsideAlone(array $configuration): bool
-    {
-        return \in_array(self::OUTSIDE, $configuration['synthesis'], true) && !self::isAsked($configuration);
-    }
-
-    /**
-     * Each part written when it is asked, and only then.
+     * Written when they are asked, as chains, and only then.
      *
      * @param array<string, mixed> $position
      * @param array<string, mixed> $configuration
@@ -57,16 +44,16 @@ final class SynthesisCombos
 
             return;
         }
-        $outside = \in_array(self::OUTSIDE, $configuration['synthesis'], true);
         foreach ($asked ? self::SEATS : [] as $seat) {
-            if ($outside !== isset($position['combos'][$seat][self::OUTSIDE])) {
-                $at = \sprintf('%s.%s.%s', $path, $seat, self::OUTSIDE);
-                yield $at => $outside ? 'demandé, pas compté' : 'compté sans être demandé';
+            if (ComboDefinition::Chain !== ComboDefinition::of($position['combos'][$seat])) {
+                yield $path.'.'.$seat => 'des combos d\'un format d\'avant, pas des chaînes';
             }
         }
     }
 
     /**
+     * The combos of a former format are not checked again: nothing writes them any more.
+     *
      * @param array<string, mixed> $position
      *
      * @return iterable<string, string>
@@ -74,43 +61,46 @@ final class SynthesisCombos
     public static function violations(array $position, string $path): iterable
     {
         foreach (self::SEATS as $seat) {
-            foreach (array_intersect([self::GRAPH, self::OUTSIDE], array_keys($position['combos'][$seat])) as $family) {
-                $at = \sprintf('%s.%s.%s', $path, $seat, $family);
-                yield from self::family($position['combos'][$seat][$family], $position['combos']['limit'], $at);
-                $games = array_column($position['combos'][$seat][$family]['suites'], 'games');
-                if ([] !== $games && max($games) > $position['games']) {
-                    yield $at => 'une suite jouée dans plus de parties que la position n\'en a';
-                }
+            $chains = $position['combos'][$seat][ComboDefinition::Chain->key()] ?? null;
+            if (null === $chains) {
+                continue;
+            }
+            $at = \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key());
+            yield from self::chains($chains, $position['combos']['limit'], $at);
+            $games = array_column($chains['suites'], 'games');
+            if ([] !== $games && max($games) > $position['games']) {
+                yield $at => 'une chaîne jouée dans plus de parties que la position n\'en a';
             }
         }
     }
 
     /**
-     * @param array<string, mixed> $family
+     * @param array<string, mixed> $chains
      *
      * @return iterable<string, string>
      */
-    private static function family(array $family, int $limit, string $path): iterable
+    private static function chains(array $chains, int $limit, string $path): iterable
     {
         $games = [];
-        foreach ($family['suites'] as $row) {
-            $games[implode('/', $row['cards'])] = $row['games'];
+        foreach ($chains['suites'] as $row) {
+            $games[ComboLinks::name($row)] = $row['games'];
         }
         $starts = [];
-        foreach ($family['suites'] as $row) {
-            $at = \sprintf('%s.suites[%s]', $path, implode('/', $row['cards']));
+        foreach ($chains['suites'] as $row) {
+            $at = \sprintf('%s.suites[%s]', $path, ComboLinks::name($row));
             yield from self::row($row, $at);
+            yield from self::linked($row, $at);
             if (\count($row['cards']) > 2) {
-                $start = implode('/', \array_slice($row['cards'], 0, -1));
+                $start = ComboLinks::name(ComboLinks::start($row));
                 $starts[$start] = true;
                 if ($row['games'] > ($games[$start] ?? 0)) {
                     yield $at => 'son début manque, ou a moins de parties qu\'elle';
                 }
             }
         }
-        yield from self::kept($family['suites'], $starts, $limit, $path);
-        $full = $limit <= \count(array_filter($family['suites'], self::isWorth(...)));
-        foreach ($family['others'] as $rank => $others) {
+        yield from self::kept($chains['suites'], $starts, $limit, $path);
+        $full = $limit <= \count(array_filter($chains['suites'], self::isWorth(...)));
+        foreach ($chains['others'] as $rank => $others) {
             $at = \sprintf('%s.others[%d]', $path, $others['length']);
             if ($others['length'] !== $rank + 2) {
                 yield $at => 'pas une ligne par longueur : 2, 3, puis 4';
@@ -120,6 +110,38 @@ final class SynthesisCombos
             }
             if ($others['plays'] < $others['distinct'] || (0 === $others['distinct'] && 0 !== $others['value'])) {
                 yield $at => 'des suites écartées sans partie, ou une value sans suite';
+            }
+        }
+    }
+
+    /**
+     * Each card after the first linked to one before it, the links in their order, between two cards of the row; and what
+     * it opened, no more often than it was played.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return iterable<string, string>
+     */
+    private static function linked(array $row, string $path): iterable
+    {
+        $places = array_map(ComboLinks::order(...), $row['links']);
+        $sorted = $places;
+        sort($sorted);
+        if ($sorted !== $places) {
+            yield $path.'.links' => 'pas dans l\'ordre de la carte la plus tardive, de l\'autre, puis de la forme';
+        }
+        $last = \count($row['cards']) - 1;
+        foreach ($places as [$later, $earlier]) {
+            if ($later === $earlier || $later > $last) {
+                yield $path.'.links' => 'un lien d\'une carte à elle-même, ou vers une carte qu\'elle n\'a pas';
+            }
+        }
+        if ([] !== array_diff(range(1, $last), array_column($places, 0))) {
+            yield $path.'.links' => 'une carte que rien ne lie à une carte d\'avant';
+        }
+        foreach ($row['opens'] as $opened) {
+            if ($opened['games'] > $row['games'] || $opened['wins'] > min($opened['games'], $row['wins'])) {
+                yield \sprintf('%s.opens[%s]', $path, $opened['card']) => 'plus de parties ou de victoires que sa chaîne';
             }
         }
     }
@@ -138,7 +160,7 @@ final class SynthesisCombos
         $worth = array_filter($rows, self::isWorth(...));
         uasort($worth, static fn (array $one, array $other): int => $other['value']['total'] <=> $one['value']['total']);
         foreach (array_diff_key($rows, \array_slice($worth, 0, $limit, true)) as $row) {
-            $name = implode('/', $row['cards']);
+            $name = ComboLinks::name($row);
             if (!isset($starts[$name])) {
                 yield \sprintf('%s.suites[%s]', $path, $name) => self::isWorth($row)
                     ? \sprintf('au-delà des %d premières, et le début d\'aucune', $limit)
@@ -182,9 +204,7 @@ final class SynthesisCombos
         if ($row['opponentLists'] > $row['games']) {
             yield $path.'.opponentLists' => 'plus de listes que de parties';
         }
-        if (isset($row['ways'])) {
-            yield from self::ways($row, $path.'.ways');
-        }
+        yield from self::ways($row, $path.'.ways');
     }
 
     /**
@@ -200,7 +220,7 @@ final class SynthesisCombos
             yield $path => 'plus de façons que de parties, ou pas les trois plus jouées';
         }
         if ($games > $row['games'] || array_sum(array_column($most, 'wins')) > $row['wins']) {
-            yield $path => 'plus de parties ou de victoires que sa combo';
+            yield $path => 'plus de parties ou de victoires que sa chaîne';
         }
         $before = \PHP_INT_MAX;
         foreach ($most as $rank => $way) {
@@ -212,7 +232,7 @@ final class SynthesisCombos
                 yield $at => 'un tour vide au début ou à la fin';
             }
             if (!self::holds($way['turns'], $row['cards'])) {
-                yield $at => 'ne contient pas les cartes de sa combo, dans des tours qui se suivent';
+                yield $at => 'ne contient pas les cartes de sa chaîne, dans des tours qui se suivent';
             }
             $before = $way['games'];
         }

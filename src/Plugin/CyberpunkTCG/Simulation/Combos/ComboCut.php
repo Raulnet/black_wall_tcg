@@ -9,11 +9,11 @@ namespace App\Plugin\CyberpunkTCG\Simulation\Combos;
  * length together, then the starts of the kept ones.
  *
  * <a id="toute-synthese"></a>
- * **It changes nothing in a synthesis of format 2.0**, already cut so. One of format 1.3 kept `limit` rows of EACH length,
+ * **It changes nothing in a synthesis of format 2.0 or 3.0**, already cut so. One of format 1.3 kept `limit` rows of EACH length,
  * worthless ones included, and every start: whatever the cut keeps is in it, with the same numbers, so it gives the rows
  * the engine would write today.
  *
- * @phpstan-type Suite array{cards: list<string>, value: array{total: int, inWins: int}, ...}
+ * @phpstan-type Suite array{cards: list<string>, links?: list<array{from: int, to: int, form: string}>, value: array{total: int, inWins: int}, ...}
  */
 final class ComboCut
 {
@@ -29,14 +29,14 @@ final class ComboCut
         $kept = \array_slice($worth, 0, $limit, true);
         $starts = [];
         foreach ($kept as $row) {
-            for ($length = \count($row['cards']) - 1; $length > 1; --$length) {
-                $starts[ComboKey::of(\array_slice($row['cards'], 0, $length))] = true;
+            for ($start = ComboLinks::start($row); \count($start['cards']) > 1; $start = ComboLinks::start($start)) {
+                $starts[ComboLinks::name($start)] = true;
             }
         }
 
         return array_values(array_filter(
             $suites,
-            static fn (array $row, int $rank): bool => isset($kept[$rank]) || isset($starts[ComboKey::of($row['cards'])]),
+            static fn (array $row, int $rank): bool => isset($kept[$rank]) || isset($starts[ComboLinks::name($row)]),
             \ARRAY_FILTER_USE_BOTH,
         ));
     }

@@ -1,7 +1,7 @@
 # Les vecteurs et les cas du moteur Cyberpunk TCG — des données figées
 
 <a id="figees"></a>
-**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à cinq exceptions près. Ils ont été écrits par le moteur PHP avant
+**Plus rien ne réécrit les fichiers `.json` et `.jsonl` de ce dossier**, à six exceptions près. Ils ont été écrits par le moteur PHP avant
 son retrait ([E12/5.3](../../../docs/tasks/cyberpunk/E12-retrait-du-moteur-php/5.3-le-retrait-du-moteur-php.md#livree)) : les commandes et
 les scripts qui les produisaient sont partis avec lui, et se lisent sous l'étiquette git `cyberpunk-e12-gel-php`. Un en-tête (`header`)
 qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
@@ -15,8 +15,10 @@ qui nomme une commande dit d'où le fichier vient, pas comment le refaire.
 | `campaign-vector.json` | une campagne de 36 parties et la synthèse que le moteur en rend (E14/3.1) — **réécrit** par `docker compose run --rm -T -e CAMPAIGN_WRITE=1 cargo cargo test --locked -p engine-cyberpunk --lib campaign::` | `src/campaign/tests.rs`, qui le tient à l'octet ; `CyberpunkCampaignPlayedTest`, qui le passe à la garde du plugin |
 | `campaign-values-vector.json` | les 36 mêmes parties et leurs values (E16/3.1) — **réécrit** par la même commande | les mêmes |
 | `campaign-search-vector.json` | quatre parties de `mcts` contre `mcts` à 6 tirages et les comptes de leurs recherches (E15/3.2) — **réécrit** par la même commande | les mêmes, le test JavaScript de l'écran et sa spec e2e |
-| `campaign-combos-request.json` | ce que PHP envoie pour l'exemple de [`combos.md`](../../../src/Plugin/CyberpunkTCG/document/engine/combos.md#exemple) : sa graine, ses deux listes, ses liens, à la limite de 20, suites hors du graphe demandées (E17/2.5) — écrit une fois, `CombosExampleTest` le recalcule | `src/campaign/tests.rs`, `CombosExampleTest` |
-| `campaign-combos-vector.json` | les deux parties de cet exemple et leurs combos — **réécrit** par la même commande | `src/campaign/tests.rs` ; `CombosExampleTest`, qui le compare ligne à ligne à `combos-example.json` ; la spec e2e de l'écran |
+| `campaign-combos-request.json` | ce que PHP envoie pour l'exemple de [`combos.md`](../../../src/Plugin/CyberpunkTCG/document/engine/combos.md#exemple) : sa graine, ses deux listes et l'échelle, à la limite de 20 (E17/2.8) — écrit une fois, `CombosExampleTest` le recalcule | `src/campaign/tests.rs`, `CombosExampleTest` |
+| `campaign-combos-vector.json` | les deux parties de cet exemple et leurs [chaînes](../../../src/Plugin/CyberpunkTCG/document/engine/combos.md#chaine) — **réécrit** par la même commande | `src/campaign/tests.rs` ; `ChainsExampleTest`, qui le compare à `chains-example.json` ; `CombosExampleTest`, qui le passe à la garde ; la spec e2e de l'écran |
+| `campaign-links-vector.json` | ce que le moteur relève des trois parties de cet exemple : les plays et les mesures de chaque tour, [les liens](../../../src/Plugin/CyberpunkTCG/document/engine/combos.md#lien) et leur pas (E17/2.8) — **réécrit** par la même commande | `src/campaign/tests.rs` ; `ChainsExampleTest`, qui le compare aux liens relevés à la main |
+| `campaign-format-2-0.json` | la synthèse de cet exemple au format `2.0`, rendue par le moteur d'avant E17/2.8, avec les paires de cartes que PHP envoyait alors : ce qu'une base peut encore porter | les tests de la synthèse, de l'index, de l'API et de l'écran, qui la lisent encore |
 | `campaign-format-1-0.json` | une synthèse de deux parties au format `1.0`, rendue par le moteur d'avant E16/3.1 : ce qu'une base peut encore porter | `CyberpunkCampaignPlayedTest` : la garde la relit, et chacune de ses clefs est au même endroit en `1.1` |
 | `search-merc-legends.json` | un état où *Pepe Najarro* demande des Legends MERC, dont une face cachée : l'offre ne la montre pas (E15/4.3) | `search_world.rs`, `src/search/world.rs`, `src/effect/targets/tests.rs` |
 | `settings-cases.json` | ce que `native_config.json` peut porter pour ce jeu, et ce que l'API en écrit (E14/4.1), le volume de la mesure du budget compris (E15/4.1) — **écrit à la main** | `settings_test.rs` ; `CyberpunkMachineSettingsTest`, côté PHP |

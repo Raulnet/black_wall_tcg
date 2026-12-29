@@ -130,7 +130,7 @@ une campagne occupe un fil du service jusque-là : à un fil, toute autre requê
 Le corps d'une route de jeu est **un objet JSON** qui porte `contract` et `content`, puis les clefs du contenu :
 
 ```json
-{"contract":"1.5","content":"2.1","state":{"version":"1.17","payload":{"seed":15,"…":"…"}},"declared":null}
+{"contract":"1.5","content":"3.0","state":{"version":"1.17","payload":{"seed":15,"…":"…"}},"declared":null}
 ```
 
 Le core retire `contract` et `content` et remet **le reste de l'objet** au moteur (`EngineRequest::body`), avec la
@@ -171,9 +171,9 @@ HTTP/1.1 200 OK
 Content-Type: application/x-ndjson
 Transfer-Encoding: chunked
 
-{"contract":"1.5","content":"2.1","progress":{"done":0,"total":20000}}
-{"contract":"1.5","content":"2.1","progress":{"done":2412,"total":20000}}
-{"contract":"1.5","content":"2.1","result":{"…":"…"}}
+{"contract":"1.5","content":"3.0","progress":{"done":0,"total":20000}}
+{"contract":"1.5","content":"3.0","progress":{"done":2412,"total":20000}}
+{"contract":"1.5","content":"3.0","result":{"…":"…"}}
 ```
 
 - **Une ligne dont la dernière clef est `progress`** dit ce qui est fini et ce qu'il y a à faire, un compte sans ordre promis. La première part
@@ -258,31 +258,31 @@ Ces deux corps sont ceux du moteur de Cyberpunk, sur [deux états qu'aucune part
 <a id="exemples"></a>
 ## Un exemple par route
 
-Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `2.1`) ;
+Les réponses ci-dessous sont celles du service tel qu'il tourne, sur le moteur de Cyberpunk TCG (contenu `3.0`) ;
 `{"…":"…"}` abrège un état. Les requêtes entières, avec leurs états, sont dans le document du jeu.
 
 `GET /health` → `200`
 
 ```json
-{"service":"engine","version":"0.1.0","contract":"1.5","games":{"cyberpunk_tcg":"2.1"},"threads":1,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}
+{"service":"engine","version":"0.1.0","contract":"1.5","games":{"cyberpunk_tcg":"3.0"},"threads":1,"settings":{"cyberpunk_tcg":{"budgetMeasure":{"againstBaseline":{"playouts1000":90,"playouts200":360,"playouts50":360,"playouts5000":36},"againstBudgetBelow":{"playouts1000":90,"playouts200":180,"playouts5000":36}},"combos":{"limit":100},"maxThreads":12,"search":{"campaignPlayouts":200,"exploration":1.4142135623730951,"playouts":1000},"searchStudy":{"gamesPerPair":32}}}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état où rien n'est demandé → `200`
 
 ```json
-{"contract":"1.5","content":"2.1","result":{"offer":null}}
+{"contract":"1.5","content":"3.0","result":{"offer":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, deux listes et une graine → `200`
 
 ```json
-{"contract":"1.5","content":"2.1","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
+{"contract":"1.5","content":"3.0","result":{"origin":{"…":"…"},"facts":[{"…":"…"}],"end":{"…":"…"},"fingerprint":"78914e7a1735…","trace":null}}
 ```
 
 `POST /cyberpunk_tcg/play`, une liste trop courte → `422`
 
 ```json
-{"contract":"1.5","content":"2.1","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
+{"contract":"1.5","content":"3.0","refusal":{"code":"deck_refused","rule":"7.3","message":"The deck « court » is refused: rule 7.3: 1 Legend card(s), a deck contains 3 (line 3); rule 7.3.2: a main deck of 0 cards, not 40 to 50."}}
 ```
 
 `POST /cyberpunk_tcg/legal-actions`, un état qu'aucune partie ne produit — l'ordre des effets demandé, aucun en attente — → `400`

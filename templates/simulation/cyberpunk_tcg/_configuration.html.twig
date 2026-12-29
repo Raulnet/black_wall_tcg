@@ -151,12 +151,11 @@
         variants: 'The gaps between the variants of one seed',
         actions: 'The choices, turn by turn and card by card',
         values: 'The values of both seats at the end of each turn: the curves of the campaign page',
-        combos: 'The combos of both seats: linked cards played within four turns, by the value they dig. Up to 0.6 MB per opponent, so not counted unless asked',
-        outside: 'Beside the combos, the suites without any link: candidates for a link the interaction index does not read. Only with the combos',
+        combos: 'The chains of both seats: cards that acted on one another within four turns, by the value they dig. Not counted unless asked',
     } %}
         <div class="form-check">
             <input class="form-check-input" type="checkbox" value="{{ part }}" id="part-{{ part }}" data-part
-                   {{ part in ['combos', 'outside'] ? '' : 'checked' }}>
+                   {{ part == 'combos' ? '' : 'checked' }}>
             <label class="form-check-label" for="part-{{ part }}">{{ label }}</label>
         </div>
     {% endfor %}

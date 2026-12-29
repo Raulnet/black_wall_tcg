@@ -90,7 +90,7 @@ impl Ord for Between {
             return Ordering::Equal;
         }
         // Le premier lien que l'une a et pas l'autre : l'autre a ensuite un lien plus tardif, ou rien.
-        let first = differ & differ.wrapping_neg();
+        let first = differ.isolate_lowest_one();
         let after = |links: u64| links & !(first | (first - 1)) != 0;
         if self.0 & first != 0 {
             if after(other.0) {

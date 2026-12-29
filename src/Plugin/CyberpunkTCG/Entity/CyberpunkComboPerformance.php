@@ -11,8 +11,8 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * What one combo did in one campaign, for one seat, against one signature and at one position (cyberpunk E17/2.6,
- * ADR 0933); `document/engine/combos.md#index`.
+ * What one chain did in one campaign, or one combo of a former format, for one seat, against one signature and at one
+ * position (cyberpunk E17/2.6, 2.8, ADR 0933, 0936); `document/engine/combos.md#index`.
  *
  * <a id="derivee"></a>
  * **Entirely derived from the stored synthesis** ({@see \App\Plugin\CyberpunkTCG\Simulation\Combos\ComboRows}): written
@@ -27,7 +27,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'cyberpunk_combo_performances')]
 #[ORM\UniqueConstraint(
     name: 'uniq_cyberpunk_combo_performance',
-    columns: ['campaign_id', 'seat', 'signature', 'rival_signature', 'position', 'combo'],
+    columns: ['campaign_id', 'seat', 'signature', 'rival_signature', 'position', 'definition', 'combo', 'links'],
 )]
 #[ORM\Index(name: 'idx_cyberpunk_combo_performance_combo', columns: ['game_id', 'combo'])]
 class CyberpunkComboPerformance
@@ -50,6 +50,9 @@ class CyberpunkComboPerformance
 
     /**
      * @param string $combo          its cards, {@see \App\Plugin\CyberpunkTCG\Simulation\Combos\ComboKey}
+     * @param string $links          what links them, {@see \App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks::of()},
+     *                               empty for a combo
+     * @param string $definition     {@see \App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition}: `chain` or `combo`
      * @param string $seat           whose part of the synthesis it comes from: `deck` or `opponent`
      * @param string $signature      the one of the seat that plays it
      * @param string $rivalSignature the one it is played against
@@ -67,6 +70,10 @@ class CyberpunkComboPerformance
         public readonly SimulationCampaign $campaign,
         #[ORM\Column(type: Types::TEXT, options: ['collation' => 'C'])]
         public readonly string $combo,
+        #[ORM\Column(type: Types::TEXT)]
+        public readonly string $links,
+        #[ORM\Column(length: 5)]
+        public readonly string $definition,
         #[ORM\Column(length: 8)]
         public readonly string $seat,
         #[ORM\Column(length: 3)]

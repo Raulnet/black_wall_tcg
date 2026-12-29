@@ -25,6 +25,9 @@ use crate::request::ActionKind;
 use crate::state::{EffectInstance, GameState};
 use crate::turn::play_rules;
 
+#[cfg(test)]
+mod tests;
+
 /// La forme d'un lien, dans l'ordre de `combos.md#lien`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,6 +65,9 @@ pub(crate) struct Brought {
     pub(crate) turn: u16,
     pub(crate) step: usize,
 }
+
+/// Une carte qu'un effet vient de mettre en main : son identité, `by` et `with`.
+type Taken<'a> = (&'a str, u16, Option<u16>);
 
 /// Les liens d'un siège et les cartes mises en main, dans l'ordre de la partie.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -165,7 +171,7 @@ impl Links {
     }
 
     /// Les liens que ce pas vient de fonder, et les cartes qu'un effet y a mises en main : leur identité, `by` et `with`.
-    pub(super) fn last(&self, seat: usize) -> (Vec<Link>, Vec<(&str, u16, Option<u16>)>) {
+    pub(super) fn last(&self, seat: usize) -> (Vec<Link>, Vec<Taken<'_>>) {
         let Seat { found, held, .. } = &self.seats[seat];
         let last = |step: usize| step + 1 == self.step;
         let mut taken: Vec<_> = held

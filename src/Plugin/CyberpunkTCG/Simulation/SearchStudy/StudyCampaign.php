@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation\SearchStudy;
 
+use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
+
 /**
  * One campaign of the study of the search, its synthesis reduced to what the tables print, all from the studied deck.
  * It adds rows the engine counted and counts nothing itself; no row is left out for its small sample.
@@ -18,13 +20,22 @@ final readonly class StudyCampaign
 {
     public const array POSITIONS = ['first' => 'premier', 'second' => 'second'];
 
+    /** What the card named first does to the second, by the form of their link. */
+    private const array ACTS = [
+        'equipped' => 'posée sur',
+        'played' => 'joue',
+        'targeted' => 'cible',
+        'triggered' => 'déclenche',
+    ];
+
     /**
      * @param array<string, array<string, Rate>> $rates by signature, then position
      * @param array<string, array<string, Choice>> $choices by kind, then card; the kind alone is under `''`
      * @param array<string, Answers> $optional by card; each answer has the action taken, then the best one rejected
-     * @param array<string, array<string, array<string, Combo>>> $combos by signature, position, then cards
+     * @param array<string, array<string, array<string, Combo>>> $combos by signature, position, then cards and links
      * @param array<string, array<string, array<int, int>>> $cut the combos the limit of the synthesis left out, by
      *                                                           signature, position, then length
+     * @param ComboDefinition $definition what its combos are: two definitions do not compare
      */
     private function __construct(
         public int $games,
@@ -34,6 +45,7 @@ final readonly class StudyCampaign
         public array $optional,
         public array $combos,
         public array $cut,
+        public ComboDefinition $definition,
     ) {
     }
 
@@ -41,6 +53,7 @@ final readonly class StudyCampaign
     public static function of(array $synthesis): self
     {
         $rates = $choices = $optional = $combos = $cut = [];
+        $definition = ComboDefinition::of($synthesis['opponents'][0]['first']['combos']['deck']);
         foreach ($synthesis['opponents'] as $opponent) {
             foreach (array_keys(self::POSITIONS) as $position) {
                 $read = $opponent[$position];
@@ -49,11 +62,12 @@ final readonly class StudyCampaign
                 $rates[$signature][$position] = ['games' => $games, 'wins' => $wins, 'draws' => $draws];
                 self::addActions($choices, $read['actions']);
                 self::addSearch($choices, $optional, $read['search']['deck'] ?? null);
-                foreach ($read['combos']['deck']['graph']['suites'] as $suite) {
-                    $combos[$signature][$position][implode(' → ', $suite['cards'])]
+                $family = $read['combos']['deck'][$definition->key()];
+                foreach ($family['suites'] as $suite) {
+                    $combos[$signature][$position][self::named($suite)]
                         = ['games' => $suite['games'], 'value' => $suite['value']['total']];
                 }
-                foreach ($read['combos']['deck']['graph']['others'] as $others) {
+                foreach ($family['others'] as $others) {
                     $cut[$signature][$position][$others['length']] = $others['distinct'];
                 }
             }
@@ -65,7 +79,33 @@ final readonly class StudyCampaign
         }
         $bytes = json_encode($synthesis, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION);
 
-        return new self($synthesis['games'], hash('sha256', $bytes), $rates, $choices, $optional, $combos, $cut);
+        return new self(
+            $synthesis['games'],
+            hash('sha256', $bytes),
+            $rates,
+            $choices,
+            $optional,
+            $combos,
+            $cut,
+            $definition,
+        );
+    }
+
+    /**
+     * The cards in the order they were played, then what links them, each card by its place in the row.
+     *
+     * @param array<string, mixed> $suite
+     */
+    private static function named(array $suite): string
+    {
+        $links = array_map(static fn (array $link): string => \sprintf(
+            '%d %s %d',
+            $link['from'] + 1,
+            self::ACTS[$link['form']],
+            $link['to'] + 1,
+        ), $suite['links'] ?? []);
+
+        return implode(' → ', $suite['cards']).([] === $links ? '' : ' ('.implode(', ', $links).')');
     }
 
     /**

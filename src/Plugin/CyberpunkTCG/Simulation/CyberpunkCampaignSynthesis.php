@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -25,9 +25,12 @@ final readonly class CyberpunkCampaignSynthesis
 
     /**
      * The format that carries `combos`: the engine writes it when the configuration asks them, and only then. A major one
-     * (ADR 0911): `1.3`, that a stored synthesis may still carry, kept `limit` suites of each length.
+     * (ADR 0911): the combos of `1.3` and `2.0`, that a stored synthesis may still carry, were linked on paper.
      */
-    public const string WITH_COMBOS = '2.0';
+    public const string WITH_COMBOS = '3.0';
+
+    /** The formats of the combos linked on paper: a stored synthesis may carry them, no new one does. */
+    private const array FORMER_COMBOS = ['1.3', '2.0', '2.1'];
 
     /** The key each part is written under, by the value the configuration asks it with. */
     private const array PARTS = [
@@ -105,10 +108,12 @@ final readonly class CyberpunkCampaignSynthesis
         }
         $combined = SynthesisCombos::isAsked($configuration);
         if ($combined !== (self::WITH_COMBOS === $synthesis['format'])) {
-            yield '$.format' => 'le format 2.0 est celui d\'une campagne qui demande `combos`, et d\'elle seule';
+            yield '$.format' => 'le format 3.0 est celui d\'une campagne qui demande `combos`, et d\'elle seule';
         } elseif (!$combined
             && SynthesisSearch::isAsked($configuration) !== (self::WITH_SEARCH === $synthesis['format'])) {
             yield '$.format' => 'le format 1.2 est celui d\'une campagne où un siège cherche, et d\'elle seule';
+        } elseif (\in_array($synthesis['format'], self::FORMER_COMBOS, true)) {
+            yield '$.format' => 'un format d\'avant les chaînes, que rien n\'écrit plus';
         }
         foreach ($synthesis['opponents'] as $opponent) {
             $path = \sprintf('$.opponents[%s]', $opponent['signature']);

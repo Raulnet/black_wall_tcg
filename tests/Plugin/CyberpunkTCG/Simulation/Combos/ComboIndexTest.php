@@ -12,6 +12,9 @@ use App\Core\Simulation\SimulationCampaignStored;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Repository\CyberpunkComboPerformanceRepository;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboPerformances;
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Version\Version;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -56,7 +59,7 @@ final class ComboIndexTest extends KernelTestCase
         $id = $this->store($vector['configuration'], $vector['synthesis']);
         $filled = $this->rows($id);
 
-        self::assertCount(21 + 22, $filled, 'the linked combos of the two seats, none of the suites outside the graph');
+        self::assertCount(9, $filled, 'the chains of the studied deck; the opponent has none worth a place');
         self::assertSame(Command::SUCCESS, $this->command(['--check' => true]));
 
         $this->manager->getConnection()->executeStatement('DELETE FROM cyberpunk_combo_performances');
@@ -75,13 +78,19 @@ final class ComboIndexTest extends KernelTestCase
     public function testALineSaysWhoPlaysTheComboAgainstWhomAndWhere(): void
     {
         $vector = CombosVector::load();
+        $former = CombosVector::former();
         $rows = $this->rows($this->store($vector['configuration'], $vector['synthesis']));
-        $of = static fn (array $row): array => \array_slice($row, 1, 4);
+        $of = static fn (array $row): array => array_intersect_key(
+            $row,
+            ['seat' => 0, 'signature' => 0, 'rival_signature' => 0, 'position' => 0],
+        );
 
         self::assertSame(
             ['seat' => 'deck', 'signature' => 'yyr', 'rival_signature' => 'bbg', 'position' => 'first'],
             $of($rows[0]),
         );
+        self::assertSame(['1>0:equipped', 'chain'], [$rows[0]['links'], $rows[0]['definition']]);
+        $rows = $this->rows($this->store($former['configuration'], $former['synthesis']));
         self::assertSame(
             ['seat' => 'opponent', 'signature' => 'bbg', 'rival_signature' => 'yyr', 'position' => 'second'],
             $of($rows[42]),
@@ -98,19 +107,77 @@ final class ComboIndexTest extends KernelTestCase
         $this->manager->getConnection()->delete('simulation_campaigns', ['id' => $deleted]);
 
         self::assertSame([], $this->rows($deleted));
-        self::assertCount(43, $this->rows($kept));
+        self::assertCount(9, $this->rows($kept));
     }
 
-    /** Format 1.3 kept worthless combos and those outside the graph: neither is indexed, whoever writes the line. */
-    public function testACampaignOfTheFormerFormatIsIndexedAtTheCutOfToday(): void
+    /** Formats 1.3 and 2.0 stay readable; the worthless combos of 1.3 and those outside the graph are not indexed. */
+    public function testACampaignOfAFormerFormatIsIndexedAtTheCutOfToday(): void
     {
-        $vector = CombosVector::load();
+        $vector = CombosVector::former();
         $expected = $this->rows($this->store($vector['configuration'], $vector['synthesis']));
         $former = ['format' => '1.3'] + $vector['synthesis'];
         $suites = &$former['opponents'][0]['first']['combos']['deck']['graph']['suites'];
         $suites[] = ['cards' => ['zzz', 'zzz'], 'value' => ['total' => -9, 'inWins' => 0]] + $suites[0];
 
+        self::assertCount(21 + 22, $expected, 'the linked combos of the two seats, none of the suites outside the graph');
+        self::assertSame(['combo'], array_values(array_unique(array_column($expected, 'definition'))));
+        self::assertSame([''], array_values(array_unique(array_column($expected, 'links'))));
         self::assertSame($expected, $this->rows($this->store($vector['configuration'], $former)));
+    }
+
+    /** The same cards, counted as a combo then as a chain: side by side, and one index right for both formats. */
+    public function testACombosLineIsNeverAddedToAChainsLine(): void
+    {
+        [$chains, $combos] = [CombosVector::load(), CombosVector::former()];
+        $former = $this->store($combos['configuration'], $combos['synthesis']);
+        $id = $this->store($chains['configuration'], $chains['synthesis']);
+
+        self::assertSame(Command::SUCCESS, $this->command(['--check' => true]));
+        $read = $this->read();
+        self::assertSame([['chain', '1>0:equipped'], ['combo', '']], array_map(
+            static fn (array $of): array => [$of['definition'], $of['links']],
+            $read,
+        ));
+        self::assertSame([[$id], [$former]], array_column($read, 'campaigns'));
+        self::assertSame([[], []], array_column($read, 'apart'));
+
+        $this->manager->getConnection()->executeStatement('DELETE FROM cyberpunk_combo_performances');
+        self::assertSame(Command::SUCCESS, $this->command([]));
+        self::assertEquals($read, $this->read(), 'rebuilt, both are the same');
+    }
+
+    /** The migration of E17/2.8 on a base that holds campaigns: a line of before says it counts a combo, and is up to date. */
+    public function testALineWrittenBeforeTheMigrationIsAComboAndNeedsNoRebuilding(): void
+    {
+        $vector = CombosVector::former();
+        $id = $this->store($vector['configuration'], $vector['synthesis']);
+        $rows = $this->rows($id);
+
+        $this->migrate('down');
+        $columns = array_keys($this->rows($id)[0]);
+        self::assertSame([], array_intersect(['links', 'definition'], $columns), 'the table of before');
+        $this->migrate('up');
+
+        self::assertCount(43, $rows);
+        self::assertEquals($rows, $this->rows($id));
+        self::assertSame(Command::SUCCESS, $this->command(['--check' => true]));
+        $chains = CombosVector::load();
+        self::assertCount(9, $this->rows($this->store($chains['configuration'], $chains['synthesis'])));
+    }
+
+    /** The key of the cards gives every chain of these cards, one performance per way they are linked. */
+    public function testTheSameCardsLinkedOtherwiseAreAnotherPerformance(): void
+    {
+        $vector = CombosVector::load();
+        $suites = &$vector['synthesis']['opponents'][0]['first']['combos']['deck']['chains']['suites'];
+        foreach ($suites as $suite) {
+            if (self::COMBO === $suite['cards']) {
+                $suites[] = ['links' => [['from' => 0, 'to' => 1, 'form' => 'played']]] + $suite;
+            }
+        }
+        $this->store($vector['configuration'], $vector['synthesis']);
+
+        self::assertSame(['0>1:played', '1>0:equipped'], array_column($this->read(), 'links'));
     }
 
     public function testACampaignWithoutCombosHasNoLineAndIsUpToDate(): void
@@ -133,7 +200,7 @@ final class ComboIndexTest extends KernelTestCase
 
         self::assertSame([], $this->rows($gone));
         self::assertSame(Command::FAILURE, $this->command([], 'gone_yyr'));
-        self::assertCount(43, $this->rows($read));
+        self::assertCount(9, $this->rows($read));
     }
 
     public function testAComboStrongAgainstOneSignatureAndWeakAgainstAnotherHasItsTwoPerformances(): void
@@ -225,9 +292,9 @@ final class ComboIndexTest extends KernelTestCase
     {
         $combos = &$opponent['first']['combos'];
         $combos['limit'] = 100;
-        foreach ($combos['deck']['graph']['suites'] as $rank => $suite) {
+        foreach ($combos['deck']['chains']['suites'] as $rank => $suite) {
             if (self::COMBO === $suite['cards']) {
-                $combos['deck']['graph']['suites'][$rank] = [...$suite, ...$numbers];
+                $combos['deck']['chains']['suites'][$rank] = [...$suite, ...$numbers];
             }
         }
 
@@ -265,6 +332,21 @@ final class ComboIndexTest extends KernelTestCase
             $this->service(CyberpunkComboPerformanceRepository::class),
             $this->service(SimulationCampaignRepository::class),
         ))->of($this->game, $cards);
+    }
+
+    /** Inside the transaction of the test, as PostgreSQL allows for a change of table. */
+    private function migrate(string $direction): void
+    {
+        $factory = self::getContainer()->get('doctrine.migrations.dependency_factory');
+        self::assertInstanceOf(DependencyFactory::class, $factory);
+        $version = new Version('DoctrineMigrations\\Version20261229100000');
+        $migration = $factory->getMigrationRepository()->getMigration($version)->getMigration();
+        // The repository gives the same object back, which still holds the queries of the direction before.
+        $before = \count($migration->getSql());
+        $migration->{$direction}(new Schema());
+        foreach (\array_slice($migration->getSql(), $before) as $query) {
+            $this->manager->getConnection()->executeStatement($query->getStatement());
+        }
     }
 
     /** @return list<array<string, int|string>> */
