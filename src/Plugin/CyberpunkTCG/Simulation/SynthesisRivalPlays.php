@@ -83,8 +83,10 @@ final class SynthesisRivalPlays
         $games = [];
         foreach ($card['counters'] ?? [] as $mark) {
             $games[$mark['form']] = ($games[$mark['form']] ?? 0) + $mark['games'];
-            if (min(array_column($mark['reduced'], 'total')) < $mark['games']) {
-                yield \sprintf('%s.counters[%s]', $path, $mark['form']) => 'moins d\'un par partie';
+            foreach ($mark['reduced'] as ['total' => $total]) {
+                if ($total < $mark['games']) {
+                    yield \sprintf('%s.counters[%s]', $path, $mark['form']) => 'moins d\'un par partie';
+                }
             }
         }
         if ([] !== $games && max($games) > $card['games']) {
@@ -99,6 +101,11 @@ final class SynthesisRivalPlays
      */
     private static function issues(array $start): array
     {
-        return [...$start['followed'], ...array_map(static fn (string $key): array => $start[$key], self::ALWAYS)];
+        $issues = array_values($start['followed']);
+        foreach (self::ALWAYS as $key) {
+            $issues[] = $start[$key];
+        }
+
+        return $issues;
     }
 }
