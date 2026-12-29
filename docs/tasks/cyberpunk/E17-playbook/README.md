@@ -75,7 +75,7 @@ Vingt et une tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-1
 
 **Décidé par Raulnet le 2026-12-29** ([ADR 0945](../../../adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)) : un counter stoppe ou réduit un KPI de l'adversaire ; il défend, attaque ou contrôle ; un play relatif reste hors du livre.
 
-**Restent ouvertes** : les [lectures du contrat d'un counter](1.5-le-contrat-d-un-counter.md#lectures), à valider avant la 2.9 ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
+**Restent ouvertes** : les [lectures du relevé des counters](2.9-le-releve-des-counters.md#lectures) ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
 
 ## Hors périmètre
 
