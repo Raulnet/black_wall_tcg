@@ -68,7 +68,7 @@ struct Reduced {
 }
 
 /// La forme et les cibles, dans l'ordre des lignes : celui de leurs noms.
-type Named = (Stance, Vec<&'static str>);
+pub(super) type Named = (Stance, Vec<&'static str>);
 
 /// `counters[]` d'une chaîne.
 #[derive(Debug, Default)]
@@ -84,13 +84,13 @@ struct Once {
     reduced: Amounts,
 }
 
-fn add(sum: &mut Amounts, reduced: Amounts) {
+pub(super) fn add(sum: &mut Amounts, reduced: Amounts) {
     for (sum, amount) in sum.iter_mut().zip(reduced) {
         *sum = sum.saturating_add(amount);
     }
 }
 
-fn name(form: Stance, reduced: &Amounts) -> Named {
+pub(super) fn name(form: Stance, reduced: &Amounts) -> Named {
     let targets = Target::ALL.into_iter().zip(reduced);
 
     (
@@ -147,7 +147,7 @@ impl SeatCounters {
         let points = asked.points();
         let mut lines: BTreeMap<(u16, Named), Line> = BTreeMap::new();
         for game in games {
-            for (named, (taken, once)) in met(game.acts, points) {
+            for (named, (taken, once)) in met(game.taken.acts, points) {
                 let line = lines.entry(named).or_insert_with(|| Line::of(once.card, once.form));
                 line.take_in(&game, &once, taken);
             }
@@ -249,9 +249,9 @@ impl Marks {
     /// Ce que les cartes de cette chaîne ont pris entre son premier tour et son dernier. Un acte est à la carte : posée puis
     /// activée, elle a deux plays (`counters.md#deux-categories`).
     pub(super) fn take_in(&mut self, asked: &Asked, game: &Seen<'_>, one: &Found) {
-        let body = |play: usize| game.bodies[play];
+        let body = |play: usize| game.taken.bodies[play];
         let mut forms: BTreeMap<Stance, Amounts> = BTreeMap::new();
-        for act in game.acts {
+        for act in game.taken.acts {
             let within = (one.from..=one.to).contains(&usize::from(act.turn));
             let of = body(usize::from(act.play));
             if within && one.ranks().any(|rank| body(rank) == of) {

@@ -81,6 +81,9 @@ pub enum Part {
     Starts,
     /// Ce que les cartes ont pris à l'adversaire ; rien à marquer sans [`Part::Combos`].
     Counters,
+    /// Ce que l'adversaire a joué pendant chaque issue ; il lui faut [`Part::Starts`], dont ce sont les issues, et
+    /// [`Part::Counters`], qui marque ses cartes.
+    RivalPlays,
 }
 
 impl Behaviours {
@@ -140,6 +143,13 @@ impl Configuration {
             if read.asks(part) && !read.asks(Part::Combos) {
                 return Err(format!("« synthesis » demande {what}"));
             }
+        }
+        if read.asks(Part::RivalPlays) && !(read.asks(Part::Starts) && read.asks(Part::Counters)) {
+            return Err(
+                "« synthesis » demande « rival_plays » sans « starts », dont ce sont les issues, et « counters », \
+                 qui en marque les cartes"
+                    .to_owned(),
+            );
         }
 
         match twice {

@@ -7,7 +7,7 @@ use super::count::SeatCombos;
 use super::record::{Ended, Recorded};
 use super::*;
 use crate::count::Form::{self, Equipped, Played, Targeted, Triggered};
-use crate::count::{Acted, Amounts};
+use crate::count::{Acted, Amounts, Reply, Told};
 use crate::count::{Brought, Link, OwnTurn, Reading, SeatActs, SeatLinks, SeatPlays, Stance, Target, catalogue};
 
 const A: &str = "6th-street-recruits";
@@ -784,11 +784,13 @@ fn acting(mut plays: SeatPlays, acts: Acts, bodies: &[u16]) -> SeatPlays {
             turn,
             stance,
             reduced,
+            told: Told { turn: 0, plays: 0 },
         }
     });
     plays.acts = SeatActs {
         acts: acts.collect(),
         bodies: bodies.to_vec(),
+        replies: Vec::new(),
     };
 
     plays
@@ -941,4 +943,191 @@ fn une_chaine_porte_ce_que_ses_cartes_ont_pris() {
     // Sans aucun acte dans sa fenêtre, une chaîne n'a pas la clef.
     counted = counters(100, vec![(true, game(&acts[1..]))]);
     assert!(row(&counted["chains"], &[A, C]).get("counters").is_none());
+}
+
+/// Une carte jouée par l'adversaire : le play où elle est entrée en jeu, puis où en était le siège du début, son tour et combien de plays
+/// il avait faits.
+type Answers<'a> = &'a [(&'a str, u16, u16, u16)];
+
+/// Un acte de ces cartes : le play qui l'a fait, sa forme, où en était le siège du début, ce qu'il réduit.
+type Marks<'a> = &'a [(u16, Stance, (u16, u16), &'a [(Target, u16)])];
+
+fn answering(answers: Answers, marks: Marks) -> SeatPlays {
+    let replies = answers.iter().map(|&(card, body, turn, plays)| Reply {
+        card: number(card),
+        body,
+        told: Told { turn, plays },
+    });
+    let acts = marks.iter().map(|&(play, stance, (turn, plays), taken)| {
+        let mut reduced = Amounts::default();
+        for &(target, amount) in taken {
+            reduced[target as usize] = amount;
+        }
+        Acted {
+            play,
+            card: number(answers[usize::from(play)].0),
+            start: 1,
+            turn: 1,
+            stance,
+            reduced,
+            told: Told { turn, plays },
+        }
+    });
+    let mut rival = nobody();
+    rival.acts = SeatActs {
+        acts: acts.collect(),
+        bodies: answers.iter().map(|answer| answer.1).collect(),
+        replies: replies.collect(),
+    };
+
+    rival
+}
+
+/// Les issues des débuts du siège 0 dans ces parties, chacune avec son contre.
+fn answered(games: Vec<(SeatPlays, SeatPlays)>) -> Vec<Value> {
+    let mut asked = countering(100);
+    asked.rival_plays = true;
+    // Deux relevés réunis, comme ceux de deux fils : les cartes de chaque partie restent les siennes.
+    let mut threads = [Recorded::default(), Recorded::default()];
+    for (rank, (own, rival)) in games.into_iter().enumerate() {
+        let ended = Ended {
+            rank,
+            list: 0,
+            winner: Some(0),
+            position: Position::First,
+            turns: &[own, rival],
+        };
+        threads[rank % 2].take_in(&asked, &ended);
+    }
+    let [mut recorded, other] = threads;
+    recorded.add(other);
+    let seat = SeatCombos::count(&asked, &recorded, 0, Position::First, true);
+
+    serde_json::from_value(serde_json::to_value(seat).unwrap()["chains"]["starts"].take()).unwrap()
+}
+
+/// `none`, et chaque carte avec ses parties.
+fn contre(issue: &Value) -> (i64, Vec<(String, i64)>) {
+    let cards = issue["counter"]["cards"].as_array().unwrap().iter();
+    let cards = cards.map(|row| (row["card"].as_str().unwrap().to_owned(), row["games"].as_i64().unwrap()));
+
+    (issue["counter"]["none"].as_i64().unwrap(), cards.collect())
+}
+
+fn once(cards: &[&str]) -> (i64, Vec<(String, i64)>) {
+    (
+        i64::from(cards.is_empty()),
+        cards.iter().map(|&card| (card.to_owned(), 1)).collect(),
+    )
+}
+
+const AFTER: &str = "maman-brigitte-spirit-of-death";
+const BEFORE: &str = "alt-cunningham-soulkiller-architect";
+const LATER: &str = "pepe-najarro-working-doubles";
+
+/// `combos.md#contre`, « l'ordre de jeu fait foi » : une réaction au tour même de la dernière carte du début y est ; ce qui est joué avant
+/// elle, ou en réponse à la carte qui suit, n'y est pas, mais est au début d'une carte de plus.
+#[test]
+fn le_contre_va_de_la_derniere_carte_du_debut_a_celle_qui_suit() {
+    // `A` est le premier play, `B` le deuxième, au même tour ; rien ne suit `A → B`, la fenêtre se ferme au tour 4.
+    let own = plays(
+        &[(&[A, B], 9), (&[], 9), (&[], 9), (&[], 9), (&[], 9)],
+        &[(1, 0, Equipped)],
+    );
+    let rival = answering(
+        &[
+            (BEFORE, 0, 1, 0),
+            (AFTER, 1, 1, 1),
+            (LATER, 2, 1, 2),
+            (C, 3, 4, 2),
+            (D, 4, 5, 2),
+        ],
+        &[],
+    );
+    let starts = answered(vec![(own.clone(), rival), (own, nobody())]);
+
+    let root = &start(&starts, &[A])["followed"][0];
+    assert_eq!(contre(root), (1, vec![(AFTER.to_owned(), 1)]));
+    assert_eq!(split(start(&starts, &[A])), [2, 0, 0]);
+    assert_eq!(
+        contre(&start(&starts, &[A])["interrupted"]),
+        (0, vec![]),
+        "aucune partie"
+    );
+}
+
+/// Une chaîne de trois cartes a pour début ses deux premières : une réponse à la carte qui a suivi le début d'une carte est au contre de
+/// celui de deux. Fermée à la fin du propre tour 4, la fenêtre ne prend rien du tour adverse d'après.
+#[test]
+fn le_contre_s_arrete_a_la_fermeture_de_la_fenetre() {
+    let long = plays(&[(&[A, B, C], 9)], &[(1, 0, Equipped), (2, 1, Equipped)]);
+    let own = plays(
+        &[(&[A, B], 5), (&[], 5), (&[], 5), (&[], 5), (&[], 5)],
+        &[(1, 0, Equipped)],
+    );
+    let rival = answering(
+        &[(AFTER, 0, 1, 1), (LATER, 1, 1, 2), (BEFORE, 2, 4, 2), (D, 3, 5, 2)],
+        &[],
+    );
+    let starts = answered(vec![(long, nobody()), (own, rival)]);
+
+    let row = start(&starts, &[A, B]);
+    assert_eq!(split(row), [1, 1, 0]);
+    assert_eq!(contre(&row["interrupted"]), once(&[BEFORE, LATER]));
+    assert_eq!(contre(&row["followed"][0]), once(&[]));
+    assert_eq!(contre(&row["gameOver"]), (0, vec![]));
+}
+
+/// La partie finit la fenêtre ouverte : tout ce que l'adversaire a joué depuis y est, son dernier tour sans propre tour compris.
+#[test]
+fn le_contre_d_un_debut_fini_avec_la_partie_va_jusqu_a_elle() {
+    let chain = plays(&[(&[A, B], 9)], &[(1, 0, Equipped)]);
+    let rival = answering(&[(BEFORE, 0, 1, 0), (AFTER, 1, 2, 1), (AFTER, 1, 3, 1)], &[]);
+    let starts = answered(vec![(chain, nobody()), (plays(&[(&[A], 1), (&[], 1)], &[]), rival)]);
+    let row = start(&starts, &[A]);
+
+    assert_eq!(split(row), [1, 0, 1]);
+    assert_eq!(contre(&row["gameOver"]), once(&[AFTER]), "deux plays, une partie");
+}
+
+/// La fois lue est la première suivie : ce que l'adversaire a joué pendant une fois d'avant n'y est pas.
+#[test]
+fn le_contre_est_celui_de_la_fois_lue() {
+    let own = plays(&[(&[A], 1), (&[A], 2), (&[B], 5)], &[(2, 1, Equipped)]);
+    let rival = answering(&[(BEFORE, 0, 2, 1), (AFTER, 1, 3, 2)], &[]);
+    let starts = answered(vec![(own, rival)]);
+
+    assert_eq!(contre(&start(&starts, &[A])["followed"][0]), once(&[AFTER]));
+}
+
+/// `combos.md#contre-marque` : les actes que la carte a faits dans l'intervalle, à chacun de ses corps qui y a été joué, par forme. Une
+/// carte jouée avant, ou un acte fait après, n'y marque rien.
+#[test]
+fn le_contre_marque_les_cartes_qui_ont_fait_un_counter() {
+    use Stance::{Attack, Defend};
+    let own = || plays(&[(&[A], 1), (&[B], 9)], &[(1, 0, Equipped)]);
+    let rival = answering(
+        // `AFTER` jouée puis activée ; `LATER` jouée sans rien prendre ; `BEFORE` jouée avant `A`.
+        &[(BEFORE, 0, 1, 0), (AFTER, 1, 2, 1), (AFTER, 1, 2, 1), (LATER, 3, 2, 1)],
+        &[
+            (0, Attack, (2, 1), &[(Target::Power, 9)]),
+            (1, Attack, (2, 1), &[(Target::Power, 4)]),
+            (2, Attack, (2, 1), &[(Target::Chain, 1), (Target::Power, 2)]),
+            (1, Defend, (2, 1), &[(Target::Gigs, 1)]),
+            (3, Attack, (2, 2), &[(Target::Cards, 1)]),
+        ],
+    );
+    let again = answering(&[(AFTER, 0, 2, 1)], &[(0, Defend, (2, 1), &[(Target::Gigs, 2)])]);
+    let starts = answered(vec![(own(), rival), (own(), again), (own(), nobody())]);
+
+    assert_eq!(
+        start(&starts, &[A])["followed"][0]["counter"],
+        json!({"none": 1, "cards": [
+            {"card": AFTER, "games": 2, "counters": [
+                {"form": "attack", "reduced": [{"target": "chain", "total": 1}, {"target": "power", "total": 6}], "games": 1},
+                {"form": "defend", "reduced": [{"target": "gigs", "total": 3}], "games": 2}
+            ]},
+            {"card": LATER, "games": 1}
+        ]})
+    );
 }

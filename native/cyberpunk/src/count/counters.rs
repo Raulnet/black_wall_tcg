@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use super::links::{Entry, Links, Told, WIDEST, bound};
+use super::links::{Entry, Links, Reply, Told, WIDEST, bound};
 use super::located;
 use super::measured::{power_left, printed};
 use crate::cards::CardBook;
@@ -95,6 +95,8 @@ pub(crate) struct Acted {
     pub(crate) turn: u16,
     pub(crate) stance: Stance,
     pub(crate) reduced: Amounts,
+    /// Où en était l'adversaire.
+    pub(crate) told: Told,
 }
 
 /// Les actes d'un siège, dans l'ordre de la partie.
@@ -103,6 +105,8 @@ pub(crate) struct SeatActs {
     pub(crate) acts: Vec<Acted>,
     /// Pour chacun de ses plays, celui où la même carte est entrée en jeu : lui-même, sauf pour une activation.
     pub(crate) bodies: Vec<u16>,
+    /// Chacun de ses plays, même sans propre tour où se ranger, puis chaque {Blocker} utilisé.
+    pub(crate) replies: Vec<Reply>,
 }
 
 /// Un acte de la partie en cours.
@@ -182,6 +186,8 @@ pub(super) struct Counters {
     held: HashSet<(i64, String)>,
     /// Le play du dernier effet à durée de chaque carte : [celui de son activation](super::links#a-quel-play), s'il vient de là.
     lasting: HashMap<String, Entry>,
+    /// Les {Blocker} utilisés, qui ne sont pas des plays (`combos.md#contre`) : à qui est le blocage, et où en était l'attaquant.
+    blocks: Vec<(Entry, Told)>,
 }
 
 impl Counters {
@@ -192,6 +198,7 @@ impl Counters {
             attack: Attacked::default(),
             held: HashSet::new(),
             lasting: HashMap::new(),
+            blocks: Vec::new(),
         })
     }
 
@@ -304,6 +311,7 @@ impl Counters {
         };
         let taken = Taken::of(Target::Gigs, std::mem::take(&mut self.attack.gigs));
         self.attack.blocker = by;
+        self.blocks.extend(by.map(|by| (by, links.told(1 - seat))));
         self.act(links, after, by, Stance::Defend, taken);
 
         Ok(())
@@ -569,12 +577,22 @@ impl Counters {
                     turn: last(act.turn),
                     stance: act.stance,
                     reduced,
+                    told: act.told,
                 });
             }
+
+            let blocks = self.blocks.iter().filter(|(by, _)| by.seat == seat as i64);
+            let mut replies = links.replies(seat, cards[seat]);
+            replies.extend(blocks.map(|&(by, told)| Reply {
+                card: cards[seat][usize::from(by.play)],
+                body: by.play,
+                told,
+            }));
 
             SeatActs {
                 acts,
                 bodies: links.bodies(seat),
+                replies,
             }
         })
     }

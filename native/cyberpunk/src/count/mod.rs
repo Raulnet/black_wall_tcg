@@ -61,7 +61,7 @@ pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
 #[cfg(test)]
 pub(crate) use links::{Brought, SeatLinks};
-pub(crate) use links::{Form, Link, WIDEST};
+pub(crate) use links::{Form, Link, Reply, Told, WIDEST};
 use measured::Measured;
 #[cfg(test)]
 pub(crate) use plays::OwnTurn;

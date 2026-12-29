@@ -154,10 +154,11 @@
         combos: 'The chains of both seats: cards that acted on one another within four turns, by the value they dig. Not counted unless asked',
         starts: 'What became of the start of each of these chains: which card followed it, or none. Only with the chains',
         counters: 'What the cards of both seats took from the rival: gigs kept, power defeated, attacks prevented. Only with the chains',
+        rival_plays: 'What the rival played before each of these starts went on, stopped or ran out of game. Only with the starts and the counters',
     } %}
         <div class="form-check">
             <input class="form-check-input" type="checkbox" value="{{ part }}" id="part-{{ part }}" data-part
-                   {{ part in ['combos', 'starts', 'counters'] ? '' : 'checked' }}>
+                   {{ part in ['combos', 'starts', 'counters', 'rival_plays'] ? '' : 'checked' }}>
             <label class="form-check-label" for="part-{{ part }}">{{ label }}</label>
         </div>
     {% endfor %}

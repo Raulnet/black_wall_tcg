@@ -77,6 +77,28 @@ impl Table {
         self.play(&vec!["pass_turn"; turns])
     }
 
+    /// Ce que lit le contre d'un début de l'autre siège : la carte, le play où elle est entrée en jeu, et où en était cet autre siège,
+    /// son tour et ses plays.
+    fn replies(mut self, seat: usize) -> Vec<(&'static str, u16, u16, u16)> {
+        self.state.result = Some(GameResult {
+            winner: Some(0),
+            cause: GameEnd::Overtime,
+        });
+        let (seats, _) = self.plays.settled(&self.state, 0).unwrap();
+        let replies = seats[seat].acts.replies.iter();
+
+        replies
+            .map(|one| {
+                (
+                    catalogue()[usize::from(one.card)],
+                    one.body,
+                    one.told.turn,
+                    one.told.plays,
+                )
+            })
+            .collect()
+    }
+
     /// Les actes d'un siège, la partie s'arrêtant là.
     fn acts(mut self, seat: usize) -> Vec<Said> {
         self.state.result = Some(GameResult {
@@ -136,6 +158,44 @@ fn un_blocage_garde_le_gig_que_l_attaque_volait() {
     );
     // La partie finie pendant ce tour adverse : le dernier propre tour (`counters.md#tour-absent`).
     assert_eq!(blocked(zero).acts(0), said(1));
+}
+
+/// Le {Blocker} utilisé est au contre sans être un play (`combos.md#contre`) : la partie finit pendant ce tour adverse, le blocage y est.
+#[test]
+fn un_blocker_utilise_est_une_reponse() {
+    let table = Table::new(own(&[("s0-b", "secondhand-bombus")]), rival(&[ATLUS]));
+    let table = table.play(&["play_unit:s0-b", "pass_turn", RAID, "block:s0-b"]);
+
+    assert_eq!(
+        table.replies(0),
+        [("secondhand-bombus", 0, 1, 0), ("secondhand-bombus", 0, 1, 0)],
+        "jouée, puis utilisée, avant tout play de l'autre siège"
+    );
+}
+
+/// Le {Blocker} donné par un Gear est à lui, comme son combat ([`le_combat_d_un_blocage_est_au_gear_qui_donne_blocker`]).
+#[test]
+fn le_blocker_donne_par_un_gear_est_sa_reponse() {
+    let zero = own(&[("s0-u", "emergency-atlus"), ("s0-g", "mandibular-upgrade")]);
+    let table = Table::new(zero, rival(&[("s1-a", "augmented-negotiators")]));
+    let table = table.play(&["play_unit:s0-u", "play_gear:s0-g,s0-u", "pass_turn", RAID, "block:s0-u"]);
+    let gear = ("mandibular-upgrade", 1, 1, 0);
+
+    assert_eq!(table.replies(0), [("emergency-atlus", 0, 1, 0), gear, gear]);
+}
+
+/// Une réaction garde où en était l'autre siège : ici après son premier play, pendant son propre tour, et sans propre tour à elle.
+#[test]
+fn une_reaction_garde_ou_en_etait_l_autre_siege() {
+    let mut zero = own(&[("s0-g", "overwatch-panam-s-gift"), ("s0-h", "6th-street-recruits")]);
+    zero["field"] = json!([card("s0-u", "emergency-atlus")]);
+    let mut one = rival(&[RECRUITS]);
+    one["hand"] = json!(hand(&[("s1-h", "secondhand-bombus")]));
+    let table = Table::new(zero, one).play(&["play_gear:s0-g,s0-u", "pass_turn", "play_unit:s1-h"]);
+    let table = table.play(&["attack:s1-r,s0-gig", "react_activate:s0-g,l1"]);
+    let gear = |plays| ("overwatch-panam-s-gift", 0, 1, plays);
+
+    assert_eq!(table.replies(0), [gear(0), gear(1)]);
 }
 
 #[test]

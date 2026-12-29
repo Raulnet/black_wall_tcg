@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1) et 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946) et 3.3 (E17/2.2). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `3.2` quand la configuration demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.3` quand la configuration demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
       "enum": [
         "1.0",
         "1.1",
@@ -23,7 +23,8 @@
         "2.1",
         "3.0",
         "3.1",
-        "3.2"
+        "3.2",
+        "3.3"
       ]
     },
     "games": {
@@ -1421,6 +1422,10 @@
           "description": "Celles de ces parties où la carte qui suit a été jouée pendant le tour adverse ; absente, il n'y en a aucune.",
           "$ref": "#/$defs/BranchGames"
         },
+        "counter": {
+          "description": "Écrit quand la configuration demande `rival_plays`, et seulement alors.",
+          "$ref": "#/$defs/Counter"
+        },
         "then": {
           "description": "Par autre branche du même début, celles de ces parties où elle a été jouée aussi, à quelque fois du début que ce soit ; dans le même ordre, vide quand aucune ne l'a été. Une partie peut être dans plusieurs.",
           "type": "array",
@@ -1515,6 +1520,10 @@
           "description": "Celles que ce siège a gagnées.",
           "type": "integer",
           "minimum": 0
+        },
+        "counter": {
+          "description": "Écrit quand la configuration demande `rival_plays`, et seulement alors.",
+          "$ref": "#/$defs/Counter"
         }
       }
     },
@@ -1676,7 +1685,7 @@
       }
     },
     "Counter": {
-      "description": "Le contre d'une issue : ce que l'autre siège a joué, appelé ou activé après la dernière carte du début, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie, ses réactions comprises. Il ne dit pas ce qui a causé l'issue.",
+      "description": "Le contre d'une issue : ce que l'autre siège a joué, appelé ou activé après la dernière carte du début, jusqu'à la carte qui suit, la fermeture de la fenêtre ou la fin de la partie, ses réactions comprises, un {Blocker} utilisé aussi. Il ne dit pas ce qui a causé l'issue.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1711,6 +1720,63 @@
         },
         "games": {
           "description": "Les parties de l'issue où il l'a jouée, une fois ou plusieurs.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "counters": {
+          "description": "Celles de ces parties où elle a fait un counter dans l'intervalle, sous le nom de chacun, dans l'ordre de `form` puis de `reduced` ; absente, elle n'en a fait aucun. Au format `3.3` seulement.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/RivalCounter"
+          }
+        }
+      }
+    },
+    "RivalCounter": {
+      "description": "Un counter que cette carte de l'autre siège a fait pendant l'issue : sa forme, et la somme de ce qu'il a réduit par cible. Il ne dit pas que l'issue en vient. Le sens : `document/engine/counters.md`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "reduced",
+        "games"
+      ],
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/CounterForm"
+        },
+        "reduced": {
+          "description": "Une ligne par cible, dans leur ordre.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target",
+              "total"
+            ],
+            "properties": {
+              "target": {
+                "description": "`chain`, des chaînes adverses cassées ; `power`, de la Power retirée ; `gigs`, des Gigs non volés ou repris ; `eddies`, des €$ ; `cards`, des cartes de sa main ; `tempo`, la Power empêchée d'attaquer.",
+                "enum": [
+                  "chain",
+                  "power",
+                  "gigs",
+                  "eddies",
+                  "cards",
+                  "tempo"
+                ]
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "games": {
           "type": "integer",
           "minimum": 1
         }

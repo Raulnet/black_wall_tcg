@@ -16,8 +16,8 @@ use PHPUnit\Framework\TestCase;
  * **The example of the issues of a start** (cyberpunk E17/1.1, `document/engine/combos.md#issues`): `starts-example.json`
  * was written by hand on the two games of `combos-example.json`, whose combos were linked on paper. It is held to the
  * schema, to the combos it belongs to and to its own sums; and the engine, given those links on paper, finds its issues
- * (E17/2.1) — all but the `counter`, which E17/2.2 will count. What it counts of the chains is in
- * {@see ChainStartsExampleTest}.
+ * (E17/2.1) and the `counter` of each (E17/2.2), whose cards it marks besides with the counters they made, which the
+ * example does not. What it counts of the chains is in {@see ChainStartsExampleTest} and {@see RivalPlaysExampleTest}.
  */
 final class StartsExampleTest extends TestCase
 {
@@ -37,10 +37,17 @@ final class StartsExampleTest extends TestCase
     #[TestWith(['opponent'])]
     public function testTheEngineFindsItsIssues(string $seat): void
     {
-        $issue = static fn (array $one): array => ['games' => $one['games'], 'wins' => $one['wins']];
+        $issue = static fn (array $one): array => ['games' => $one['games'], 'wins' => $one['wins'], 'counter' => [
+            'none' => $one['counter']['none'],
+            'cards' => array_map(
+                static fn (array $card): array => ['card' => $card['card'], 'games' => $card['games']],
+                $one['counter']['cards'],
+            ),
+        ]];
         $written = static fn (array $row): array => [
             'cards' => $row['cards'],
-            ...$issue($row),
+            'games' => $row['games'],
+            'wins' => $row['wins'],
             'followed' => array_map(static fn (array $one): array => [
                 'card' => $one['card'],
                 ...$issue($one),

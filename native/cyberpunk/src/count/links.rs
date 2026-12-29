@@ -90,9 +90,31 @@ pub(super) struct Entry {
 
 /// Où en est un siège à un instant : le tour où il joue, ou jouera, et combien de plays il a faits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Told {
+pub(crate) struct Told {
+    pub(crate) turn: u16,
+    pub(crate) plays: u16,
+}
+
+/// Une carte qu'un siège a jouée, appelée, activée ou fait bloquer, et où en était alors l'autre : ce que lit
+/// [le contre](crate::campaign) (`combos.md#contre`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Reply {
+    /// Sa place dans [`super::catalogue`].
+    pub(crate) card: u16,
+    /// Le play où la carte est entrée en jeu.
+    pub(crate) body: u16,
+    pub(crate) told: Told,
+}
+
+/// Un play de la partie en cours.
+#[derive(Debug, Clone, Copy)]
+struct Played {
+    /// Son propre tour, qu'il ait lieu ou non.
     turn: u16,
-    plays: usize,
+    /// Le play où la même carte est entrée en jeu : lui-même, sauf pour une activation.
+    body: u16,
+    /// Où en était l'autre siège.
+    told: Told,
 }
 
 /// Ce qu'un effet en attente ou en cours doit à des cartes jouées.
@@ -129,8 +151,7 @@ enum Act<'a> {
 #[derive(Debug, Default)]
 struct Seat {
     found: SeatLinks,
-    /// Le propre tour de chaque play, et le play où la même carte est entrée en jeu : lui-même, sauf pour une activation.
-    plays: Vec<(u16, u16)>,
+    plays: Vec<Played>,
     /// Les propres tours finis.
     ended: u16,
     held: HashMap<String, Held>,
@@ -224,18 +245,31 @@ impl Links {
 
     /// Le propre tour où ce play est joué, qu'il ait lieu ou non.
     pub(super) fn played(&self, seat: i64, play: u16) -> u16 {
-        self.seats[index(seat)].plays[usize::from(play)].0
+        self.seats[index(seat)].plays[usize::from(play)].turn
     }
 
     /// Pour chaque play de ce siège, celui où la même carte est entrée en jeu.
     pub(super) fn bodies(&self, seat: usize) -> Vec<u16> {
-        self.seats[seat].plays.iter().map(|play| play.1).collect()
+        self.seats[seat].plays.iter().map(|play| play.body).collect()
+    }
+
+    /// Chaque play de ce siège, ceux qui n'ont pas de propre tour compris, `cards` disant la carte de chacun.
+    pub(super) fn replies(&self, seat: usize, cards: &[u16]) -> Vec<Reply> {
+        let plays = self.seats[seat].plays.iter().zip(cards);
+
+        plays
+            .map(|(play, &card)| Reply {
+                card,
+                body: play.body,
+                told: play.told,
+            })
+            .collect()
     }
 
     pub(super) fn told(&self, seat: i64) -> Told {
         Told {
             turn: self.turn(seat),
-            plays: self.seats[index(seat)].plays.len(),
+            plays: self.seats[index(seat)].plays.len() as u16,
         }
     }
 
@@ -256,7 +290,7 @@ impl Links {
     pub(super) fn broken(&self, seat: i64, body: u16, told: Told, step: usize, turns: (usize, bool)) -> bool {
         let Seat { found, plays, .. } = &self.seats[index(seat)];
         let (played, cut) = turns;
-        let turn = |play: usize| usize::from(plays[play].0);
+        let turn = |play: usize| usize::from(plays[play].turn);
         let near = |first: usize, play: &usize| turn(*play) <= turn(first) + WIDEST;
         // Le premier des deux plays, le second, et le lien fait au tour du second, avant ce pas si `before`.
         let linked = |one: usize, other: usize, before: bool| {
@@ -268,7 +302,7 @@ impl Links {
         };
         let ended = |chain: &[usize]| {
             let mut next = (chain[chain.len() - 1] + 1..plays.len()).take_while(|play| near(chain[0], play));
-            chain.iter().any(|&play| plays[play].1 == body)
+            chain.iter().any(|&play| plays[play].body == body)
                 && !next.any(|next| turn(next) <= played && chain.iter().any(|&play| linked(play, next, false)))
         };
         let closes = |first: usize| {
@@ -276,8 +310,10 @@ impl Links {
             usize::from(told.turn) <= last && (last < played || (last == played && !cut))
         };
 
-        (0..told.plays).filter(|&first| closes(first)).any(|first| {
-            let after = |play: usize| (play + 1..told.plays).take_while(move |next| near(first, next));
+        let made = usize::from(told.plays);
+
+        (0..made).filter(|&first| closes(first)).any(|first| {
+            let after = |play: usize| (play + 1..made).take_while(move |next| near(first, next));
             after(first)
                 .filter(|&second| linked(first, second, true))
                 .any(|second| {
@@ -326,9 +362,14 @@ impl Links {
         };
         let turn = self.turn(seat);
         let body = self.entry(card).map(|entry| entry.play);
+        let told = self.told(1 - seat);
         let of = &mut self.seats[index(seat)];
         let play = of.plays.len() as u16;
-        of.plays.push((turn, body.unwrap_or(play)));
+        of.plays.push(Played {
+            turn,
+            body: body.unwrap_or(play),
+            told,
+        });
         if let Some(Held { by, with, turn, step }) = held {
             of.found.brought.push(Brought {
                 play,

@@ -195,7 +195,7 @@ impl Table<'_> {
         let (kept, others) = self.cut();
         let starts = self.starts.then(|| {
             let games = self.games().map(|(_, game)| game);
-            issues::count(kept.iter().map(|&(suite, _)| suite), games)
+            issues::count(kept.iter().map(|&(suite, _)| suite), games, self.asked.rival_plays)
         });
         let mut suites = Vec::with_capacity(kept.len());
         let mut batch = Vec::new();
