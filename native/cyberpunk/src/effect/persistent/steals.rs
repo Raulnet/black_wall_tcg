@@ -12,11 +12,20 @@ use crate::cards::CardBook;
 use crate::cards::ast::Node;
 use crate::effect::{ability, paths};
 use crate::referee::Guard;
-use crate::state::GameState;
+use crate::state::{GameState, LastingEffect};
 
 /// `StealsFewer::of()` : combien de Gigs la carte vole en moins maintenant.
 pub fn of(state: &GameState, book: &CardBook, card_id: &str) -> Result<i64, Guard> {
-    let mut fewer = 0;
+    Ok(by(state, book, card_id)?.into_iter().map(|(_, fewer)| fewer).sum())
+}
+
+/// Le même compte, effet à durée par effet à durée.
+pub(crate) fn by<'a>(
+    state: &'a GameState,
+    book: &CardBook,
+    card_id: &str,
+) -> Result<Vec<(&'a LastingEffect, i64)>, Guard> {
+    let mut fewer = Vec::new();
     for lasting in &state.effects.lasting {
         if lasting.amount.is_some() || !lasting.cards.iter().any(|card| card == card_id) {
             continue;
@@ -44,7 +53,8 @@ pub fn of(state: &GameState, book: &CardBook, card_id: &str) -> Result<i64, Guar
                     .as_ref()
                     .is_some_and(|amount| amount.fewer == Some(true))
             {
-                fewer += instruction.amount.as_ref().and_then(|amount| amount.value).unwrap_or(0);
+                let amount = instruction.amount.as_ref().and_then(|amount| amount.value);
+                fewer.push((lasting, amount.unwrap_or(0)));
             }
         }
     }

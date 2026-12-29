@@ -79,6 +79,8 @@ pub enum Part {
     Combos,
     /// Les issues des débuts des chaînes ; rien à lire sans [`Part::Combos`].
     Starts,
+    /// Ce que les cartes ont pris à l'adversaire ; rien à marquer sans [`Part::Combos`].
+    Counters,
 }
 
 impl Behaviours {
@@ -128,8 +130,16 @@ impl Configuration {
             _ => None,
         };
 
-        if read.asks(Part::Starts) && !read.asks(Part::Combos) {
-            return Err("« synthesis » demande « starts » sans « combos », dont ce sont les débuts".to_owned());
+        for (part, what) in [
+            (Part::Starts, "« starts » sans « combos », dont ce sont les débuts"),
+            (
+                Part::Counters,
+                "« counters » sans « combos », qui en porte l'échelle et la limite",
+            ),
+        ] {
+            if read.asks(part) && !read.asks(Part::Combos) {
+                return Err(format!("« synthesis » demande {what}"));
+            }
         }
 
         match twice {

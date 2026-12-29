@@ -31,7 +31,9 @@ mod synthesis;
 mod tests;
 
 pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
-pub use synthesis::{FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_SEARCH, WITHOUT_SEARCH};
+pub use synthesis::{
+    FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_SEARCH, WITH_STARTS, WITHOUT_SEARCH,
+};
 
 use std::fmt;
 use std::num::NonZeroUsize;
@@ -130,6 +132,17 @@ impl Campaign {
             (false, Some(_)) => return Err("« combos » ne se lit que d'une synthèse qui la demande".to_owned()),
             _ => {}
         }
+        match (configuration.asks(Part::Counters), &combos) {
+            (true, Some(combos)) if combos.counters.is_none() => {
+                return Err(
+                    "la synthèse demande « counters », « combos » n'en porte pas « countersLimit »".to_owned(),
+                );
+            }
+            (false, Some(combos)) if combos.counters.is_some() => {
+                return Err("« countersLimit » ne se lit que d'une synthèse qui demande « counters »".to_owned());
+            }
+            _ => {}
+        }
         opponents.sort_by(|one, other| one.name.cmp(&other.name));
         answers(&configuration, &deck, &opponents)?;
         let Behaviours {
@@ -200,8 +213,8 @@ impl Campaign {
         })
     }
 
-    /// Rejoue seule la partie de ce rang, avec ses faits, son empreinte et, demandée, sa trace, où chaque lien réel est à côté du
-    /// fait qui le fonde.
+    /// Rejoue seule la partie de ce rang, avec ses faits, son empreinte et, demandée, sa trace, où chaque lien réel et chaque acte sont à
+    /// côté du fait qui les fonde.
     pub fn replay(&self, rank: usize, keep_trace: bool) -> Option<Result<WholeGame, Broken>> {
         let game = self.game(rank)?;
         let (origin, imposed, name) = (self.origin(&game), game.variant.imposed(), game.to_string());
@@ -247,8 +260,9 @@ impl Campaign {
         let (variant, deck) = (game.variant, Player::Deck.seat());
         let (imposed, seats, name) = (variant.imposed(), self.seats, game.to_string());
         let asked = self.configuration.asks(Part::Values);
-        let (count, values, turns) = if self.combos.is_some() {
-            let (count, values, turns) = whole_game::play_turned(origin, imposed, seats, deck, &name)?;
+        let (count, values, turns) = if let Some(combos) = &self.combos {
+            let counters = combos.counters.is_some();
+            let (count, values, turns) = whole_game::play_turned(origin, imposed, seats, deck, counters, &name)?;
             (count, asked.then_some(values), Some(turns))
         } else if asked {
             let (_facts, _end, count, values) =

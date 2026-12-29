@@ -21,10 +21,14 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `starts` : les issues des débuts à côté des chaînes, rien d'autre.
-pub const FORMAT: &str = "3.1";
+/// Le format courant, écrit quand la configuration demande `counters` : ce que les cartes ont pris à l'adversaire, à côté des chaînes
+/// et sur leurs lignes, rien d'autre.
+pub const FORMAT: &str = "3.2";
 
-/// Le format d'une campagne qui demande `combos` sans `starts`. Une version majeure (ADR 0911, 0936) : ses lignes sont des chaînes,
+/// Le format d'une campagne qui demande `starts` sans `counters` : les issues des débuts à côté des chaînes.
+pub const WITH_STARTS: &str = "3.1";
+
+/// Le format d'une campagne qui demande `combos` sans l'une ni l'autre. Une version majeure (ADR 0911, 0936) : ses lignes sont des chaînes,
 /// des cartes liées par un fait de la partie, et non plus des cartes liées sur le papier.
 pub const WITH_COMBOS: &str = "3.0";
 
@@ -334,8 +338,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.asks(Part::Starts) {
+            format: if configuration.asks(Part::Counters) {
                 FORMAT
+            } else if configuration.asks(Part::Starts) {
+                WITH_STARTS
             } else if configuration.asks(Part::Combos) {
                 WITH_COMBOS
             } else if configuration.behaviours.searches() {

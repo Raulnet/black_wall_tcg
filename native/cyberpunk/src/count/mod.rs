@@ -31,7 +31,10 @@
 //! <a id="les-combos"></a>
 //! **Les combos ont le leur** ([`Plays`], cyberpunk E15/3.3) : il n'en compte aucune, il garde de la partie ce qui les donne —
 //! les coups de chaque propre tour, ses mesures ([`measured`]) et son relevé. La campagne les compte.
+//!
+//! **Et avec eux ce que les cartes ont pris à l'adversaire** ([`counters`], cyberpunk E17/2.9), si la campagne le demande.
 
+mod counters;
 mod form;
 mod hand;
 #[cfg(test)]
@@ -50,12 +53,15 @@ mod values;
 #[cfg(test)]
 mod values_tests;
 
+#[cfg(test)]
+pub(crate) use counters::SeatActs;
+pub(crate) use counters::{Acted, Amounts, Stance, Target};
 pub(crate) use form::add_rows;
 pub use form::{Acts, KindCount, Measure, Measures, PositionCount, TurnCount};
 pub use hand::{Fates, OpeningHandCount, Outcome, Shape};
 #[cfg(test)]
 pub(crate) use links::{Brought, SeatLinks};
-pub(crate) use links::{Form, Link};
+pub(crate) use links::{Form, Link, WIDEST};
 use measured::Measured;
 #[cfg(test)]
 pub(crate) use plays::OwnTurn;

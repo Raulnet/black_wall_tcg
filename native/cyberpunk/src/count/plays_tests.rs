@@ -26,7 +26,7 @@ impl Table {
         state.active_seat = Some(0);
 
         Table {
-            plays: Plays::of(&state).unwrap(),
+            plays: Plays::of(&state, true).unwrap(),
             state,
         }
     }
@@ -184,7 +184,7 @@ fn une_reaction_est_du_tour_suivant() {
 fn river_ward_prepare_le_tour_suivant_pendant_celui_de_l_adversaire() {
     let mut table = Table::new();
     table.state.seats[0].zones.legends[0].card = crate::cards::CardName::from("river-ward-detective-on-the-hunt");
-    table.plays = Plays::of(&table.state).unwrap();
+    table.plays = Plays::of(&table.state, true).unwrap();
     let (river, smasher, gear) = ("s0-l1", "s0-l2", "s0-m01");
     table
         .opens()
@@ -313,7 +313,7 @@ fn les_tours_d_une_partie_entiere_sont_ceux_de_ses_values() {
             let (_, _, count, values) =
                 whole_game::play_valued(origin, Imposed::NOTHING, behaviours, deck, "", MAX_TURNS).unwrap();
             let (same, still, turns) =
-                whole_game::play_turned(origin, Imposed::NOTHING, CpuSeats::from(behaviours), deck, "").unwrap();
+                whole_game::play_turned(origin, Imposed::NOTHING, CpuSeats::from(behaviours), deck, true, "").unwrap();
             assert_eq!((&same, &still), (&count, &values));
             let mine = &turns[usize::from(deck == 1)].turns;
             let rival = &turns[usize::from(deck == 0)].turns;

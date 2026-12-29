@@ -143,6 +143,48 @@ pub(crate) fn able<'a>(question: &Question<'a>, seat: i64) -> Result<Vec<&'a Car
     Ok(able)
 }
 
+/// Les Units prêtes de `seat` que seule une interdiction de l'autre siège empêche d'attaquer, chacune avec la première qui la
+/// retient (cyberpunk E17/2.9, `counters.md#tempo`). **Pour le relevé seul**, comme [`able`].
+pub(crate) fn held<'a>(question: &Question<'a>, seat: i64) -> Result<Vec<(&'a CardInstance, InForce<'a>)>, Guard> {
+    let mut held = Vec::new();
+    for unit in &question.state().seats[index(seat)].zones.field {
+        if unit.equipped_to.is_some() || unit.state != Some(Readiness::Ready) {
+            continue;
+        }
+        if let Some(forbidden) = forbidding(question, seat, unit)?
+            && unhindered(question, seat, unit)?
+        {
+            held.push((unit, forbidden));
+        }
+    }
+
+    Ok(held)
+}
+
+/// Si cette Unit pourrait attaquer, prête et sans les interdictions de l'autre siège : aucune du sien ne la couvre, et Lag ne la
+/// retient pas contre un genre de cible au moins.
+pub(crate) fn unhindered(question: &Question, seat: i64, unit: &CardInstance) -> Result<bool, Guard> {
+    if unit.equipped_to.is_some() {
+        return Ok(false);
+    }
+    for in_force in restrictions::in_force(question, Verb::Attack, Modality::Cannot)? {
+        if in_force.controller == seat && forbids(question, &in_force, seat, unit)? {
+            return Ok(false);
+        }
+    }
+    let grants = grants(question, seat, unit)?;
+
+    Ok(!lagging(unit, &grants, false) || (!lagging(unit, &grants, true) && !restricted(question, unit)?))
+}
+
+/// Si Lag retient l'attaquant contre ce genre de cible (9.3.1.1). E8/2.22 : il est levé par la permission qui vise cette cible, ou
+/// par {Adrenaline} / {Go Solo} contre toute cible.
+fn lagging(unit: &CardInstance, grants: &[String], gig_area: bool) -> bool {
+    let aimed = if gig_area { LAGGING_GIG_AREA } else { LAGGING_UNITS };
+
+    unit.lag && !grants.iter().any(|grant| grant == aimed || grant == LAGGING)
+}
+
 /// Ce que l'attaquant se voit refuser contre ce genre de cible, le Gig area ou une Unit, avant de regarder la cible ;
 /// sinon ses permissions, que la cible lit.
 fn attacker_refusal(
@@ -180,12 +222,7 @@ fn attacker_refusal(
         )));
     }
     let grants = grants(question, seat, unit)?;
-    // E8/2.22 : Lag levé par la permission qui vise cette cible, ou par {Adrenaline} / {Go Solo} contre toute cible.
-    let lifted = grants
-        .iter()
-        .any(|grant| grant == if gig_area { LAGGING_GIG_AREA } else { LAGGING_UNITS })
-        || grants.iter().any(|grant| grant == LAGGING);
-    if unit.lag && !lifted {
+    if lagging(unit, &grants, gig_area) {
         return Ok(Err(ActionVerdict::refuse(
             "9.3.1.1",
             format!("{attacker} is lagging: a lagging Unit can't attack."),
@@ -244,15 +281,20 @@ pub(crate) fn forbidding<'a>(
     seat: i64,
     attacker: &CardInstance,
 ) -> Result<Option<InForce<'a>>, Guard> {
-    let state = question.state();
     for in_force in restrictions::in_force(question, Verb::Attack, Modality::Cannot)? {
-        let played = in_force.lasting() || in_force.node.duration != Some(Duration::TurnPlayed);
-        if restrictions::covers(state, &in_force, &attacker.id, seat)? && (played || attacker.lag) {
+        if forbids(question, &in_force, seat, attacker)? {
             return Ok(Some(in_force));
         }
     }
 
     Ok(None)
+}
+
+/// Si cette interdiction d'attaquer mord sur cette Unit ([`forbidding`]).
+fn forbids(question: &Question, in_force: &InForce, seat: i64, attacker: &CardInstance) -> Result<bool, Guard> {
+    let played = in_force.lasting() || in_force.node.duration != Some(Duration::TurnPlayed);
+
+    Ok(restrictions::covers(question.state(), in_force, &attacker.id, seat)? && (played || attacker.lag))
 }
 
 /// `AttackPermits::restricted()` : une restriction `attack` / `only` en vigueur vaut pour l'attaquant quand

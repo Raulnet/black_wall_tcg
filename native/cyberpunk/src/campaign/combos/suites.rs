@@ -9,14 +9,11 @@ use std::hash::{BuildHasherDefault, Hasher};
 use serde::Serialize;
 
 use super::record::{Linked, Seen};
-use crate::count::Form;
+use crate::count::{Form, WIDEST};
 
 pub(super) const LENGTHS: [usize; 3] = [2, 3, 4];
 
 pub(super) const LONGEST: usize = 4;
-
-/// Le nombre de tours entre la première carte et la dernière, au plus ; entre une carte mise en main et le tour où elle est jouée aussi.
-pub(super) const WIDEST: usize = 3;
 
 /// Les couples de places d'une chaîne, dans l'ordre de ses liens : la plus tardive des deux cartes, puis l'autre.
 const PAIRS: [(usize, usize); 6] = [(0, 1), (0, 2), (1, 2), (0, 3), (1, 3), (2, 3)];
@@ -58,6 +55,17 @@ pub(super) struct Found {
     pub(super) value: i64,
     pub(super) from: usize,
     pub(super) to: usize,
+    /// Les rangs de ses plays, zéro après le dernier : le premier seul peut valoir zéro.
+    ranks: [u16; LONGEST],
+}
+
+impl Found {
+    /// Les rangs de ses plays dans la partie.
+    pub(super) fn ranks(&self) -> impl Iterator<Item = usize> {
+        let rank = |(at, &rank): (usize, &u16)| (at == 0 || rank > 0).then_some(usize::from(rank));
+
+        self.ranks.iter().enumerate().map_while(rank)
+    }
 }
 
 /// Le hachage d'une chaîne, qui est déjà deux nombres : une multiplication pour chacun, là où celui de la bibliothèque standard se
@@ -257,9 +265,9 @@ impl Finder {
                 search.after(&mut [at, 0, 0, 0], 1, Suite::starting(card));
             }
         }
-        // À value égale, la fenêtre qui commence le plus tôt, puis la plus courte.
+        // À value égale, la fenêtre qui commence le plus tôt, puis la plus courte, puis les premiers plays.
         self.found
-            .sort_unstable_by_key(|one| (one.suite, Reverse(one.value), one.from, one.to));
+            .sort_unstable_by_key(|one| (one.suite, Reverse(one.value), one.from, one.to, one.ranks));
         self.found.dedup_by_key(|one| one.suite);
         self.opened.sort_unstable();
         self.opened.dedup();
@@ -296,6 +304,11 @@ impl Search<'_> {
                 value: self.game.value(from, to),
                 from,
                 to,
+                ranks: std::array::from_fn(|at| match at.cmp(&length) {
+                    Ordering::Less => ranks[at] as u16,
+                    Ordering::Equal => next as u16,
+                    Ordering::Greater => 0,
+                }),
             });
             ranks[length] = next;
             if self.among.is_some() {

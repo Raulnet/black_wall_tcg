@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Serialize, Serializer};
 
+use super::counters::{Marks, SeatCounters};
 use super::issues::{self, Start};
 use super::record::{Recorded, Seen};
 use super::suites::{self, Finder, Found, Hashing, LENGTHS, Suite};
@@ -26,8 +27,12 @@ const WAYS: usize = 3;
 
 /// La partie `combos` d'une position.
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(in crate::campaign) struct Combos {
     limit: usize,
+    /// Non demandée, sa clef n'est pas écrite ; comme celles des sièges.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    counters_limit: Option<usize>,
     points: Points,
     deck: SeatCombos,
     opponent: SeatCombos,
@@ -37,6 +42,8 @@ pub(in crate::campaign) struct Combos {
 #[derive(Debug, Serialize)]
 pub(in crate::campaign) struct SeatCombos {
     chains: Counted,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    counters: Option<SeatCounters>,
 }
 
 /// `chains`.
@@ -72,6 +79,9 @@ struct Row {
     #[serde(serialize_with = "opens")]
     opens: BTreeMap<u16, (i64, i64)>,
     ways: Ways,
+    /// Aucun, la clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Marks::is_empty")]
+    counters: Marks,
 }
 
 /// `opens[]` : une racine ouverte, et dans combien de parties.
@@ -133,6 +143,7 @@ impl Combos {
     pub(in crate::campaign) fn of(asked: &Asked, deck: SeatCombos, opponent: SeatCombos) -> Combos {
         Combos {
             limit: asked.limit,
+            counters_limit: asked.counters,
             points: asked.points(),
             deck,
             opponent,
@@ -172,6 +183,9 @@ impl SeatCombos {
 
         SeatCombos {
             chains: table.counted(),
+            counters: asked
+                .counters
+                .map(|limit| SeatCounters::count(asked, limit, table.games().map(|(_, game)| game))),
         }
     }
 }
@@ -267,6 +281,7 @@ impl Table<'_> {
             for one in &finder.found {
                 let Some(&row) = at.get(&one.suite) else { continue };
                 rows[row].take_in(&game, one);
+                rows[row].counters.take_in(self.asked, &game, one);
                 places[row].push(Place {
                     game: number as u32,
                     from: one.from as u8,
@@ -336,6 +351,7 @@ impl Row {
             examples: Vec::new(),
             opens: BTreeMap::new(),
             ways: Ways::default(),
+            counters: Marks::default(),
         }
     }
 
@@ -355,11 +371,15 @@ impl Row {
             sum.add(Measure::of(amount, game.won));
         }
         self.opponent_lists.insert(game.list);
-        // Les parties arrivent dans l'ordre où les fils les ont rendues : les plus petits rangs, pas les premiers vus.
-        let place = self.examples.partition_point(|&rank| rank < game.rank);
-        self.examples.insert(place, game.rank);
-        self.examples.truncate(EXAMPLES);
+        example(&mut self.examples, game.rank);
     }
+}
+
+/// Les parties arrivent dans l'ordre où les fils les ont rendues : les plus petits rangs, pas les premiers vus.
+pub(super) fn example(examples: &mut Vec<usize>, rank: usize) {
+    let place = examples.partition_point(|&one| one < rank);
+    examples.insert(place, rank);
+    examples.truncate(EXAMPLES);
 }
 
 impl Way {
@@ -389,6 +409,6 @@ fn opens<S: Serializer>(opens: &BTreeMap<u16, (i64, i64)>, serializer: S) -> Res
     }))
 }
 
-fn number<S: Serializer>(lists: &BTreeSet<u16>, serializer: S) -> Result<S::Ok, S::Error> {
+pub(super) fn number<S: Serializer>(lists: &BTreeSet<u16>, serializer: S) -> Result<S::Ok, S::Error> {
     lists.len().serialize(serializer)
 }

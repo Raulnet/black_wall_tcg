@@ -1,11 +1,14 @@
 //! Ce qu'une position garde de chacune de ses parties en attendant le compte ([pourquoi](super#deux-temps)) : son rang, sa liste
 //! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les plays de chaque propre tour, les liens faits à temps
 //! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
-//! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main.
+//! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main. Les actes des counters, demandés, ont leurs trois tableaux à
+//! eux ([`Counted`]) : 16 octets par partie, 2 par play et 22 par acte de plus.
+
+use std::ops::Range;
 
 use super::Asked;
 use crate::campaign::synthesis::Position;
-use crate::count::{Form, Link, SeatPlays, ValueTurn};
+use crate::count::{Acted, Form, Link, SeatPlays, ValueTurn};
 
 /// Les parties d'une position contre une signature.
 #[derive(Debug, Default)]
@@ -15,6 +18,17 @@ pub(in crate::campaign) struct Recorded {
     cards: Vec<u16>,
     links: Vec<Linked>,
     brought: Vec<Fetched>,
+    counted: Counted,
+}
+
+/// Ce que les cartes de chaque partie ont pris à l'adversaire ; vide quand les counters ne sont pas demandés.
+#[derive(Debug, Default)]
+struct Counted {
+    /// Où finissent les actes de chaque siège, puis ses plays, une ligne par partie.
+    ends: Vec<([u32; 2], [u32; 2])>,
+    acts: Vec<Acted>,
+    /// Pour chaque play, celui où la même carte est entrée en jeu.
+    bodies: Vec<u16>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -85,6 +99,9 @@ pub(super) struct Seen<'a> {
     cards: &'a [u16],
     pub(super) links: &'a [Linked],
     pub(super) brought: &'a [Fetched],
+    pub(super) acts: &'a [Acted],
+    /// Pour chacun de ses plays, celui où la même carte est entrée en jeu.
+    pub(super) bodies: &'a [u16],
     /// Où commencent les plays de son premier tour.
     start: usize,
 }
@@ -134,6 +151,9 @@ impl Recorded {
             links[seat] = narrow(self.links.len() as i64);
             brought[seat] = narrow(self.brought.len() as i64);
         }
+        if asked.counters.is_some() {
+            self.counted.take_in(game.turns);
+        }
         self.games.push(Game {
             rank: game.rank,
             list: narrow(game.list as i64),
@@ -163,6 +183,7 @@ impl Recorded {
         self.cards.extend(other.cards);
         self.links.extend(other.links);
         self.brought.extend(other.brought);
+        self.counted.add(other.counted);
     }
 
     pub(super) fn len(&self) -> usize {
@@ -176,15 +197,8 @@ impl Recorded {
         let [zero, one] = game.turns.map(usize::from);
         let turns = [&self.turns[at..at + zero], &self.turns[at + zero..at + zero + one]];
         // Ce qui finit à `ends[seat]` commence où finit le siège d'avant, celui de la partie d'avant pour le siège 0.
-        let span = |of: fn(&Game) -> [u32; 2]| {
-            let start = if seat == 1 {
-                of(game)[0]
-            } else {
-                number.checked_sub(1).map_or(0, |before| of(&self.games[before])[1])
-            };
-
-            start as usize..of(game)[seat] as usize
-        };
+        let span = |of: fn(&Game) -> [u32; 2]| ends(number, seat, |number| of(&self.games[number]));
+        let (acts, bodies) = self.counted.seen(number, seat);
         let begins = at + if seat == 0 { 0 } else { zero };
 
         Seen {
@@ -198,10 +212,56 @@ impl Recorded {
             cards: &self.cards,
             links: &self.links[span(|game| game.links)],
             brought: &self.brought[span(|game| game.brought)],
+            acts,
+            bodies,
             start: begins
                 .checked_sub(1)
                 .map_or(0, |before| self.turns[before].end as usize),
         }
+    }
+}
+
+/// Ce qui est à `seat` dans la partie `number`, `of` disant où chaque partie finit.
+fn ends(number: usize, seat: usize, of: impl Fn(usize) -> [u32; 2]) -> Range<usize> {
+    let start = if seat == 1 {
+        of(number)[0]
+    } else {
+        number.checked_sub(1).map_or(0, |before| of(before)[1])
+    };
+
+    start as usize..of(number)[seat] as usize
+}
+
+impl Counted {
+    fn take_in(&mut self, turns: &[SeatPlays; 2]) {
+        let ends = [0, 1].map(|seat: usize| {
+            self.acts.extend(&turns[seat].acts.acts);
+            self.bodies.extend(&turns[seat].acts.bodies);
+
+            [self.acts.len(), self.bodies.len()].map(|end| narrow(end as i64))
+        });
+        self.ends.push((ends.map(|end| end[0]), ends.map(|end| end[1])));
+    }
+
+    fn add(&mut self, other: Counted) {
+        let after = |ends: [u32; 2], before: usize| ends.map(|end| narrow(i64::from(end) + before as i64));
+        let (acts, bodies) = (self.acts.len(), self.bodies.len());
+        let ends = other.ends.into_iter();
+        self.ends
+            .extend(ends.map(|(ends, plays)| (after(ends, acts), after(plays, bodies))));
+        self.acts.extend(other.acts);
+        self.bodies.extend(other.bodies);
+    }
+
+    fn seen(&self, number: usize, seat: usize) -> (&[Acted], &[u16]) {
+        if self.ends.is_empty() {
+            return (&[], &[]);
+        }
+
+        (
+            &self.acts[ends(number, seat, |number| self.ends[number].0)],
+            &self.bodies[ends(number, seat, |number| self.ends[number].1)],
+        )
     }
 }
 

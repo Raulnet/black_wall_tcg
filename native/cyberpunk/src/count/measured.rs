@@ -70,16 +70,11 @@ impl Measured {
         }
     }
 
-    /// La Power imprimée d'une carte (3.17.4) ; une carte qui n'en imprime pas n'ajoute rien.
-    fn power(&self, card: &CardInstance) -> Result<i64, Guard> {
-        Ok(ability::card(self.book, &card.card)?.printed.power.unwrap_or(0))
-    }
-
     /// Ces cartes viennent d'être jouées par ce siège : leur Power. Un Program, qui n'en a pas, n'est dans aucune
     /// zone tant qu'il se résout (4.14.2).
     fn entered(&mut self, state: &GameState, cards: &[String]) -> Result<(), Guard> {
         for card in cards.iter().filter_map(|id| targets::find_card(state, id)) {
-            self.power_played += self.power(card)?;
+            self.power_played += printed(self.book, card)?;
         }
 
         Ok(())
@@ -88,13 +83,8 @@ impl Measured {
     /// Une pièce vaincue du field, avec les Gears partis avec elle (11.6.3) : comptée si c'est une Unit adverse, ou une
     /// Legend, qui en est une au field (4.2.1).
     fn defeated(&mut self, after: &GameState, id: &str, gears: &[String]) -> Result<(), Guard> {
-        let piece = located(after, id)?;
-        if piece.owner == self.seat || play_rules::characteristics(&piece.card)?.card_type == CardType::Gear {
-            return Ok(());
-        }
-        self.rival_power_defeated += self.power(piece)?;
-        for gear in gears {
-            self.rival_power_defeated += self.power(located(after, gear)?)?;
+        if located(after, id)?.owner != self.seat {
+            self.rival_power_defeated += power_left(self.book, after, id, gears)?;
         }
 
         Ok(())
@@ -122,4 +112,24 @@ impl Measured {
 
         Ok(())
     }
+}
+
+/// La Power imprimée d'une carte (3.17.4) ; une carte qui n'en imprime pas n'ajoute rien.
+pub(super) fn printed(book: &CardBook, card: &CardInstance) -> Result<i64, Guard> {
+    Ok(ability::card(book, &card.card)?.printed.power.unwrap_or(0))
+}
+
+/// Celle d'une pièce partie du field et des Gears partis avec elle (11.6.3), `after` les tenant où ils sont allés ; rien si la pièce
+/// est un Gear seul, qui n'est pas une Unit.
+pub(super) fn power_left(book: &CardBook, after: &GameState, id: &str, gears: &[String]) -> Result<i64, Guard> {
+    let piece = located(after, id)?;
+    if play_rules::characteristics(&piece.card)?.card_type == CardType::Gear {
+        return Ok(0);
+    }
+    let mut left = printed(book, piece)?;
+    for gear in gears {
+        left += printed(book, located(after, gear)?)?;
+    }
+
+    Ok(left)
 }

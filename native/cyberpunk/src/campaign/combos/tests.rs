@@ -7,7 +7,8 @@ use super::count::SeatCombos;
 use super::record::{Ended, Recorded};
 use super::*;
 use crate::count::Form::{self, Equipped, Played, Targeted, Triggered};
-use crate::count::{Brought, Link, OwnTurn, Reading, SeatLinks, SeatPlays, catalogue};
+use crate::count::{Acted, Amounts};
+use crate::count::{Brought, Link, OwnTurn, Reading, SeatActs, SeatLinks, SeatPlays, Stance, Target, catalogue};
 
 const A: &str = "6th-street-recruits";
 const B: &str = "adam-smasher-ender-of-legends";
@@ -71,6 +72,7 @@ fn plays(turns: Turns, links: Links) -> SeatPlays {
             links: links.collect(),
             brought: Vec::new(),
         },
+        acts: SeatActs::default(),
     }
 }
 
@@ -762,4 +764,181 @@ fn un_debut_est_nomme_par_ses_cartes_et_ses_liens() {
         2,
         "deux branches"
     );
+}
+
+/// Un acte : son play, son tour de départ, le sien, sa forme, ce qu'il réduit.
+type Acts<'a> = &'a [(u16, u16, u16, Stance, &'a [(Target, u16)])];
+
+/// Le même siège, et ce que ses cartes ont pris. `bodies` : le play où chacune est entrée en jeu.
+fn acting(mut plays: SeatPlays, acts: Acts, bodies: &[u16]) -> SeatPlays {
+    let cards: Vec<u16> = plays.turns.iter().flat_map(|turn| turn.cards.clone()).collect();
+    let acts = acts.iter().map(|&(play, start, turn, stance, taken)| {
+        let mut reduced = Amounts::default();
+        for &(target, amount) in taken {
+            reduced[target as usize] = amount;
+        }
+        Acted {
+            play,
+            card: cards[usize::from(play)],
+            start,
+            turn,
+            stance,
+            reduced,
+        }
+    });
+    plays.acts = SeatActs {
+        acts: acts.collect(),
+        bodies: bodies.to_vec(),
+    };
+
+    plays
+}
+
+/// L'échelle de `values.json` : un point par Power, cinq par Gig, par €$ et par carte.
+fn countering(limit: usize) -> Asked {
+    let mut body = body();
+    for (reading, points) in [("eddies", 5), ("cards", 5), ("gigs", 5)] {
+        body["readings"][reading]["points"] = json!(points);
+    }
+    body["countersLimit"] = json!(limit);
+
+    Asked::read(&body).unwrap()
+}
+
+/// Le siège 0 de ces parties, gagnées ou non, chacune contre une autre liste : ses chaînes et ses counters.
+fn counters(limit: usize, games: Vec<(bool, SeatPlays)>) -> Value {
+    let asked = countering(limit);
+    // Deux relevés réunis, comme ceux de deux fils : les actes de chaque partie restent les siens.
+    let mut threads = [Recorded::default(), Recorded::default()];
+    for (rank, (won, plays)) in games.into_iter().enumerate() {
+        let ended = Ended {
+            rank,
+            list: rank,
+            winner: Some(u8::from(!won)),
+            position: Position::First,
+            turns: &[plays, nobody()],
+        };
+        threads[rank % 2].take_in(&asked, &ended);
+    }
+    let [mut recorded, other] = threads;
+    recorded.add(other);
+
+    serde_json::to_value(SeatCombos::count(&asked, &recorded, 0, Position::First, false)).unwrap()
+}
+
+/// Une partie en retient une fois : celle qui a le plus pris, et à égalité la première. Un play et tous ses actes de même forme n'en font
+/// qu'une, dont les cibles s'ajoutent (`counters.md#fenetre`).
+#[test]
+fn une_partie_retient_le_counter_qui_a_le_plus_pris() {
+    use Stance::{Attack, Defend};
+    use Target::{Gigs, Power};
+    let turns: Turns = &[(&[A, B], 1), (&[A, A], 2), (&[], 4)];
+    let one = acting(
+        plays(turns, &[]),
+        &[
+            (0, 1, 1, Defend, &[(Gigs, 1)]),
+            (0, 1, 2, Defend, &[(Gigs, 1)]),
+            (2, 2, 2, Defend, &[(Gigs, 1)]),
+            (3, 2, 3, Defend, &[(Gigs, 1), (Power, 9)]),
+            (1, 1, 1, Attack, &[(Power, 3)]),
+        ],
+        &[0, 1, 2, 3],
+    );
+    let two = acting(
+        plays(turns, &[]),
+        &[(2, 2, 2, Defend, &[(Gigs, 1)]), (3, 2, 3, Defend, &[(Gigs, 1)])],
+        &[0, 1, 2, 3],
+    );
+    let counted = counters(100, vec![(true, one), (false, two)])["counters"].take();
+
+    let said: Vec<Value> = counted["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|line| {
+            let keys = ["card", "form", "games", "wins"].map(|key| line[key].clone());
+            let sums = ["taken", "startTurn", "gap"].map(|key| line[key].clone());
+            let targets = line["reduced"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|one| one["target"].clone());
+            json!([keys, targets.collect::<Vec<_>>(), sums])
+        })
+        .collect();
+    let sum = |total: i64, wins: i64| json!({"total": total, "inWins": wins});
+    assert_eq!(
+        said,
+        [
+            // Deux Gigs dans la partie gagnée ; dans l'autre, un seul, au premier des deux plays.
+            json!([[A, "defend", 2, 1], ["gigs"], [sum(15, 10), sum(3, 1), sum(1, 1)]]),
+            json!([
+                [A, "defend", 1, 1],
+                ["power", "gigs"],
+                [sum(14, 14), sum(2, 2), sum(1, 1)]
+            ]),
+            json!([[B, "attack", 1, 1], ["power"], [sum(3, 3), sum(1, 1), sum(0, 0)]]),
+        ]
+    );
+    assert_eq!(counted["lines"][0]["opponentLists"], 2);
+    assert_eq!(counted["lines"][0]["examples"], json!([0, 1]));
+    assert_eq!(counted["others"], json!({"distinct": 0, "plays": 0, "taken": 0}));
+}
+
+/// La limite garde ceux qui ont le plus pris ; celui qui n'a cassé qu'une chaîne n'a rien pris, et n'a jamais de ligne.
+#[test]
+fn la_limite_des_counters_garde_ceux_qui_ont_le_plus_pris() {
+    use Stance::{Attack, Control};
+    use Target::{Chain, Eddies, Power, Tempo};
+    let game = || {
+        let acts: Acts = &[
+            (0, 1, 1, Attack, &[(Chain, 1)]),
+            (1, 1, 1, Attack, &[(Chain, 1), (Power, 4)]),
+            (2, 1, 1, Control, &[(Eddies, 2)]),
+            (3, 1, 1, Control, &[(Tempo, 7)]),
+        ];
+        (true, acting(plays(&[(&[A, B, C, D], 1)], &[]), acts, &[0, 1, 2, 3]))
+    };
+    let of = |limit| {
+        let counted = counters(limit, vec![game(), game()])["counters"].take();
+        let cards = counted["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line["card"].clone());
+        (cards.collect::<Vec<_>>(), counted["others"].clone())
+    };
+
+    let others = |distinct: i64, plays: i64, taken: i64| json!({"distinct": distinct, "plays": plays, "taken": taken});
+    assert_eq!(of(100), (vec![json!(B), json!(C), json!(D)], others(1, 2, 0)));
+    assert_eq!(of(2), (vec![json!(C), json!(D)], others(2, 4, 8)));
+}
+
+/// *Overwatch*, l'exemple de Raulnet (`counters.md#raulnet`) : posée au tour 1 sur `A`, activée le même tour. Le play 2 est
+/// l'activation, l'acte est à la carte, et la chaîne `A → C` le porte. Un acte fait après le dernier tour de la chaîne n'est pas à
+/// elle ; la carte garde sa ligne.
+#[test]
+fn une_chaine_porte_ce_que_ses_cartes_ont_pris() {
+    use Stance::{Attack, Defend};
+    use Target::{Gigs, Power};
+    let acts: Acts = &[(2, 1, 1, Attack, &[(Power, 6)]), (1, 1, 2, Defend, &[(Gigs, 1)])];
+    let game = |acts| {
+        acting(
+            plays(&[(&[A, C, C], 5), (&[], 5)], &[(1, 0, Equipped)]),
+            acts,
+            &[0, 1, 1],
+        )
+    };
+    let mut counted = counters(100, vec![(true, game(acts)), (false, game(&[]))]);
+
+    let chain = row(&counted["chains"], &[A, C]).clone();
+    assert_eq!(chain["games"], 2);
+    let both = json!({"total": 6, "inWins": 6});
+    let mark = json!({"form": "attack", "reduced": [{"target": "power", "total": 6, "inWins": 6}], "games": 1, "wins": 1, "taken": both});
+    assert_eq!(chain["counters"], json!([mark]));
+    assert_eq!(counted["counters"]["lines"].as_array().unwrap().len(), 2);
+
+    // Sans aucun acte dans sa fenêtre, une chaîne n'a pas la clef.
+    counted = counters(100, vec![(true, game(&acts[1..]))]);
+    assert!(row(&counted["chains"], &[A, C]).get("counters").is_none());
 }
