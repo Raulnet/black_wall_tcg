@@ -78,6 +78,24 @@ final readonly class CyberpunkCampaignLists
     }
 
     /**
+     * How many games it announces, without asking the engine: seeds × lists × variants
+     * (`document/engine/campaign.md#le-rang`). `null` when the lists of its signature cannot be read.
+     *
+     * @param array<string, mixed> $configuration valid against its schema
+     */
+    public function games(array $configuration): ?int
+    {
+        $signature = $configuration['opponents']['signature'] ?? null;
+        try {
+            $lists = \count(null === $signature ? $configuration['opponents']['lists'] : $this->signed($signature));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return 0 === $lists ? null : $configuration['seeds'] * $lists * \count($configuration['variants']);
+    }
+
+    /**
      * Every list of this signature. A file without a readable signature stops it: left out, the campaign would play
      * fewer lists than it says.
      *

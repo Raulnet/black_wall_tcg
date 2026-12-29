@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Native\NativeEngineClient;
 use App\Tests\Plugin\CyberpunkTCG\Support\RequiresTheEngine;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -261,6 +262,78 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression($cost, $this->tester->getDisplay(true));
     }
 
+    public function test_from_a_created_campaign_it_is_played_on_its_own_row(): void
+    {
+        $created = $this->store(SimulationCampaignStatus::Created, 'neuf decks');
+        self::assertSame(Command::FAILURE, $this->from($created, ['--seed' => '12']));
+        self::assertSame(Command::FAILURE, $this->from($created, ['--scenario' => 'autre']));
+        self::assertStringContainsString('jamais été lancée', $this->said());
+        self::assertSame(Command::SUCCESS, $this->from($created, ['--dry-run' => true]));
+        self::assertSame(SimulationCampaignStatus::Created, $this->campaigns()[0]->getStatus());
+
+        self::assertSame(Command::SUCCESS, $this->from($created));
+
+        $this->manager->clear();
+        [$played] = $campaigns = $this->campaigns();
+        self::assertCount(1, $campaigns);
+        self::assertSame($created, $played->getId());
+        self::assertSame(SimulationCampaignStatus::Finished, $played->getStatus());
+        self::assertSame(4, $played->getGames());
+        self::assertSame([11, 'neuf decks'], [$played->getSeed(), $played->getScenario()]);
+    }
+
+    #[TestWith([SimulationCampaignStatus::Finished])]
+    #[TestWith([SimulationCampaignStatus::Failed])]
+    #[TestWith([SimulationCampaignStatus::Running])]
+    public function test_from_a_launched_campaign_a_copy_is_played_and_the_row_does_not_change(
+        SimulationCampaignStatus $status,
+    ): void {
+        $origin = $this->store($status, 'neuf decks');
+        $row = 'SELECT * FROM simulation_campaigns WHERE id = ?';
+        $before = $this->manager->getConnection()->fetchAssociative($row, [$origin]);
+
+        self::assertSame(Command::SUCCESS, $this->from($origin));
+        $said = $this->said();
+        $running = SimulationCampaignStatus::Running === $status;
+        self::assertSame($running, str_contains($said, 'make engine-restart'));
+        $changed = ['--seed' => '12', '--scenario' => 'autre'];
+        self::assertSame(Command::SUCCESS, $this->from($origin, $changed));
+        self::assertSame(Command::SUCCESS, $this->from($origin, ['--dry-run' => true]));
+
+        $this->manager->clear();
+        self::assertSame($before, $this->manager->getConnection()->fetchAssociative($row, [$origin]));
+        self::assertCount(3, $this->campaigns());
+        [$other, $copy] = $this->campaigns();
+        self::assertStringContainsString("Repart de la campagne {$origin} (`{$status->value}`), graine 11", $said);
+        self::assertStringContainsString("Campagne {$copy->getId()} créée depuis la campagne {$origin}", $said);
+        self::assertSame(SimulationCampaignStatus::Finished, $copy->getStatus());
+        self::assertSame(self::CONFIGURATION, $copy->getConfiguration());
+        self::assertSame([11, 'neuf decks'], [$copy->getSeed(), $copy->getScenario()]);
+        self::assertSame([12, 'autre'], [$other->getSeed(), $other->getScenario()]);
+    }
+
+    public function test_from_an_unknown_campaign_or_another_game_is_refused(): void
+    {
+        $other = (new Game())->setName('Autre jeu')->setSlug('un-autre-jeu');
+        $this->manager->persist($other);
+        $foreign = $this->store(SimulationCampaignStatus::Created, null, $other);
+
+        foreach ([0, $foreign] as $id) {
+            self::assertSame(Command::FAILURE, $this->from($id));
+            self::assertStringContainsString("Aucune campagne {$id} de Cyberpunk TCG", $this->said());
+        }
+        self::assertCount(1, $this->campaigns());
+    }
+
+    /** `-t` is what `make cyberpunk-campaign-start PARAMS="-t 360"` hands over. */
+    public function test_the_timeout_has_a_short_form(): void
+    {
+        $created = $this->store(SimulationCampaignStatus::Created);
+
+        self::assertSame(Command::INVALID, $this->from($created, ['-t' => '0']));
+        self::assertSame(Command::SUCCESS, $this->from($created, ['-t' => '360']));
+    }
+
     public function test_options_that_do_not_go_together_are_told(): void
     {
         self::assertSame(Command::INVALID, $this->tester->execute([]));
@@ -269,6 +342,33 @@ final class CyberpunkLaunchCampaignCommandTest extends KernelTestCase
         self::assertSame(Command::INVALID, $this->launch(['--seed' => 'abc']));
         self::assertSame(Command::INVALID, $this->launch(['--timeout' => '0']));
         self::assertSame(Command::FAILURE, $this->tester->execute(['--replay' => '0']));
+        self::assertSame(Command::INVALID, $this->launch(['--from' => '1']));
+        self::assertSame(Command::INVALID, $this->tester->execute(['--from' => '1', '--replay' => '1']));
+        self::assertSame(Command::INVALID, $this->tester->execute(['--from' => 'abc']));
+    }
+
+    /** @return int the id of a campaign stored in this state, as another process would have left it */
+    private function store(SimulationCampaignStatus $status, ?string $scenario = null, ?Game $game = null): int
+    {
+        $game ??= $this->manager->getRepository(Game::class)->findOneBy(['slug' => CyberpunkGame::SLUG]);
+        \assert(null !== $game);
+        $campaign = (new SimulationCampaign($game, self::CONFIGURATION, 11, $scenario))->setStatus($status);
+        $this->manager->persist($campaign);
+        $this->manager->flush();
+
+        return (int) $campaign->getId();
+    }
+
+    /** @param array<string, string|true> $options */
+    private function from(int $id, array $options = []): int
+    {
+        return $this->tester->execute(['--from' => (string) $id, ...$options]);
+    }
+
+    /** What it printed, its line breaks undone. */
+    private function said(): string
+    {
+        return (string) preg_replace('/\s+/', ' ', $this->tester->getDisplay());
     }
 
     /** @param array<string, string|true> $options */

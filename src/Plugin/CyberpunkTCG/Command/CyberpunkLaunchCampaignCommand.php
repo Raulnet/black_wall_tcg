@@ -12,7 +12,9 @@ use App\Core\Simulation\Native\NativeGameEngineUnavailable;
 use App\Core\Simulation\PlayedCampaign;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\Service\SimulationCampaignLauncher;
+use App\Core\Simulation\SimulationCampaignAlreadyLaunched;
 use App\Core\Simulation\SimulationCampaignRefused;
+use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Repository\GameRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -31,6 +33,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *   printed and stored;
  * - **`--scenario=NAME`** stores the campaign under this scenario, with the others of the same name;
  * - **`--dry-run`** plays the campaign and writes nothing;
+ * - **`--from=ID`** starts from a stored campaign instead of a file: never launched, it is played on its own row, as
+ *   it is; launched already, whatever became of it, a NEW campaign takes its configuration, its seed and its scenario
+ *   (`--seed` and `--scenario` change these two), and the stored one does not change;
  * - **`--replay=ID`** plays a stored campaign again, its configuration and its seed, and says whether its synthesis is
  *   the same to the byte (`1` when it is not, a stored format the engine no longer writes being said as such); it writes
  *   nothing;
@@ -67,11 +72,12 @@ final class CyberpunkLaunchCampaignCommand extends Command
             ->addArgument('configuration', InputArgument::OPTIONAL, 'The JSON file that describes the campaign')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'The campaign seed; a random one when omitted')
             ->addOption('scenario', null, InputOption::VALUE_REQUIRED, 'The scenario it belongs to; its own if omitted')
+            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Play this stored campaign, or its copy if launched')
             ->addOption('replay', null, InputOption::VALUE_REQUIRED, 'Play this stored campaign again and compare')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Play the campaign and write nothing to the database')
             ->addOption(
                 'timeout',
-                null,
+                't',
                 InputOption::VALUE_REQUIRED,
                 'How long to wait for the synthesis, in seconds',
                 self::TIMEOUT,
@@ -89,16 +95,24 @@ final class CyberpunkLaunchCampaignCommand extends Command
         }
         $timeout = (float) $input->getOption('timeout');
         $replay = $input->getOption('replay');
+        $from = $input->getOption('from');
         try {
-            return null === $replay
-                ? $this->launch($io, $input, $timeout)
-                : $this->replay($io, (int) $replay, $timeout);
+            return match (true) {
+                null !== $replay => $this->replay($io, (int) $replay, $timeout),
+                null !== $from => $this->launchFrom($io, $input, (int) $from, $timeout),
+                default => $this->launch($io, $input, $timeout),
+            };
         } catch (SimulationCampaignRefused $refused) {
             $io->error('Campagne refusée.');
             foreach ($refused->violations as $violation) {
                 $io->writeln(sprintf('  %s : %s', $violation['path'], $violation['message']));
             }
-        } catch (\InvalidArgumentException|NativeGameEngineUnavailable|NativeGameEngineFailed $failed) {
+        } catch (
+            \InvalidArgumentException
+            |SimulationCampaignAlreadyLaunched
+            |NativeGameEngineUnavailable
+            |NativeGameEngineFailed $failed
+        ) {
             $io->error($failed->getMessage());
         }
 
@@ -110,12 +124,16 @@ final class CyberpunkLaunchCampaignCommand extends Command
     {
         $file = null !== $input->getArgument('configuration');
         $replay = $input->getOption('replay');
+        $from = $input->getOption('from');
         $seed = $input->getOption('seed');
         $own = $file || null !== $seed || null !== $input->getOption('scenario');
         $timeout = $input->getOption('timeout');
 
         return match (true) {
-            null === $replay && !$file => 'Un fichier de configuration, ou --replay=ID.',
+            null === $replay && null === $from && !$file => 'Un fichier de configuration, --from=ID ou --replay=ID.',
+            null !== $from && ($file || null !== $replay) => '--from repart d\'une campagne stockée : '
+                . 'ni fichier, ni --replay.',
+            null !== $from && !ctype_digit($from) => '--from : l\'identifiant d\'une campagne.',
             null !== $replay && $own => '--replay rejoue la configuration et la graine de la campagne : ni fichier, ni '
                 . '--seed, ni --scenario.',
             null !== $replay && !ctype_digit($replay) => '--replay : l\'identifiant d\'une campagne.',
@@ -142,22 +160,94 @@ final class CyberpunkLaunchCampaignCommand extends Command
         $scenario = $input->getOption('scenario');
         $io->writeln(sprintf('Graine %d', $seed));
         if (true === $input->getOption('dry-run')) {
-            $campaign = new SimulationCampaign($game, $configuration, $seed, $scenario);
-            self::played(
-                $io,
-                fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress),
-            );
-            $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
-
-            return Command::SUCCESS;
+            return $this->dryRun($io, new SimulationCampaign($game, $configuration, $seed, $scenario), $timeout);
         }
         $campaign = $this->launcher->create($game, $configuration, $seed, $scenario);
         $io->writeln(sprintf('Campagne %d créée', (int) $campaign->getId()));
+
+        return $this->playOnItsRow($io, $campaign, $timeout);
+    }
+
+    /**
+     * A campaign is launched once ({@see SimulationCampaignLauncher}): one launched already is played as another one.
+     *
+     * @throws SimulationCampaignAlreadyLaunched another process took it meanwhile
+     * @throws SimulationCampaignRefused
+     * @throws \InvalidArgumentException
+     * @throws NativeGameEngineUnavailable
+     * @throws NativeGameEngineFailed
+     */
+    private function launchFrom(SymfonyStyle $io, InputInterface $input, int $id, float $timeout): int
+    {
+        $origin = $this->stored($id);
+        $status = $origin->getStatus();
+        $asked = $input->getOption('seed');
+        $scenario = $input->getOption('scenario');
+        $dry = true === $input->getOption('dry-run');
+        if (SimulationCampaignStatus::Created === $status) {
+            if (null !== $asked || null !== $scenario) {
+                throw new \InvalidArgumentException(sprintf(
+                    'La campagne %d n\'a jamais été lancée : elle se joue avec sa graine et son scénario, '
+                    . 'sans --seed ni --scenario.',
+                    $id,
+                ));
+            }
+            $io->writeln(sprintf('Campagne %d, jamais lancée, graine %d', $id, $origin->getSeed()));
+
+            return $dry ? $this->dryRun($io, $origin, $timeout) : $this->playOnItsRow($io, $origin, $timeout);
+        }
+        $seed = null === $asked ? $origin->getSeed() : $this->seeds->resolve((int) $asked);
+        $io->writeln(sprintf('Repart de la campagne %d (`%s`), graine %d', $id, $status->value, $seed));
+        if (SimulationCampaignStatus::Running === $status) {
+            $io->writeln('Si le moteur la joue encore, celle-ci attend son tour ; `make engine-restart` la coupe.');
+        }
+        $copied = [$origin->getGame(), $origin->getConfiguration(), $seed, $scenario ?? $origin->getScenario()];
+        if ($dry) {
+            return $this->dryRun($io, new SimulationCampaign(...$copied), $timeout);
+        }
+        $campaign = $this->launcher->create(...$copied);
+        $io->writeln(sprintf('Campagne %d créée depuis la campagne %d', (int) $campaign->getId(), $id));
+
+        return $this->playOnItsRow($io, $campaign, $timeout);
+    }
+
+    /**
+     * @throws SimulationCampaignRefused
+     * @throws NativeGameEngineUnavailable
+     * @throws NativeGameEngineFailed
+     */
+    private function dryRun(SymfonyStyle $io, SimulationCampaign $campaign, float $timeout): int
+    {
+        self::played($io, fn (?CampaignProgress $progress) => $this->launcher->play($campaign, $timeout, $progress));
+        $io->success('Campagne jouée ; rien n\'est écrit (--dry-run).');
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * @throws SimulationCampaignAlreadyLaunched
+     * @throws SimulationCampaignRefused
+     * @throws NativeGameEngineUnavailable
+     * @throws NativeGameEngineFailed
+     */
+    private function playOnItsRow(SymfonyStyle $io, SimulationCampaign $campaign, float $timeout): int
+    {
         self::played($io, fn (?CampaignProgress $progress) => $this->launcher->run($campaign, $timeout, $progress));
         $io->writeln('Réglages : ' . json_encode($campaign->getSettings(), \JSON_THROW_ON_ERROR));
         $io->success(sprintf('Campagne %d finie et stockée.', (int) $campaign->getId()));
 
         return Command::SUCCESS;
+    }
+
+    /** @throws \InvalidArgumentException no campaign of this game has this id */
+    private function stored(int $id): SimulationCampaign
+    {
+        $campaign = $this->campaigns->find($id);
+        if (null === $campaign || CyberpunkGame::SLUG !== $campaign->getGame()->getSlug()) {
+            throw new \InvalidArgumentException(sprintf('Aucune campagne %d de Cyberpunk TCG.', $id));
+        }
+
+        return $campaign;
     }
 
     /**
@@ -168,10 +258,7 @@ final class CyberpunkLaunchCampaignCommand extends Command
      */
     private function replay(SymfonyStyle $io, int $id, float $timeout): int
     {
-        $campaign = $this->campaigns->find($id);
-        if (null === $campaign || CyberpunkGame::SLUG !== $campaign->getGame()->getSlug()) {
-            throw new \InvalidArgumentException(sprintf('Aucune campagne %d de Cyberpunk TCG.', $id));
-        }
+        $campaign = $this->stored($id);
         $stored = $campaign->getSynthesis() ?? throw new \InvalidArgumentException(sprintf(
             'La campagne %d n\'a pas de synthèse à comparer : elle est `%s`.',
             $id,
