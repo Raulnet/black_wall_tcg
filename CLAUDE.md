@@ -246,6 +246,8 @@ docker compose exec php curl -s http://engine:8080/health
 php bin/console cyberpunk:campaign:launch var/campagne.json --seed=11   # --dry-run plays it and writes nothing, --timeout=3600; --scenario=NAME stores it with the campaigns of that name; -v shows its progress, which the engine counts only then (ARGS="… -v", the studies too); it always ends on the peak memory of the engine and of PHP and on the time, stored nowhere (ADR 0934)
 php bin/console cyberpunk:campaign:launch --replay=3              # the stored campaign played again: the same synthesis to the byte, or non-zero
 make cyberpunk-campaign-launch ARGS="var/campagne.json --seed=11"
+make cyberpunk-campaign-list                                      # the stored campaigns by id, read only, no engine (ARGS=-v, ARGS="--format=json")
+make cyberpunk-campaign-start ID=3 PARAMS="-vvv -t 360"           # launches one of them: on its row if never launched, else a new campaign with its configuration, seed and scenario; without PARAMS, `-v --timeout=86400`, each kept unless PARAMS gives it (--seed, --scenario, --dry-run too)
 make engine-restart                                               # stops the campaign the engine is playing (Ctrl-C only cuts the command) and rereads native_config.json
 # `campaign` plays a whole simulation campaign and returns its synthesis alone (E14/3.1); one of its games, replayed alone
 # from the body of that request and the game's rank (src/Plugin/CyberpunkTCG/document/engine/campaign.md)

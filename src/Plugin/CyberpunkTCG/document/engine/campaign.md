@@ -52,15 +52,36 @@ make cyberpunk-campaign-launch ARGS=--replay=3                      # rejoue la 
 make cyberpunk-campaign-launch ARGS="var/campagne.json -v"          # montre où elle en est ; `ARGS="--replay=3 -v"` aussi
 ```
 
+<a id="par-id"></a>
+**Repartir d'une campagne stockée**, sans rien retaper :
+
+```bash
+make cyberpunk-campaign-list                                # les campagnes, dans l'ordre de leurs id
+make cyberpunk-campaign-start ID=3                          # lance la campagne 3, sous `-v --timeout=86400`
+make cyberpunk-campaign-start ID=3 PARAMS="-vvv -t 360"     # ce que PARAMS donne remplace son défaut, le reste le garde
+make cyberpunk-campaign-start ID=3 PARAMS="--seed=12"       # une autre graine ; --scenario et --dry-run de même
+```
+
+- **La liste** (`cyberpunk:campaign:list`) dit l'état, le scénario, le deck, ses adversaires, les deux comportements, les parties, la graine et la date de
+  création. Elle n'écrit rien et n'interroge pas le moteur : tant qu'une campagne n'a pas son nombre de parties, c'est
+  [celui que sa configuration annonce](#le-rang), ou « — » si les listes de sa signature ne se lisent plus. Au-delà de deux adversaires elle les compte ;
+  `ARGS=-v` les nomme tous, `ARGS="--format=json"` rend tout.
+- **Jamais lancée (`created`), elle se joue sur sa ligne**, telle quelle : `--seed` et `--scenario` y sont refusés. Dans tout autre état, une **nouvelle**
+  campagne prend sa configuration, sa graine et son scénario, et l'ancienne ne change pas : une campagne ne se lance qu'une fois. Elle recopie les réglages
+  du moment, pas ceux de l'ancienne.
+- **Repartir d'une `running` ne la coupe pas** : si le moteur la joue encore, la nouvelle attend son tour (`make engine-restart` la coupe).
+- **Les guillemets de `PARAMS` sont obligatoires dès deux mots** : sans eux, `make` prend `-t` pour son option à lui, et rien ne se lance.
+
 Le fichier porte la configuration seule. Son chemin se lit depuis le dépôt : le conteneur `php` ne voit rien d'autre.
 
 | Option | Ce qu'elle fait |
 |---|---|
 | `--seed` | la graine de la campagne, de 0 à 2 147 483 647 ; sans elle, tirée au hasard, affichée et stockée |
 | `--scenario` | [le scénario](#scenario) dont elle fait partie ; sans lui, elle est le sien |
+| `--from=ID` | repart d'[une campagne stockée](#par-id) au lieu d'un fichier ; ni fichier ni `--replay` avec elle |
 | `--dry-run` | joue la campagne entière, affiche ses résultats, n'écrit rien |
 | `--replay=ID` | rejoue une campagne finie, avec sa configuration, sa graine et les réglages qu'elle a recopiés, [ceux de la recherche](#recherche) et [la limite des combos](#limite-des-combos), et dit si la synthèse est la même **à l'octet** ; n'écrit rien, ni ligne ni correction ; ni fichier, ni `--seed`, ni `--scenario` avec elle |
-| `--timeout` | l'attente de la synthèse, en secondes ; `3600` par défaut |
+| `--timeout`, `-t` | l'attente de la synthèse, en secondes ; `3600` par défaut |
 | `-v` | [montre la progression](#progression) ; sans elle, le moteur ne compte rien et ne dit rien avant la fin |
 
 <a id="memoire"></a>
