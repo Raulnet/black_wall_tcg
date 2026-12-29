@@ -391,9 +391,10 @@ fn un_declencheur_cree_agit_pour_la_carte_qui_l_a_cree() {
     assert_eq!(table.ends(), [(1, 0, Form::Targeted, 1)]);
 }
 
-/// Ce qui est joué pendant le tour adverse n'a pas de play, même joué une fois avant ; ce qui agit alors le fait au tour suivant.
+/// Une réaction a un play, rangé au tour suivant : un lien fait pendant ce tour adverse est à l'heure si l'une des deux cartes y est
+/// jouée, trop tardif entre deux cartes d'avant.
 #[test]
-fn le_tour_adverse_n_a_pas_de_play_et_un_lien_y_est_trop_tardif() {
+fn une_reaction_lie_et_est_liee_au_tour_suivant() {
     let mut table = Table::new();
     for unit in ["early", "back"] {
         table.answers(0, ActionKind::PlayUnit, &[unit]);
@@ -401,20 +402,37 @@ fn le_tour_adverse_n_a_pas_de_play_et_un_lien_y_est_trop_tardif() {
     let early = table.pends(0, "early", None, "");
     table.step(0, Revealed::Nothing);
     table.passes();
-    table.answers(0, ActionKind::ReactPlayProgram, &["back"]);
+    let program = table.pends(0, "program", None, "");
+    table.answers(0, ActionKind::ReactPlayProgram, &["program"]);
     table.answers(0, ActionKind::ReactCallLegend, &["legend"]);
+    table.resolves(0, program, given(&["back"]), &["back"]);
     table.resolves(0, early, given(&["back", "legend"]), &["back"]);
-    assert_eq!(table.links.seats[0].found.links, []);
 
-    table.passes();
-    table.answers(0, ActionKind::PlayUnit, &["late"]);
-    table.passes();
-    table.resolves(0, early, given(&["late"]), &["late"]);
     assert_eq!(
         table.ends(),
-        [(0, 2, Form::Targeted, 3)],
-        "jouée au tour 2, touchée après"
+        [
+            (2, 1, Form::Targeted, 2),
+            (0, 1, Form::Targeted, 2),
+            (0, 3, Form::Targeted, 2),
+        ],
+        "`early` et `back` sont du tour 1 : leur lien à elles est trop tardif"
     );
+}
+
+/// Une Legend jouée avec les Gears qu'elle portait : ce qui est posé sur elle l'est sur son nouveau play aussi.
+#[test]
+fn une_legend_entre_au_field_avec_ses_gears() {
+    let mut table = Table::new();
+    let legend = table.state.seats[0].zones.legends[0].id.clone();
+    table.answers(0, ActionKind::CallLegend, &[&legend]);
+    table.answers(0, ActionKind::PlayGear, &["gear", &legend]);
+    let mut gear = table.state.seats[0].zones.deck[0].clone();
+    gear.id = "gear".to_owned();
+    gear.equipped_to = Some(legend.clone());
+    table.state.seats[0].zones.field.push(gear);
+    table.answers(0, ActionKind::GoSolo, &[&legend]);
+
+    assert_eq!(table.ends(), [(1, 0, Form::Equipped, 1), (1, 2, Form::Equipped, 1)]);
 }
 
 /// Piochée ou prise ailleurs par un effet, puis jouée : `brought` le dit ; défaussée entre-temps, plus rien.

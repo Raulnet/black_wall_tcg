@@ -49,6 +49,7 @@ fn plays(turns: Turns, links: Links) -> SeatPlays {
         },
         measures: [1, at as i64 + 1, 0, 0],
         cards: cards.iter().map(|card| number(card)).collect(),
+        ahead: 0,
     });
     let ranks: Vec<u16> = turns
         .iter()
@@ -166,6 +167,54 @@ fn un_tour_vide_compte_dans_l_ecart_et_dans_la_facon() {
         "tours sautés compris"
     );
     assert_eq!(chain["eddiesSpent"]["total"], 1 + 2 + 3 + 4);
+}
+
+/// Commencée pendant le tour adverse, une chaîne est comptée au tour où ses plays se rangent, et part de la fin du propre tour
+/// d'avant : ce que le Gear a posé pendant le tour adverse y est (`combos.md#depart-adverse`).
+#[test]
+fn une_chaine_commencee_pendant_le_tour_adverse_garde_ce_qu_elle_y_a_pose() {
+    // Le tour 2 : `D` activée et `C` posée pendant le tour adverse, puis `B` jouée.
+    let chains = alone(
+        &[(&[D, B], 1), (&[D, C, B], 12)],
+        &[(2, 3, Played), (3, 1, Equipped), (3, 4, Equipped)],
+        &[(&[], 0), (&[], 0)],
+    );
+
+    assert_eq!(window(&chains, &[D, C, B]), [12 - 1, 2, 0]);
+    let links = [(0, 1, "played".to_owned()), (1, 2, "equipped".to_owned())];
+    assert_eq!(links_of(row(&chains, &[D, C, B])), links);
+}
+
+/// Un nœud de DRIFT pendant le tour adverse (ADR 0939) : la même racine `D` y pose un Gear sur une Unit déjà en jeu, ou sur la Legend
+/// `B`, jouée ensuite. Avec deux Gears, `A` et `C`, ce sont deux branches ; avec le même, la première est le début de la seconde, et
+/// le porteur en place avant la racine n'est dans aucune des deux.
+#[test]
+fn la_meme_racine_ouvre_deux_branches_pendant_le_tour_adverse() {
+    let protects: Links = &[(1, 2, Played), (2, 0, Equipped)];
+    let powers: Links = &[(1, 2, Played), (2, 3, Equipped)];
+    let of = |shield: &str| {
+        let control = plays(&[(&[B], 0), (&[D, shield], 4)], protects);
+        let power = plays(&[(&[A], 0), (&[D, C, B], 12)], powers);
+        let mut recorded = Recorded::default();
+        game(0, 0, Some(0), &[control, nobody()], &mut recorded);
+        game(1, 0, Some(0), &[power, nobody()], &mut recorded);
+        let chains = counted(&recorded, 100, 0);
+        let tree = suites(&chains).into_iter().filter(|cards| cards[0] == D);
+
+        tree.map(|cards| cards.iter().map(|&card| card.to_owned()).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        of(A),
+        [vec![D, A], vec![D, C], vec![D, C, B]],
+        "deux Gears, deux branches"
+    );
+    assert_eq!(
+        of(C),
+        [vec![D, C], vec![D, C, B]],
+        "le même Gear : la seconde prolonge la première"
+    );
 }
 
 /// L'adversaire est relevé après sa réponse : son tour du même numéro s'il joue second, le suivant s'il joue premier.

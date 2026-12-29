@@ -8,7 +8,7 @@ use crate::effect::EffectStep;
 use crate::policy::{CpuBehaviour, CpuSeats};
 use crate::referee::Revealed;
 use crate::setup::Imposed;
-use crate::state::{GameEnd, GameResult, RequestKind};
+use crate::state::{EffectInstance, EffectSource, GameEnd, GameResult, RequestKind};
 use crate::turn::TurnStep;
 use crate::whole_game::{self, MAX_TURNS};
 
@@ -92,8 +92,39 @@ impl Table {
         self.plays.settled(&self.state, 0).unwrap().0
     }
 
+    /// Le tour revient au siège 0, qui joue cette Legend en Go Solo ; la partie finit là.
+    fn passes_and_solos(mut self, legend: &str) -> [SeatPlays; 2] {
+        self.passes()
+            .opens()
+            .answers(0, RequestKind::MainPhase, ActionKind::GoSolo, legend);
+
+        self.turns()
+    }
+
     fn slug(&self, id: &str) -> &'static str {
         catalogue()[usize::from(self.plays.cards[id])]
+    }
+}
+
+/// Un effet activé de cette carte du siège 0.
+fn effect_of(source: &str) -> EffectInstance {
+    EffectInstance {
+        id: 0,
+        controller: 0,
+        source: EffectSource {
+            id: source.to_owned(),
+            card: "river-ward-detective-on-the-hunt".to_owned(),
+            owner: 0,
+            seat: None,
+            zone: None,
+            face_up: true,
+            power: None,
+        },
+        line: 0,
+        trigger: None,
+        node: None,
+        bound: Vec::new(),
+        thief: None,
     }
 }
 
@@ -121,9 +152,9 @@ fn une_carte_jouee_par_un_effet_vient_apres_sa_source() {
     assert_eq!(table.ends(), [vec![expected.to_vec()], vec![]]);
 }
 
-/// Ce que l'autre siège joue pendant ce tour, en réaction ou par un effet, n'est d'aucun de ses tours ; ce qu'il y a dépensé non plus.
+/// Ce que l'autre siège joue pendant ce tour, en réaction ou par un effet, se range en tête de son tour suivant.
 #[test]
-fn une_reaction_n_est_d_aucun_tour() {
+fn une_reaction_est_du_tour_suivant() {
     let mut table = Table::new();
     let played = InstructionBody::Played {
         cards: vec!["s1-m03".to_owned()],
@@ -138,13 +169,103 @@ fn une_reaction_n_est_d_aucun_tour() {
         .passes()
         .opens()
         .answers(1, RequestKind::MainPhase, ActionKind::CallLegend, "s1-l2");
-    let called = table.slug("s1-l2");
+    let expected = ["s1-m01", "s1-l1", "s1-m03", "s1-l2"].map(|id| table.slug(id));
 
     assert_eq!(
         table.ends(),
-        [vec![vec![]], vec![vec![called]]],
+        [vec![vec![]], vec![expected.to_vec()]],
         "le tour vide du siège 0 existe"
     );
+}
+
+/// L'exemple de l'ADR 0939 : *River Ward*, activé en réaction, joue un Gear sur une Legend, qui part en Go Solo au tour suivant.
+/// Les trois sont du tour 2, et une chaîne : l'activation joue le Gear, le Gear est sur la Legend jouée.
+#[test]
+fn river_ward_prepare_le_tour_suivant_pendant_celui_de_l_adversaire() {
+    let mut table = Table::new();
+    table.state.seats[0].zones.legends[0].card = crate::cards::CardName::from("river-ward-detective-on-the-hunt");
+    table.plays = Plays::of(&table.state).unwrap();
+    let (river, smasher, gear) = ("s0-l1", "s0-l2", "s0-m01");
+    table
+        .opens()
+        .answers(0, RequestKind::MainPhase, ActionKind::CallLegend, river)
+        .answers(0, RequestKind::MainPhase, ActionKind::CallLegend, smasher)
+        .passes()
+        .opens();
+    let mut activated = effect_of(river);
+    activated.id = table.state.effects.sequence + 1;
+    table.state.effects.sequence = activated.id;
+    table.state.effects.pending = vec![activated.clone()];
+    let fact = vec![river.to_owned(), "l0".to_owned()];
+    let fact = Fact::new(0, RequestKind::React, ActionKind::ReactActivate, fact).unwrap();
+    table.plays.answered(&fact, &[], &table.state).unwrap();
+    let revealed = Revealed::InstructionResolved {
+        effect: activated.id,
+        at: "effects.0".to_owned(),
+        verb: "play".to_owned(),
+        done: true,
+        body: InstructionBody::Played {
+            cards: vec![gear.to_owned()],
+            holder: Some(smasher.to_owned()),
+            eddies: 0,
+        },
+    };
+    table.step(ImposedStep::Effect(EffectStep::ResolveInstruction), 0, revealed);
+    let zones = &mut table.state.seats[0].zones;
+    let at = zones.deck.iter().position(|card| card.id == gear).unwrap();
+    let mut carried = zones.deck.remove(at);
+    carried.equipped_to = Some(smasher.to_owned());
+    zones.field.push(carried);
+    let noted: Value = serde_json::from_str(&format!("{{{}}}", table.plays.noted().unwrap())).unwrap();
+    assert_eq!(noted["links"][0]["from"]["rival"], true, "la trace dit le tour adverse");
+    assert!(
+        noted["links"][1]["to"].get("rival").is_none(),
+        "la Legend, appelée au tour 1"
+    );
+    let finished = table.passes_and_solos(smasher);
+
+    let own = &finished[0];
+    assert_eq!(
+        own.turns.iter().map(|turn| turn.cards.len()).collect::<Vec<_>>(),
+        [2, 3]
+    );
+    assert_eq!(
+        own.turns[1].ahead, 2,
+        "l'activation et le Gear, avant son tour ; Go Solo pendant"
+    );
+    let links: Vec<_> = own
+        .links
+        .links
+        .iter()
+        .map(|link| (link.from, link.to, link.form, link.turn))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            (2, 3, Form::Played, 2),
+            (3, 1, Form::Equipped, 2),
+            (3, 4, Form::Equipped, 2)
+        ]
+    );
+}
+
+/// La partie finit pendant le tour adverse : ce qui y est joué n'a pas de tour suivant où se ranger, et n'est d'aucune chaîne.
+#[test]
+fn une_reaction_du_dernier_tour_ne_se_range_nulle_part() {
+    let mut table = Table::new();
+    table
+        .opens()
+        .answers(0, RequestKind::MainPhase, ActionKind::PlayUnit, "s0-m01")
+        .passes()
+        .opens();
+    let fact = vec!["s0-m02".to_owned(), "s0-m01".to_owned()];
+    let fact = Fact::new(0, RequestKind::MainPhase, ActionKind::PlayGear, fact).unwrap();
+    table.plays.answered(&fact, &[], &table.state).unwrap();
+    let [own, rival] = table.turns();
+
+    assert_eq!(own.turns.iter().map(|turn| turn.cards.len()).collect::<Vec<_>>(), [1]);
+    assert_eq!(own.links.links, []);
+    assert_eq!(rival.turns.len(), 1, "coupé, il existe pour qui le jouait");
 }
 
 /// 5 €$ dépensés pendant le tour adverse, 2 pendant le sien.

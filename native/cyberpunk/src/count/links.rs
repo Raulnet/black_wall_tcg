@@ -4,7 +4,8 @@
 //!
 //! <a id="a-quel-play"></a>
 //! **À quel play une carte répond** (`combos.md#a-qui`) : à celui où elle est entrée en jeu, tenu par [`Links::entries`]. L'effet
-//! d'une ligne activée répond, lui, à son activation. Une carte jouée pendant le tour adverse n'a pas de play : rien ne la lie.
+//! d'une ligne activée répond, lui, à son activation. Une carte jouée pendant le tour adverse a un play comme une autre, qui se range
+//! au propre tour suivant (ADR 0939).
 //!
 //! <a id="la-cause"></a>
 //! **Ce qui a déclenché une capacité** se lit de son événement, qui garde sa carte, et de ce que le pas vient de faire. Trois verbes
@@ -218,17 +219,14 @@ impl Links {
         }
     }
 
-    /// `card` est jouée, appelée ou, avec `activated`, activée par `seat`. Rend son play, `None` hors de son propre tour.
-    fn plays(&mut self, own: bool, seat: i64, card: &str, activated: bool) -> Option<Entry> {
+    /// `card` est jouée, appelée ou, avec `activated`, activée par `seat`, à quelque tour que ce soit. Rend son play.
+    fn plays(&mut self, seat: i64, card: &str, activated: bool) -> Entry {
         let held = if activated {
             None
         } else {
             self.entries.remove(card);
             self.seats[index(seat)].held.remove(card)
         };
-        if !own {
-            return None;
-        }
         let of = &mut self.seats[index(seat)];
         let play = of.plays;
         of.plays += 1;
@@ -246,7 +244,7 @@ impl Links {
             self.entries.insert(card.to_owned(), entry);
         }
 
-        Some(entry)
+        entry
     }
 
     pub(super) fn stepped(&mut self, step: &StepTaken) -> Result<(), Guard> {
@@ -276,25 +274,30 @@ impl Links {
 
     pub(super) fn answered(&mut self, fact: &Fact, after: &GameState) -> Result<(), Guard> {
         use ActionKind::*;
-        let (seat, own) = (fact.seat(), after.active_seat == Some(fact.seat()));
+        let seat = fact.seat();
         let Some(card) = fact.designates().first() else {
             return self.appeared(after, &Act::None, None);
         };
         let mut act = Act::None;
         let mut activation = None;
         match fact.option() {
-            // Une réaction n'est d'aucun propre tour : la carte est en jeu, sans play.
-            ReactCallLegend | ReactPlayProgram => {
-                self.plays(false, seat, card, false);
-            }
-            PlayUnit | PlayGear | PlayProgram | PlayLegend | GoSolo | CallLegend => {
-                let play = self.plays(own, seat, card, false);
-                if let (PlayGear, Some(holder)) = (fact.option(), fact.designates().get(1)) {
-                    self.links(play, self.entry(holder), Form::Equipped);
+            PlayUnit | PlayGear | PlayProgram | PlayLegend | GoSolo | CallLegend | ReactCallLegend
+            | ReactPlayProgram => {
+                let play = Some(self.plays(seat, card, false));
+                match (fact.option(), fact.designates().get(1)) {
+                    (PlayGear, Some(holder)) => self.links(play, self.entry(holder), Form::Equipped),
+                    // Elle entre au field avec les Gears qu'elle portait (4.12) : c'est ce play-ci qui les porte désormais.
+                    (PlayLegend | GoSolo, _) => {
+                        let field = &after.seats[index(seat)].zones.field;
+                        for gear in field.iter().filter(|one| one.equipped_to.as_ref() == Some(card)) {
+                            self.links(self.entry(&gear.id), play, Form::Equipped);
+                        }
+                    }
+                    _ => {}
                 }
             }
-            Activate => {
-                let play = self.plays(own, seat, card, true);
+            Activate | ReactActivate => {
+                let play = Some(self.plays(seat, card, true));
                 activation = Some((card.as_str(), play));
                 if spends(self.book, fact, after)? {
                     act = Act::By {
@@ -337,7 +340,6 @@ impl Links {
     ) -> Act<'a> {
         let Some(seat) = step.seat else { return Act::None };
         let source = if done { self.acts(effect) } else { None };
-        let own = step.state.active_seat == Some(seat);
         let bound = || {
             let resolving = step.state.effects.resolving.as_ref();
             let done = resolving.into_iter().flat_map(|one| &one.done);
@@ -348,14 +350,14 @@ impl Links {
         match body {
             InstructionBody::Played { cards, holder, .. } => {
                 for card in cards {
-                    let play = self.plays(own, seat, card, false);
+                    let play = Some(self.plays(seat, card, false));
                     self.links(source, play, Form::Played);
                     let holder = holder.as_ref().and_then(|holder| self.entry(holder));
                     self.links(play, holder, Form::Equipped);
                 }
             }
             InstructionBody::Called { card, .. } => {
-                let play = self.plays(own, seat, card, false);
+                let play = Some(self.plays(seat, card, false));
                 self.links(source, play, Form::Played);
             }
             InstructionBody::Defeated { defeated, .. } => {
