@@ -228,7 +228,7 @@ Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que p
 | pas de compte | `401 UNAUTHENTICATED` |
 
 <a id="clefs"></a>
-## Les huit clefs, toutes requises
+## Les huit clefs requises, et `plays`
 
 | Clef | Valeur |
 |---|---|
@@ -240,6 +240,7 @@ Deux routes de plus, sous `/api/cyberpunk/` parce qu'une value n'a de sens que p
 | `variants` | [ce que la campagne impose](#variantes), au moins une et chacune une fois |
 | `synthesis` | [ce que la synthèse compte](#synthese), chacun une fois ; peut être vide |
 | `threads` | le nombre de fils demandé, au moins 1. Le schéma ne dit pas de plafond : il dépend de la machine, et se règle dans [`native_config.json`](native-config.md). La synthèse ne dépend pas de ce nombre |
+| `plays` | **facultative** : [les plays du deck étudié](combos.md#nommer) dont la ligne est écrite quelle que soit sa value, de 1 à 200, chacun une fois ; seulement avec `combos`. Une campagne qui n'en nomme aucun n'écrit pas la clef |
 
 [La signature](#signature) d'un deck se calcule depuis sa liste.
 
@@ -262,7 +263,7 @@ meilleure écartée, pour chaque siège qui cherche.
 **Une campagne qui demande [`combos`](combos.md) recopie de même leur limite**, [`combos.limit`](native-config.md#clefs) : la rejouer garde les mêmes lignes, quel que soit le réglage du moment. Une campagne stockée avant que
 ce réglage existe n'en porte pas, et se rejoue à 100. **Celle qui demande [`counters`](counters.md) recopie de même `combos.countersLimit`.**
 
-**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0`, la `3.1`, la `3.2` ou la `3.3`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
+**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0`, la `3.1`, la `3.2`, la `3.3` ou la `3.4`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
 ne change pas. Si elle demandait `outside`, sa configuration est refusée.
 
 <a id="signature"></a>
@@ -366,9 +367,13 @@ l'écran l'offre, cochée ; la page d'une campagne ne les dessine pas encore.
 **`combos` pareillement**, avec deux différences : la synthèse qui la porte est au [format `3.0`](synthesis.md#versions), et le formulaire ne la coche pas d'avance, parce qu'elle a pesé
 jusqu'à [0,3 Mo par signature et par position](speed.md#taille-combos), plus que tout le reste. Elle se demande sous tout comportement. **`starts`** ne se demande qu'avec elle, au [format `3.1`](synthesis.md#versions), et n'est pas cochée non plus ; **`counters`** de même, au format `3.2` ; **`rival_plays`** avec les trois, au format `3.3` ; sans ce qu'elle demande, la configuration est refusée au chemin `$.synthesis`.
 
+<a id="nommer"></a>
+**[Des plays se nomment](combos.md#nommer)** dans la clef `plays`, à côté de `synthesis` et non dedans : ce sont des données, pas une partie à compter. La configuration reste en `1.0`, la synthèse passe au format `3.4`. **Ils s'écrivent en JSON**, pour la commande ou l'API ; le formulaire de l'écran n'a pas de champ pour eux, et rien ne les lit encore d'une bibliothèque de plays, qui n'existe pas.
+
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas
 
 Il tient la forme seule. Qu'une liste nommée existe, ou qu'une signature ait au moins une liste, se demande après lui, par la même
 validation (`Simulation/CyberpunkCampaignLists`), au chemin de la clef. Qu'une liste soit légale, c'est le moteur qui le dit.
+Qu'un play nommé soit une chaîne, écrite une seule fois, à laquelle la liste étudiée a accès, se demande de même, au chemin `$.plays[n]` (`Simulation/NamedPlays`).
 Que `mcts` ait un budget, c'est [au moment de jouer](#recherche) que cela se dit.

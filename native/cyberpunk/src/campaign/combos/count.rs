@@ -63,6 +63,9 @@ struct Row {
     #[serde(serialize_with = "slugs")]
     cards: Suite,
     links: Vec<suites::Row>,
+    /// La configuration l'a [nommée](super::named) ; sinon, la clef n'est pas écrite.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    named: bool,
     games: i64,
     wins: i64,
     value: Measure,
@@ -217,6 +220,11 @@ impl Table<'_> {
         (0..self.recorded.len()).map(|number| (number, self.recorded.seen(number, self.seat, self.position)))
     }
 
+    /// Les chaînes nommées de ce siège : la configuration nomme les plays du deck étudié, l'adversaire n'en a pas.
+    fn named(&self) -> &[Suite] {
+        if self.seat == 0 { &self.asked.named } else { &[] }
+    }
+
     /// Le premier passage, et la coupe : les chaînes écrites dans leur ordre, chacune avec ses parties, et ce qui ne l'est pas.
     fn cut(&self) -> (Vec<(Suite, usize)>, [Others; 3]) {
         let mut totals: HashMap<Suite, Total, Hashing> = HashMap::default();
@@ -242,7 +250,9 @@ impl Table<'_> {
         }
         let written: HashSet<Suite> = ranked
             .into_iter()
-            .flat_map(|(_, suite)| std::iter::successors(Some(suite), |one| one.beginning()))
+            .map(|(_, suite)| suite)
+            .chain(self.named().iter().copied())
+            .flat_map(|suite| std::iter::successors(Some(suite), |one| one.beginning()))
             .collect();
         let mut others = LENGTHS.map(|length| Others {
             length,
@@ -258,7 +268,8 @@ impl Table<'_> {
         }
         let mut kept: Vec<(Suite, usize)> = written
             .into_iter()
-            .map(|suite| (suite, totals[&suite].games as usize))
+            // Une chaîne nommée que personne n'a jouée n'a pas de total : elle s'écrit à zéro partie.
+            .map(|suite| (suite, totals.get(&suite).map_or(0, |total| total.games as usize)))
             .collect();
         kept.sort_unstable();
 
@@ -273,7 +284,10 @@ impl Table<'_> {
             .iter()
             .flat_map(|&suite| std::iter::successors(Some(suite), |one| one.beginning()))
             .collect();
-        let mut rows: Vec<Row> = suites.iter().map(|&suite| Row::of(suite)).collect();
+        let mut rows: Vec<Row> = suites
+            .iter()
+            .map(|&suite| Row::of(suite, self.named().contains(&suite)))
+            .collect();
         let mut places: Vec<Vec<Place>> = vec![Vec::new(); suites.len()];
         let mut finder = Finder::default();
         for (number, game) in self.games() {
@@ -334,10 +348,11 @@ impl Table<'_> {
 }
 
 impl Row {
-    fn of(cards: Suite) -> Row {
+    fn of(cards: Suite, named: bool) -> Row {
         Row {
             cards,
             links: cards.links(),
+            named,
             games: 0,
             wins: 0,
             value: Measure::default(),

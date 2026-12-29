@@ -20,7 +20,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class CyberpunkRustJournalWindowTest extends TestCase
 {
-    private string $content = '3.3';
+    private string $content = '3.4';
 
     public function test_another_content_does_not_read_a_line_kept(): void
     {
@@ -33,7 +33,7 @@ final class CyberpunkRustJournalWindowTest extends TestCase
         self::assertSame([['a' => 'a in 3.4'], ['a']], $this->read($window, 'a'));
         self::assertSame([['a' => 'a in 3.4', 'b' => 'b in 3.4'], ['b']], $this->read($window, 'a', 'b'));
 
-        $this->content = '3.3';
+        $this->content = '3.4';
         self::assertSame([['a' => 'a in 3.3'], []], $this->read($window, 'a'), 'the first content finds its own line');
     }
 

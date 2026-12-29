@@ -23,8 +23,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
 
 /**
  * The simulation campaigns of Cyberpunk TCG (cyberpunk E14/1.1, 3.3): their configuration checked — its form,
- * `Resources/Schema/CampaignConfiguration.schema.json`, then the lists it names ({@see CyberpunkCampaignLists}) —, the
- * campaign played by the Rust service, and its synthesis held to its guard ({@see CyberpunkCampaignSynthesis}) before
+ * `Resources/Schema/CampaignConfiguration.schema.json`, then the lists it names ({@see CyberpunkCampaignLists}) and the plays
+ * ({@see NamedPlays}) —, the campaign played by the Rust service, and its synthesis held to its guard ({@see CyberpunkCampaignSynthesis}) before
  * anybody stores it. The document is `document/engine/campaign.md`.
  *
  * <a id="mcts"></a>
@@ -51,6 +51,7 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         private CyberpunkNativeGameEngine $engine,
         private NativeEngineClient $client,
         private CombosAsked $combos,
+        private NamedPlays $plays,
     ) {
     }
 
@@ -65,8 +66,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         if ([] !== $refused) {
             return $refused;
         }
-        foreach ($this->lists->violations($configuration) as $path => $message) {
-            $refused[] = self::violation($path, $message);
+        $unlisted = $this->lists->violations($configuration);
+        $deck = isset($unlisted['$.deck']) ? null : $this->lists->deck($configuration);
+        foreach ([$unlisted, $this->plays->violations($configuration, $deck)] as $faults) {
+            foreach ($faults as $path => $message) {
+                $refused[] = self::violation($path, $message);
+            }
         }
         if (SynthesisStarts::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
             $refused[] = self::violation(

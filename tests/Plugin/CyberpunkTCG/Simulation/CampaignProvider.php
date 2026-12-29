@@ -11,10 +11,12 @@ use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkListDomains;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkPrintedCards;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
+use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignSynthesis;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkDeckSignature;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkSimulationCampaign;
+use App\Plugin\CyberpunkTCG\Simulation\NamedPlays;
 use App\Plugin\CyberpunkTCG\Simulation\Values\DeclaredValues;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -38,6 +40,7 @@ final class CampaignProvider
             new CyberpunkNativeGameEngine($client),
             $client,
             self::combos(),
+            new NamedPlays(new DeckAccess(new CyberpunkDeckListParser())),
         );
     }
 

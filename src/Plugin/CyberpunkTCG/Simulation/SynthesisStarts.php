@@ -10,7 +10,7 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
  * The guard of the issues of the starts (cyberpunk E17/2.1, `document/engine/combos.md#gardes-issues`): written when they
  * are asked and only then, one row per start of a written chain, each game of a start in one issue; and a written chain has
  * the games its card followed first and those it came later in, no more and no less. It reads rows their schema accepts, in
- * an order {@see SynthesisRows} holds.
+ * an order {@see SynthesisRows} holds. A named play nobody played has its starts too, and no issue of them says so.
  */
 final class SynthesisStarts
 {
@@ -66,7 +66,7 @@ final class SynthesisStarts
             yield $path => 'pas une ligne par début d\'une chaîne écrite';
         }
         foreach ($suites as $name => $row) {
-            if (self::score($row) !== ($held[$name] ?? null)) {
+            if (self::score($row) !== ($held[$name] ?? [0, 0])) {
                 yield \sprintf('%s[%s]', $path, ComboLinks::name(ComboLinks::start($row))) => \sprintf(
                     'ses issues ne font pas les parties et les victoires de %s',
                     $name,
