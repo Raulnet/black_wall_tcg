@@ -75,11 +75,11 @@ impl Table {
         self
     }
 
-    /// Les coups de chaque tour d'un siège, la partie finissant ici.
+    /// Les plays de chaque tour d'un siège, la partie finissant ici.
     fn ends(self) -> [Vec<Vec<&'static str>>; 2] {
         self.turns().map(|turns| {
             let cards = |turn: &OwnTurn| turn.cards.iter().map(|&card| catalogue()[usize::from(card)]).collect();
-            turns.iter().map(cards).collect()
+            turns.turns.iter().map(cards).collect()
         })
     }
 
@@ -163,7 +163,7 @@ fn les_mesures_d_un_tour_sont_celles_de_ce_tour_seul() {
         .opens()
         .effect(1, "pay", paid(2));
 
-    assert_eq!(table.turns()[1][0].measures, [0, 2, 0, 0]);
+    assert_eq!(table.turns()[1].turns[0].measures, [0, 2, 0, 0]);
 }
 
 #[test]
@@ -194,8 +194,8 @@ fn les_tours_d_une_partie_entiere_sont_ceux_de_ses_values() {
             let (same, still, turns) =
                 whole_game::play_turned(origin, Imposed::NOTHING, CpuSeats::from(behaviours), deck, "").unwrap();
             assert_eq!((&same, &still), (&count, &values));
-            let mine = &turns[usize::from(deck == 1)];
-            let rival = &turns[usize::from(deck == 0)];
+            let mine = &turns[usize::from(deck == 1)].turns;
+            let rival = &turns[usize::from(deck == 0)].turns;
             for (turns, rows) in [
                 (mine, &values.deck.own_turn_end),
                 (rival, &values.opponent.own_turn_end),

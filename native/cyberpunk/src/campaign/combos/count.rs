@@ -1,22 +1,22 @@
 //! Le compte d'un siège sur toutes les parties d'une position, en [deux passages](super#deux-temps), et la forme qu'il écrit.
 //!
 //! <a id="la-memoire"></a>
-//! **Ce que le compte tient en mémoire** : au premier passage, 24 octets par suite différente, toutes à la fois, puisque n'importe
-//! laquelle peut monter. Au second, les seules suites gardées ; les parties dont chaque façon se lira y sont notées sur 8 octets, et
-//! les combos se prennent par lots pour qu'il n'y en ait jamais plus de [`BATCH`].
+//! **Ce que le compte tient en mémoire** : au premier passage, 32 octets par chaîne différente, toutes à la fois, puisque n'importe
+//! laquelle peut monter. Au second, les seules chaînes gardées ; les parties dont chaque façon se lira y sont notées sur 8 octets, et
+//! les chaînes se prennent par lots pour qu'il n'y en ait jamais plus de [`BATCH`].
 
 use std::cmp::Reverse;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Serialize, Serializer};
 
 use super::record::{Recorded, Seen};
-use super::suites::{Family, Finder, Found, Hashing, LENGTHS, Suite};
+use super::suites::{self, Finder, Found, Hashing, LENGTHS, Suite};
 use super::{Asked, Points};
 use crate::campaign::synthesis::Position;
 use crate::count::{Measure, catalogue};
 
-/// Combien de parties de combos gardées un lot note à la fois : 32 Mo.
+/// Combien de parties de chaînes gardées un lot note à la fois : 32 Mo.
 const BATCH: usize = 4 << 20;
 
 /// Les rangs en exemple, et les façons écrites.
@@ -35,13 +35,10 @@ pub(in crate::campaign) struct Combos {
 /// `deck` ou `opponent`.
 #[derive(Debug, Serialize)]
 pub(in crate::campaign) struct SeatCombos {
-    graph: Counted,
-    /// Non demandée, elle n'est ni comptée ni écrite.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    outside: Option<Counted>,
+    chains: Counted,
 }
 
-/// Une famille d'un siège.
+/// `chains`.
 #[derive(Debug, Serialize)]
 struct Counted {
     suites: Vec<Row>,
@@ -54,6 +51,7 @@ struct Counted {
 struct Row {
     #[serde(serialize_with = "slugs")]
     cards: Suite,
+    links: Vec<suites::Row>,
     games: i64,
     wins: i64,
     value: Measure,
@@ -66,12 +64,21 @@ struct Row {
     #[serde(serialize_with = "number")]
     opponent_lists: BTreeSet<u16>,
     examples: Vec<usize>,
-    /// D'une combo seulement.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ways: Option<Ways>,
+    /// Par carte, dans l'ordre du catalogue.
+    #[serde(serialize_with = "opens")]
+    opens: BTreeMap<u16, (i64, i64)>,
+    ways: Ways,
 }
 
+/// `opens[]` : une racine ouverte, et dans combien de parties.
 #[derive(Debug, Serialize)]
+struct Opened {
+    card: &'static str,
+    games: i64,
+    wins: i64,
+}
+
+#[derive(Debug, Default, Serialize)]
 struct Ways {
     distinct: usize,
     most: Vec<Way>,
@@ -93,14 +100,14 @@ struct Others {
     value: i64,
 }
 
-/// Ce que le premier passage tient d'une suite.
+/// Ce que le premier passage tient d'une chaîne.
 #[derive(Debug, Clone, Copy, Default)]
 struct Total {
     value: i64,
     games: u32,
 }
 
-/// Où une combo gardée a été jouée : la partie, et sa fenêtre.
+/// Où une chaîne gardée a été jouée : la partie, et sa fenêtre.
 #[derive(Debug, Clone, Copy)]
 struct Place {
     game: u32,
@@ -114,8 +121,6 @@ struct Table<'a> {
     recorded: &'a Recorded,
     seat: usize,
     position: Position,
-    /// Si les suites hors du graphe sont demandées.
-    outside: bool,
     batch: usize,
 }
 
@@ -131,15 +136,14 @@ impl Combos {
 }
 
 impl SeatCombos {
-    /// Les suites de `seat` dans ces parties ; `position` est celle du deck étudié.
+    /// Les chaînes de `seat` dans ces parties ; `position` est celle du deck étudié.
     pub(in crate::campaign) fn count(
         asked: &Asked,
         recorded: &Recorded,
         seat: usize,
         position: Position,
-        outside: bool,
     ) -> SeatCombos {
-        SeatCombos::batched(asked, recorded, seat, position, outside, BATCH)
+        SeatCombos::batched(asked, recorded, seat, position, BATCH)
     }
 
     /// Le même compte, `batch` parties notées à la fois.
@@ -148,7 +152,6 @@ impl SeatCombos {
         recorded: &Recorded,
         seat: usize,
         position: Position,
-        outside: bool,
         batch: usize,
     ) -> SeatCombos {
         let table = Table {
@@ -156,32 +159,30 @@ impl SeatCombos {
             recorded,
             seat,
             position,
-            outside,
             batch,
         };
 
         SeatCombos {
-            graph: table.counted(Family::Graph),
-            outside: table.outside.then(|| table.counted(Family::Outside)),
+            chains: table.counted(),
         }
     }
 }
 
 impl Table<'_> {
-    fn counted(&self, family: Family) -> Counted {
-        let (kept, others) = self.cut(family);
+    fn counted(&self) -> Counted {
+        let (kept, others) = self.cut();
         let mut suites = Vec::with_capacity(kept.len());
         let mut batch = Vec::new();
         let mut noted = 0;
         for (suite, games) in kept {
             if noted + games > self.batch && !batch.is_empty() {
-                suites.extend(self.rows(family, &std::mem::take(&mut batch)));
+                suites.extend(self.rows(&std::mem::take(&mut batch)));
                 noted = 0;
             }
             batch.push(suite);
             noted += games;
         }
-        suites.extend(self.rows(family, &batch));
+        suites.extend(self.rows(&batch));
 
         Counted { suites, others }
     }
@@ -190,19 +191,19 @@ impl Table<'_> {
         (0..self.recorded.len()).map(|number| (number, self.recorded.seen(number, self.seat, self.position)))
     }
 
-    /// Le premier passage, et la coupe : les suites écrites dans leur ordre, chacune avec ses parties, et ce qui ne l'est pas.
-    fn cut(&self, family: Family) -> (Vec<(Suite, usize)>, [Others; 3]) {
+    /// Le premier passage, et la coupe : les chaînes écrites dans leur ordre, chacune avec ses parties, et ce qui ne l'est pas.
+    fn cut(&self) -> (Vec<(Suite, usize)>, [Others; 3]) {
         let mut totals: HashMap<Suite, Total, Hashing> = HashMap::default();
         let mut finder = Finder::default();
         for (_, game) in self.games() {
-            finder.find(&game, &self.asked.links, family, None);
+            finder.find(&game, None);
             for one in &finder.found {
                 let total = totals.entry(one.suite).or_default();
                 total.value += one.value;
                 total.games += 1;
             }
         }
-        // Une suite sans value, nulle ou négative, ne se classe pas : elle n'est écrite qu'en début d'une autre (ADR 0933).
+        // Une chaîne sans value, nulle ou négative, ne se classe pas : elle n'est écrite qu'en début d'une autre (ADR 0933).
         let mut ranked: Vec<(Reverse<i64>, Suite)> = totals
             .iter()
             .filter(|(_, total)| total.value > 0)
@@ -238,8 +239,8 @@ impl Table<'_> {
         (kept, others)
     }
 
-    /// Le second passage : tout ce qu'une ligne porte, pour ces suites seules, dans leur ordre.
-    fn rows(&self, family: Family, suites: &[Suite]) -> Vec<Row> {
+    /// Le second passage : tout ce qu'une ligne porte, pour ces chaînes seules, dans leur ordre.
+    fn rows(&self, suites: &[Suite]) -> Vec<Row> {
         let at: HashMap<Suite, usize, Hashing> = suites.iter().enumerate().map(|(at, &suite)| (suite, at)).collect();
         // Une dérive se cherche par son début, qui peut être d'un autre lot.
         let among: HashSet<Suite, Hashing> = suites
@@ -250,29 +251,31 @@ impl Table<'_> {
         let mut places: Vec<Vec<Place>> = vec![Vec::new(); suites.len()];
         let mut finder = Finder::default();
         for (number, game) in self.games() {
-            finder.find(&game, &self.asked.links, family, Some(&among));
+            finder.find(&game, Some(&among));
             for one in &finder.found {
                 let Some(&row) = at.get(&one.suite) else { continue };
                 rows[row].take_in(&game, one);
-                if family == Family::Graph {
-                    places[row].push(Place {
-                        game: number as u32,
-                        from: one.from as u8,
-                        to: one.to as u8,
-                    });
-                }
+                places[row].push(Place {
+                    game: number as u32,
+                    from: one.from as u8,
+                    to: one.to as u8,
+                });
+            }
+            for (suite, card) in &finder.opened {
+                let Some(&row) = at.get(suite) else { continue };
+                let opened = rows[row].opens.entry(*card).or_default();
+                opened.0 += 1;
+                opened.1 += i64::from(game.won);
             }
         }
-        if family == Family::Graph {
-            for (row, places) in rows.iter_mut().zip(places) {
-                row.ways = Some(self.ways(&places));
-            }
+        for (row, places) in rows.iter_mut().zip(places) {
+            row.ways = self.ways(&places);
         }
 
         rows
     }
 
-    /// Les façons d'une combo. Une façon est comptée sous ses tours écrits à la suite, un zéro après chacun : l'ordre de ces
+    /// Les façons d'une chaîne. Une façon est comptée sous ses tours écrits à la suite, un zéro après chacun : l'ordre de ces
     /// nombres est celui de `turns`.
     fn ways(&self, places: &[Place]) -> Ways {
         let mut ways: HashMap<Vec<u16>, (i64, i64)> = HashMap::new();
@@ -307,6 +310,7 @@ impl Row {
     fn of(cards: Suite) -> Row {
         Row {
             cards,
+            links: cards.links(),
             games: 0,
             wins: 0,
             value: Measure::default(),
@@ -318,7 +322,8 @@ impl Row {
             gigs_stolen: Measure::default(),
             opponent_lists: BTreeSet::new(),
             examples: Vec::new(),
-            ways: None,
+            opens: BTreeMap::new(),
+            ways: Ways::default(),
         }
     }
 
@@ -362,6 +367,14 @@ impl Way {
 
 fn slugs<S: Serializer>(suite: &Suite, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_seq(suite.cards().map(|card| catalogue()[usize::from(card)]))
+}
+
+fn opens<S: Serializer>(opens: &BTreeMap<u16, (i64, i64)>, serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.collect_seq(opens.iter().map(|(&card, &(games, wins))| Opened {
+        card: catalogue()[usize::from(card)],
+        games,
+        wins,
+    }))
 }
 
 fn number<S: Serializer>(lists: &BTreeSet<u16>, serializer: S) -> Result<S::Ok, S::Error> {

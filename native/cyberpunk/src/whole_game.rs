@@ -107,11 +107,18 @@ impl Trace {
         }
     }
 
-    fn push(&mut self, entry: &Entry<'_>) {
+    /// `watch` dit ce que l'entrée a fondé : écrit à côté d'elle, jamais haché — l'empreinte est celle de la partie seule.
+    fn push<W: Watch>(&mut self, entry: &Entry<'_>, watch: &W) {
         let started = Instant::now();
-        let written = to_php_json(entry);
+        let mut written = to_php_json(entry);
         self.hash.update(&written);
         if let Some(entries) = &mut self.entries {
+            if let Some(noted) = watch.noted() {
+                written.pop(); // l'accolade fermante, remise après ces clefs
+                written.push(',');
+                written.push_str(&noted);
+                written.push('}');
+            }
             entries.push(written);
         }
         self.spent += started.elapsed();
@@ -135,17 +142,42 @@ pub fn play(
     pair: &str,
     max_turns: i64,
 ) -> Result<WholeGame, Interrupted> {
-    let started = Instant::now();
-    let mut trace = Trace::of(&origin, keep_trace);
-    let (facts, end) = run(
-        &origin,
+    record(
+        origin,
         imposed,
         seats.into(),
-        Some(&mut trace),
+        keep_trace,
         &mut Unwatched,
         pair,
         max_turns,
-    )?;
+    )
+}
+
+/// La partie de [`play`], sa trace gardée, et à côté de chaque entrée [les liens réels](crate::count) qu'elle fonde : ses clefs
+/// `links` et `brought`, écrites quand il y en a. Son empreinte est la même.
+pub(crate) fn play_linked(
+    origin: GameState,
+    imposed: Imposed,
+    seats: CpuSeats,
+    pair: &str,
+) -> Result<WholeGame, Interrupted> {
+    let mut watch = Plays::of(&origin).map_err(Unserved::from)?;
+
+    record(origin, imposed, seats, true, &mut watch, pair, MAX_TURNS)
+}
+
+fn record<W: Watch>(
+    origin: GameState,
+    imposed: Imposed,
+    seats: CpuSeats,
+    keep_trace: bool,
+    watch: &mut W,
+    pair: &str,
+    max_turns: i64,
+) -> Result<WholeGame, Interrupted> {
+    let started = Instant::now();
+    let mut trace = Trace::of(&origin, keep_trace);
+    let (facts, end) = run(&origin, imposed, seats, Some(&mut trace), watch, pair, max_turns)?;
     let engine = started.elapsed().saturating_sub(trace.spent);
     let (fingerprint, trace) = trace.fingerprint();
 
@@ -245,7 +277,7 @@ pub(crate) fn play_turned(
     Ok((count, values, turns))
 }
 
-/// La boucle, une seule pour les six : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
+/// La boucle, une seule pour toutes : les faits et l'état d'arrivée, chaque entrée confiée à la trace s'il y en a une.
 /// `watch` la regarde sans rien y changer ; elle est compilée une fois par observateur
 /// ([`crate::count`](crate::count#le-cout-nul)).
 fn run<W: Watch>(
@@ -275,10 +307,11 @@ fn run<W: Watch>(
             Advanced::Taken(step) => {
                 watch.stepped(&step).map_err(Unserved::from)?;
                 if let Some(trace) = &mut trace {
-                    trace.push(&Entry::Step {
+                    let entry = Entry::Step {
                         step: step.payload(),
                         state: &step.state,
-                    });
+                    };
+                    trace.push(&entry, watch);
                 }
                 state = step.state;
                 continue;
@@ -287,10 +320,11 @@ fn run<W: Watch>(
         };
         let (fact, after) = answer(&referee, imposed, &respondents, rested, watch, pair)?;
         if let Some(trace) = &mut trace {
-            trace.push(&Entry::Answer {
+            let entry = Entry::Answer {
                 fact: fact.payload(),
                 state: &after,
-            });
+            };
+            trace.push(&entry, watch);
         }
         facts.push(fact);
         state = after;

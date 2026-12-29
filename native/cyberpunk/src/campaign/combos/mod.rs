@@ -1,17 +1,15 @@
-//! Les combos d'une campagne (cyberpunk E15/3.3) : la partie `combos` d'une position, dont `document/engine/combos.md` est le
+//! Les chaînes d'une campagne (cyberpunk E17/2.8) : la partie `combos` d'une position, dont `document/engine/combos.md` est le
 //! contrat.
 //!
 //! <a id="deux-temps"></a>
 //! **Rien n'est compté pendant que les parties se jouent.** Classer par value demande d'avoir tout compté avant de couper : une
-//! suite peu jouée peut monter. Chaque partie ne laisse donc que ses tours ([`record`]), environ 3 Ko avec le compte qui suit, et le
-//! compte se fait après, un siège à la fois ([`count`]) :
+//! chaîne peu jouée peut monter. Chaque partie ne laisse donc que ses tours et ses liens ([`record`]), et le compte se fait après, un
+//! siège à la fois ([`count`]) :
 //!
-//! 1. un premier passage sur les parties additionne, pour CHAQUE suite, sa value et ses parties — deux nombres ;
-//! 2. la coupe garde les `limit` premières de la famille, toutes longueurs confondues et chacune à value positive, et leurs débuts ;
-//! 3. un second passage ne cherche que celles-là, et en compte tout : les façons ne le sont donc que des combos gardées.
-//!
-//! Les suites hors du graphe ne passent par là que si la configuration demande `outside` ; elles ont alors leur propre coupe, et n'en
-//! changent aucune aux combos.
+//! 1. un premier passage sur les parties additionne, pour CHAQUE chaîne, sa value et ses parties — deux nombres ;
+//! 2. la coupe garde les `limit` premières, toutes longueurs confondues et chacune à value positive, et leurs débuts ;
+//! 3. un second passage ne cherche que celles-là, et en compte tout : les façons et les racines ouvertes ne le sont donc que des
+//!    chaînes gardées.
 //!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
@@ -26,22 +24,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::synthesis::Position;
-use crate::count::{ValueTurn, catalogue};
+use crate::count::ValueTurn;
 use crate::whole_game::MAX_TURNS;
 
-/// Ce que PHP envoie pour compter les combos : le service n'a ni l'index des interactions, ni `values.json`.
+/// Ce que PHP envoie pour compter les chaînes : le service n'a pas `values.json`.
 #[derive(Debug, Clone)]
 pub struct Asked {
     limit: usize,
-    links: Links,
     readings: Readings,
-}
-
-/// Quelles cartes sont liées : une case par couple de cartes du corpus, dans les deux sens.
-#[derive(Debug, Clone)]
-struct Links {
-    linked: Vec<bool>,
-    cards: usize,
 }
 
 /// L'échelle d'une value, dans l'ordre des clefs de `points`.
@@ -89,14 +79,13 @@ struct Points {
 #[serde(deny_unknown_fields)]
 struct Body {
     limit: usize,
-    links: Vec<(String, String)>,
     readings: Readings,
 }
 
 impl Asked {
     /// Lit la clef `combos` d'une requête ; `Err` dit ce qui n'y tient pas.
     pub fn read(value: &Value) -> Result<Asked, String> {
-        let Body { limit, links, readings } = Body::deserialize(value).map_err(|error| error.to_string())?;
+        let Body { limit, readings } = Body::deserialize(value).map_err(|error| error.to_string())?;
         if limit == 0 {
             return Err("« limit » est un entier d'au moins 1".to_owned());
         }
@@ -109,11 +98,7 @@ impl Asked {
             scale.covers().map_err(|why| format!("« readings.{name} » : {why}"))?;
         }
 
-        Ok(Asked {
-            limit,
-            links: Links::of(&links)?,
-            readings,
-        })
+        Ok(Asked { limit, readings })
     }
 
     /// L'avance d'un joueur à la fin de son tour `turn` (`combos.md#chiffrer`), en points.
@@ -179,27 +164,5 @@ impl Scale {
 impl Line {
     fn holds(&self, position: Position, turn: i64) -> bool {
         self.position == position && self.from_turn <= turn && self.to_turn.is_none_or(|last| turn <= last)
-    }
-}
-
-impl Links {
-    fn of(pairs: &[(String, String)]) -> Result<Links, String> {
-        let cards = catalogue().len();
-        let number = |slug: &str| {
-            let found = catalogue().binary_search(&slug);
-            found.map_err(|_| format!("« links » nomme {slug}, qui n'est pas une carte du corpus"))
-        };
-        let mut linked = vec![false; cards * cards];
-        for (one, other) in pairs {
-            let (one, other) = (number(one)?, number(other)?);
-            linked[one * cards + other] = true;
-            linked[other * cards + one] = true;
-        }
-
-        Ok(Links { linked, cards })
-    }
-
-    fn between(&self, one: u16, other: u16) -> bool {
-        self.linked[usize::from(one) * self.cards + usize::from(other)]
     }
 }

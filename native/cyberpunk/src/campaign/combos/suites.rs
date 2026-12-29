@@ -1,35 +1,51 @@
-//! Les suites d'une partie, pour un siège : chaque choix de deux à quatre de ses coups, dans leur ordre, dans une fenêtre de quatre
-//! tours, qui est d'une [`Family`] ; et de chaque suite, la seule fois où elle creuse le plus (`combos.md#depart`).
+//! Les chaînes d'une partie, pour un siège : chaque choix de deux à quatre de ses plays, dans leur ordre, dans une fenêtre de quatre
+//! tours, où chaque carte après la première est liée à une d'avant ; et de chaque chaîne, la seule fois où elle creuse le plus
+//! (`combos.md#depart`).
 
-use std::cmp::Reverse;
+use std::cmp::{Ordering, Reverse};
 use std::collections::HashSet;
 use std::hash::{BuildHasherDefault, Hasher};
 
-use super::Links;
-use super::record::Seen;
+use serde::Serialize;
+
+use super::record::{Linked, Seen};
+use crate::count::Form;
 
 pub(super) const LENGTHS: [usize; 3] = [2, 3, 4];
 
 const LONGEST: usize = 4;
 
-/// Le nombre de tours entre la première carte et la dernière, au plus.
+/// Le nombre de tours entre la première carte et la dernière, au plus ; entre une carte mise en main et le tour où elle est jouée aussi.
 const WIDEST: usize = 3;
 
-/// Les cartes d'une suite en un seul nombre : seize bits chacune, la première au plus fort, `numéro + 1`, zéro où il n'y en a
-/// plus. Comparer deux de ces nombres range donc les suites comme la synthèse range ses lignes : carte par carte, la plus
-/// courte d'abord.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(super) struct Suite(u64);
+/// Les couples de places d'une chaîne, dans l'ordre de ses liens : la plus tardive des deux cartes, puis l'autre.
+const PAIRS: [(usize, usize); 6] = [(0, 1), (0, 2), (1, 2), (0, 3), (1, 3), (2, 3)];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Family {
-    /// Une combo : chaque carte après la première est liée à une d'avant.
-    Graph,
-    /// Une candidate : aucune n'est liée à une autre.
-    Outside,
+/// L'identité d'une chaîne : ses cartes, et tout ce qui les lie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) struct Suite {
+    cards: Cards,
+    links: Between,
 }
 
-/// Une suite jouée dans une partie, et sa fenêtre.
+/// Les cartes en un seul nombre : seize bits chacune, la première au plus fort, `numéro + 1`, zéro où il n'y en a plus. Comparer deux
+/// de ces nombres range donc les chaînes comme la synthèse range ses lignes : carte par carte, la plus courte d'abord.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cards(u64);
+
+/// Les liens en un seul nombre : huit bits par couple de [`PAIRS`], ceux de [`Linked::bit`]. Un bit plus faible est donc un lien plus tôt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Between(u64);
+
+/// Un lien d'une ligne : `from` et `to`, des places dans `cards`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub(super) struct Row {
+    from: usize,
+    to: usize,
+    form: Form,
+}
+
+/// Une chaîne jouée dans une partie, et sa fenêtre.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Found {
     pub(super) suite: Suite,
@@ -38,8 +54,8 @@ pub(super) struct Found {
     pub(super) to: usize,
 }
 
-/// Le hachage d'une suite, qui est déjà un nombre : une multiplication, là où celui de la bibliothèque standard se protège de
-/// clefs qu'un adversaire choisirait.
+/// Le hachage d'une chaîne, qui est déjà deux nombres : une multiplication pour chacun, là où celui de la bibliothèque standard se
+/// protège de clefs qu'un adversaire choisirait.
 #[derive(Default)]
 pub(super) struct SuiteHasher(u64);
 
@@ -51,38 +67,102 @@ impl Hasher for SuiteHasher {
     }
 
     fn write(&mut self, _bytes: &[u8]) {
-        unreachable!("une suite est un u64")
+        unreachable!("une chaîne est faite de u64")
     }
 
-    fn write_u64(&mut self, suite: u64) {
-        let mixed = suite.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    fn write_u64(&mut self, part: u64) {
+        let mixed = (self.0.rotate_left(23) ^ part).wrapping_mul(0x9E37_79B9_7F4A_7C15);
         self.0 = mixed ^ (mixed >> 32);
     }
 }
 
-impl Suite {
-    const EMPTY: Suite = Suite(0);
+impl PartialOrd for Between {
+    fn partial_cmp(&self, other: &Between) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
 
-    fn then(self, length: usize, card: u16) -> Suite {
-        Suite(self.0 | (u64::from(card) + 1) << (16 * (LONGEST - 1 - length)))
+/// Lien par lien, la plus courte liste d'abord quand l'une commence l'autre.
+impl Ord for Between {
+    fn cmp(&self, other: &Between) -> Ordering {
+        let differ = self.0 ^ other.0;
+        if differ == 0 {
+            return Ordering::Equal;
+        }
+        // Le premier lien que l'une a et pas l'autre : l'autre a ensuite un lien plus tardif, ou rien.
+        let first = differ & differ.wrapping_neg();
+        let after = |links: u64| links & !(first | (first - 1)) != 0;
+        if self.0 & first != 0 {
+            if after(other.0) {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            }
+        } else if after(self.0) {
+            Ordering::Greater
+        } else {
+            Ordering::Less
+        }
+    }
+}
+
+impl Suite {
+    fn starting(card: u16) -> Suite {
+        Suite {
+            cards: Cards((u64::from(card) + 1) << (16 * (LONGEST - 1))),
+            links: Between(0),
+        }
+    }
+
+    /// La même, `card` ajoutée à la place `length`, liée par `masks[place]` à chaque carte d'avant.
+    fn then(self, length: usize, card: u16, masks: [u8; LONGEST]) -> Suite {
+        let mut links = self.links.0;
+        for (at, _) in PAIRS.iter().enumerate().filter(|(_, pair)| pair.1 == length) {
+            links |= u64::from(masks[PAIRS[at].0]) << (8 * at);
+        }
+
+        Suite {
+            cards: Cards(self.cards.0 | (u64::from(card) + 1) << (16 * (LONGEST - 1 - length))),
+            links: Between(links),
+        }
     }
 
     pub(super) fn cards(self) -> impl Iterator<Item = u16> {
-        let at = move |place: usize| (self.0 >> (16 * (LONGEST - 1 - place))) as u16;
+        let at = move |place: usize| (self.cards.0 >> (16 * (LONGEST - 1 - place))) as u16;
 
         (0..LONGEST).map(at).take_while(|&card| card > 0).map(|card| card - 1)
+    }
+
+    pub(super) fn links(self) -> Vec<Row> {
+        let mut rows = Vec::new();
+        for (at, &(earlier, later)) in PAIRS.iter().enumerate() {
+            let mask = (self.links.0 >> (8 * at)) as u8;
+            for (rank, form) in Form::ALL.into_iter().enumerate() {
+                for (backwards, from, to) in [(0, earlier, later), (1, later, earlier)] {
+                    if mask & (1 << (2 * rank + backwards)) != 0 {
+                        rows.push(Row { from, to, form });
+                    }
+                }
+            }
+        }
+
+        rows
     }
 
     pub(super) fn length(self) -> usize {
         self.cards().count()
     }
 
-    /// Son [début](super), sans sa dernière carte ; deux cartes n'en ont pas.
+    /// Son [début](super), sans sa dernière carte ni ce qui la lie ; deux cartes n'en ont pas.
     pub(super) fn beginning(self) -> Option<Suite> {
         let length = self.length();
-        let kept = u64::MAX << (16 * (LONGEST + 1 - length));
+        let cards = u64::MAX << (16 * (LONGEST + 1 - length));
+        let pairs = PAIRS.iter().filter(|pair| pair.1 < length - 1).count();
 
-        (length > 2).then_some(Suite(self.0 & kept))
+        (length > 2).then_some(Suite {
+            cards: Cards(self.cards.0 & cards),
+            links: Between(self.links.0 & ((1 << (8 * pairs)) - 1)),
+        })
     }
 }
 
@@ -90,89 +170,140 @@ impl Suite {
 #[derive(Default)]
 pub(super) struct Finder {
     plays: Vec<(usize, u16)>,
+    /// Ce qui lie chaque play à un plus tardif : la place `avant × plays + après`.
+    masks: Vec<u8>,
+    /// Les plays qui sont la racine d'une chaîne de la partie.
+    roots: Vec<bool>,
     pub(super) found: Vec<Found>,
+    /// Les racines que chaque chaîne a ouvertes dans la partie, une fois par carte, quelle que soit sa fois retenue.
+    pub(super) opened: Vec<(Suite, u16)>,
 }
 
 impl Finder {
-    /// Remplit [`Finder::found`], une ligne par suite, dans leur ordre. `among` borne la recherche à ces suites, dont chaque début doit
-    /// être.
-    pub(super) fn find(
-        &mut self,
-        game: &Seen<'_>,
-        links: &Links,
-        family: Family,
-        among: Option<&HashSet<Suite, Hashing>>,
-    ) {
+    /// Remplit [`Finder::found`], une ligne par chaîne, dans leur ordre. `among` borne la recherche à ces chaînes, dont chaque début
+    /// doit être ; seule une recherche bornée remplit [`Finder::opened`].
+    pub(super) fn find(&mut self, game: &Seen<'_>, among: Option<&HashSet<Suite, Hashing>>) {
         self.plays.clear();
         self.found.clear();
+        self.opened.clear();
+        if game.links.is_empty() {
+            return;
+        }
         for turn in 1..=game.turns() {
             self.plays.extend(game.cards(turn).iter().map(|&card| (turn, card)));
         }
-        let search = Search {
+        let count = self.plays.len();
+        self.masks.clear();
+        self.masks.resize(count * count, 0);
+        self.roots.clear();
+        self.roots.resize(count, false);
+        for link in game.links {
+            let (one, other) = link.plays();
+            self.masks[one * count + other] |= link.bit();
+            self.roots[one] |= self.plays[other].0 - self.plays[one].0 <= WIDEST;
+        }
+        let mut search = Search {
             game,
-            links,
-            family,
             among,
             plays: &self.plays,
+            masks: &self.masks,
+            roots: &self.roots,
+            found: &mut self.found,
+            opened: &mut self.opened,
         };
-        for (at, &(turn, card)) in self.plays.iter().enumerate() {
-            search.after(
-                at,
-                turn,
-                &mut [card, 0, 0, 0],
-                1,
-                Suite::EMPTY.then(0, card),
-                &mut self.found,
-            );
+        for (at, &(_, card)) in self.plays.iter().enumerate() {
+            if self.roots[at] {
+                search.after(&mut [at, 0, 0, 0], 1, Suite::starting(card));
+            }
         }
         // À value égale, la fenêtre qui commence le plus tôt, puis la plus courte.
         self.found
             .sort_unstable_by_key(|one| (one.suite, Reverse(one.value), one.from, one.to));
         self.found.dedup_by_key(|one| one.suite);
+        self.opened.sort_unstable();
+        self.opened.dedup();
     }
 }
 
 struct Search<'a> {
     game: &'a Seen<'a>,
-    links: &'a Links,
-    family: Family,
     among: Option<&'a HashSet<Suite, Hashing>>,
     plays: &'a [(usize, u16)],
+    masks: &'a [u8],
+    roots: &'a [bool],
+    found: &'a mut Vec<Found>,
+    opened: &'a mut Vec<(Suite, u16)>,
 }
 
 impl Search<'_> {
-    /// Chaque coup d'après `at` qui prolonge la suite `cards[..length]`, commencée au tour `from`.
-    fn after(
-        &self,
-        at: usize,
-        from: usize,
-        cards: &mut [u16; LONGEST],
-        length: usize,
-        suite: Suite,
-        found: &mut Vec<Found>,
-    ) {
-        for (next, &(to, card)) in self.plays.iter().enumerate().skip(at + 1) {
+    fn between(&self, one: usize, other: usize) -> u8 {
+        self.masks[one * self.plays.len() + other]
+    }
+
+    /// Chaque play d'après le dernier de `ranks[..length]` qui prolonge cette chaîne.
+    fn after(&mut self, ranks: &mut [usize; LONGEST], length: usize, suite: Suite) {
+        let from = self.plays[ranks[0]].0;
+        for next in ranks[length - 1] + 1..self.plays.len() {
+            let (to, card) = self.plays[next];
             if to - from > WIDEST {
                 return;
             }
-            let linked = cards[..length].iter().any(|&before| self.links.between(before, card));
-            if linked != (self.family == Family::Graph) {
+            let mut masks = [0; LONGEST];
+            for (mask, &before) in masks.iter_mut().zip(&ranks[..length]) {
+                *mask = self.between(before, next);
+            }
+            if masks == [0; LONGEST] {
                 continue;
             }
-            let longer = suite.then(length, card);
+            let longer = suite.then(length, card, masks);
             if self.among.is_some_and(|among| !among.contains(&longer)) {
                 continue;
             }
-            found.push(Found {
+            self.found.push(Found {
                 suite: longer,
                 value: self.game.value(from, to),
                 from,
                 to,
             });
+            ranks[length] = next;
+            if self.among.is_some() {
+                self.opens(&ranks[..=length], longer);
+            }
             if length + 1 < LONGEST {
-                cards[length] = card;
-                self.after(next, from, cards, length + 1, longer, found);
+                self.after(ranks, length + 1, longer);
             }
         }
+    }
+
+    /// Les racines que ces plays ont ouvertes (`combos.md#ouvre`) : une carte que l'effet de l'un d'eux a mise en main, le dernier
+    /// l'ayant fait ou déclenché, au plus tard à son tour ; jouée ensuite, trois tours après au plus, et liée à aucun d'eux.
+    fn opens(&mut self, ranks: &[usize], suite: Suite) {
+        let last = ranks[ranks.len() - 1];
+        for one in self.game.brought {
+            let play = usize::from(one.play);
+            let (by, with) = (usize::from(one.by), one.with.map(usize::from));
+            if self.roots[play]
+                && play > last
+                && ranks.contains(&by)
+                && (by == last || with == Some(last))
+                && usize::from(one.turn) <= self.plays[last].0
+                && self.plays[play].0 - usize::from(one.turn) <= WIDEST
+                && ranks.iter().all(|&rank| self.between(rank, play) == 0)
+            {
+                self.opened.push((suite, self.plays[play].1));
+            }
+        }
+    }
+}
+
+impl Linked {
+    /// Les deux plays, le premier joué d'abord.
+    fn plays(self) -> (usize, usize) {
+        (usize::from(self.from.min(self.to)), usize::from(self.from.max(self.to)))
+    }
+
+    /// Un bit par forme et par sens, dans l'ordre des formes.
+    fn bit(self) -> u8 {
+        1 << (2 * self.form as u8 + u8::from(self.from > self.to))
     }
 }

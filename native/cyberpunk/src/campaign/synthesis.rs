@@ -21,9 +21,9 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `combos`. Une version majeure (ADR 0911, 0933) : `limit` y compte les suites
-/// d'un siège toutes longueurs confondues, et `outside` n'y est que demandée.
-pub const FORMAT: &str = "2.0";
+/// Le format courant, écrit quand la configuration demande `combos`. Une version majeure (ADR 0911, 0936) : ses lignes sont des chaînes,
+/// des cartes liées par un fait de la partie, et non plus des cartes liées sur le papier.
+pub const FORMAT: &str = "3.0";
 
 /// Le format d'une campagne où un siège cherche, et qui ne demande pas ses combos : la part `search` en plus.
 pub const WITH_SEARCH: &str = "1.2";
@@ -73,7 +73,7 @@ pub(super) struct Played {
     pub(super) variant: Variant,
     pub(super) count: GameCount,
     pub(super) values: Option<ValueCount>,
-    /// Ce dont se comptent les combos.
+    /// Ce dont se comptent les chaînes.
     pub(super) turns: Option<[SeatPlays; 2]>,
 }
 
@@ -89,7 +89,7 @@ struct Against {
     results: BTreeMap<Side, Score>,
     gaps: BTreeMap<(Side, Side), Gap>,
     values: BTreeMap<Side, ValueCount>,
-    /// Les parties dont se comptent les combos, par position du deck étudié ; vides sans elles.
+    /// Les parties dont se comptent les chaînes, par position du deck étudié ; vides sans elles.
     recorded: [Recorded; 2],
 }
 
@@ -142,12 +142,11 @@ impl<'a> Tally<'a> {
         }
     }
 
-    /// Les combos de chaque signature, comptées une fois toutes les parties jouées : un siège d'une position par tâche.
+    /// Les chaînes de chaque signature, comptées une fois toutes les parties jouées : un siège d'une position par tâche.
     fn combos(&self, campaign: &Campaign, threads: NonZeroUsize) -> BTreeMap<&'a str, [Combos; 2]> {
         let Some(asked) = &campaign.combos else {
             return BTreeMap::new();
         };
-        let outside = campaign.configuration.asks(Part::Outside);
         let tasks: Vec<(&'a str, &Recorded, Position, usize)> = self
             .0
             .iter()
@@ -160,7 +159,7 @@ impl<'a> Tally<'a> {
             .collect();
         let counted = threads::fold(threads, tasks.len(), BTreeMap::new, |counted, task| {
             let (signature, recorded, position, seat) = tasks[task];
-            let combos = SeatCombos::count(asked, recorded, seat, position, outside);
+            let combos = SeatCombos::count(asked, recorded, seat, position);
             counted.insert((signature, position, seat), combos);
             Ok::<(), Infallible>(())
         });

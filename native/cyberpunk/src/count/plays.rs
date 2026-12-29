@@ -1,9 +1,9 @@
 //! Ce qu'une partie laisse aux combos (cyberpunk E15/3.3, `document/engine/combos.md`) : pour chaque siège et chacun de ses
-//! propres tours, ses coups dans l'ordre, ses quatre mesures et son relevé de values. **Aucune combo n'est comptée ici** : la
-//! campagne les lit de ces tours, une fois toutes les parties jouées ([`crate::campaign`]).
+//! propres tours, ses plays dans l'ordre, ses quatre mesures et son relevé de values ; et les [liens](super::links) de ses cartes.
+//! **Aucune chaîne n'est comptée ici** : la campagne les lit de ces tours, une fois toutes les parties jouées ([`crate::campaign`]).
 //!
-//! <a id="un-coup"></a>
-//! **Un coup** est une carte jouée, une Legend appelée ou la carte d'une ligne activée, par son siège, pendant son propre tour
+//! <a id="un-play"></a>
+//! **Un play** est une carte jouée, une Legend appelée ou la carte d'une ligne activée, par son siège, pendant son propre tour
 //! (`combos.md#action`). Il prend sa place quand sa réponse est jouée ; une carte qu'un effet fait jouer ou appeler, quand son
 //! instruction est résolue, donc après sa source.
 //!
@@ -14,6 +14,9 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use serde::Serialize;
+
+use super::links::{Form, Links, SeatLinks};
 use super::measured::Measured;
 use super::{ValueCount, ValueTurn, Values, Watch};
 use crate::cards::CardBook;
@@ -22,7 +25,7 @@ use crate::fact::Fact;
 use crate::policy::PolicyAnswer;
 use crate::referee::{Guard, ImposedStep, InstructionBody, Revealed, StepTaken};
 use crate::request::{ActionKind, Offer};
-use crate::state::GameState;
+use crate::state::{GameState, to_php_json};
 use crate::turn::TurnStep;
 
 /// Les clefs de toutes les cartes, par octets : la place d'une carte y est son numéro dans une suite, dont l'ordre est donc
@@ -39,8 +42,14 @@ pub(crate) fn catalogue() -> &'static [&'static str] {
     &CATALOGUE
 }
 
-/// Les propres tours d'un siège, le premier d'abord.
-pub(crate) type SeatPlays = Vec<OwnTurn>;
+/// Ce qu'un siège a joué.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct SeatPlays {
+    /// Ses propres tours, le premier d'abord.
+    pub(crate) turns: Vec<OwnTurn>,
+    /// Ce que ses cartes se sont fait, chacune par le rang de son play dans tous ces tours mis bout à bout.
+    pub(crate) links: SeatLinks,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OwnTurn {
@@ -48,7 +57,7 @@ pub(crate) struct OwnTurn {
     pub(crate) reading: ValueTurn,
     /// Power jouée, €$ dépensés, Power adverse vaincue, Gigs volés, de son début au début du tour adverse.
     pub(crate) measures: [i64; 4],
-    /// [Ses coups](self#un-coup), dans l'ordre, chacun par sa place dans [`catalogue`].
+    /// [Ses plays](self#un-play), dans l'ordre, chacun par sa place dans [`catalogue`].
     pub(crate) cards: Vec<u16>,
 }
 
@@ -58,15 +67,16 @@ pub(crate) struct Plays {
     /// La carte de chaque identité : un Program qui se résout n'est dans aucune zone (4.14.2).
     pub(super) cards: HashMap<String, u16>,
     seats: [Seat; 2],
+    links: Links,
     /// La Main Phase du tour en cours s'est ouverte ([pourquoi](self#un-tour)).
     open: bool,
 }
 
 struct Seat {
     measured: Measured,
-    /// Les coups du propre tour en cours.
+    /// Les plays du propre tour en cours.
     playing: Vec<u16>,
-    turns: SeatPlays,
+    turns: Vec<OwnTurn>,
 }
 
 impl Plays {
@@ -94,6 +104,7 @@ impl Plays {
             values: Values::of(origin)?,
             cards,
             seats: [seat(0)?, seat(1)?],
+            links: Links::new()?,
             open: false,
         })
     }
@@ -105,12 +116,16 @@ impl Plays {
             let reading = self.values.cut(end, seat)?;
             self.seats[seat].ends(reading);
         }
-        let turns = self.seats.map(|seat| seat.turns);
+        let [zero, one] = self.seats.map(|seat| seat.turns);
+        let [zeros, ones] = self
+            .links
+            .settled([&zero, &one].map(|turns| turns.iter().map(|turn| turn.cards.len()).sum()));
+        let plays = [(zero, zeros), (one, ones)].map(|(turns, links)| SeatPlays { turns, links });
 
-        Ok((turns, self.values.settled(end, deck)?))
+        Ok((plays, self.values.settled(end, deck)?))
     }
 
-    /// Ces cartes viennent d'être jouées, appelées ou activées par `seat` : des coups si c'est son tour.
+    /// Ces cartes viennent d'être jouées, appelées ou activées par `seat` : des plays si c'est son tour.
     fn plays<'a>(
         &mut self,
         state: &GameState,
@@ -141,9 +156,53 @@ impl Plays {
             .ok_or_else(|| Guard::invalid("unread_turn", "un tour fini sans relevé"))?;
         self.seats[ended].ends(reading);
         self.seats[1 - ended].measured.take();
+        self.links.turn_ended(ended);
         self.open = false;
 
         Ok(())
+    }
+}
+
+/// Un play, dit dans la trace.
+#[derive(Serialize)]
+struct Named {
+    play: u16,
+    turn: usize,
+    card: &'static str,
+}
+
+/// Un lien à côté du fait qui le fonde ([`Watch::noted`]) ; `late` : fait après le tour de la seconde carte, aucune chaîne ne le lit.
+#[derive(Serialize)]
+struct NotedLink {
+    seat: usize,
+    form: Form,
+    from: Named,
+    to: Named,
+    late: bool,
+}
+
+/// Une carte qu'un effet vient de mettre en main.
+#[derive(Serialize)]
+struct NotedBrought {
+    seat: usize,
+    card: &'static str,
+    by: Named,
+    with: Option<Named>,
+}
+
+impl Plays {
+    /// Le play de ce rang, qui est au plus celui qui vient d'être joué.
+    fn named(&self, seat: usize, play: u16) -> Named {
+        let Seat { playing, turns, .. } = &self.seats[seat];
+        let turns = turns.iter().map(|turn| &turn.cards).chain([playing]).enumerate();
+        let mut plays = turns.flat_map(|(turn, cards)| cards.iter().map(move |&card| (turn + 1, card)));
+        let (turn, card) = plays.nth(usize::from(play)).expect("un lien nomme deux cartes jouées");
+
+        Named {
+            play,
+            turn,
+            card: catalogue()[usize::from(card)],
+        }
     }
 }
 
@@ -170,6 +229,7 @@ impl Watch for Plays {
                 _ => {}
             }
         }
+        self.links.stepped(step)?;
         match step.step {
             ImposedStep::Turn(TurnStep::OpenMainPhase) => self.open = true,
             ImposedStep::Turn(TurnStep::BeginTurn) => self.turn_ended(&step.state)?,
@@ -189,11 +249,42 @@ impl Watch for Plays {
         for seat in &mut self.seats {
             seat.measured.answered(fact, paid, after)?;
         }
+        self.links.answered(fact, after)?;
         match fact.option() {
             PlayUnit | PlayGear | PlayProgram | PlayLegend | GoSolo | CallLegend | Activate => {
                 self.plays(after, fact.seat(), fact.designates().first())
             }
             _ => Ok(()),
         }
+    }
+
+    fn noted(&self) -> Option<String> {
+        let mut links = Vec::new();
+        let mut brought = Vec::new();
+        for seat in [0, 1] {
+            let (founded, taken) = self.links.last(seat);
+            links.extend(founded.into_iter().map(|link| NotedLink {
+                seat,
+                form: link.form,
+                from: self.named(seat, link.from),
+                to: self.named(seat, link.to),
+                late: self.named(seat, link.from.max(link.to)).turn < usize::from(link.turn),
+            }));
+            brought.extend(taken.into_iter().map(|(card, by, with)| NotedBrought {
+                seat,
+                card: catalogue()[usize::from(self.cards[card])],
+                by: self.named(seat, by),
+                with: with.map(|with| self.named(seat, with)),
+            }));
+        }
+        let written = [
+            (!links.is_empty()).then(|| format!("\"links\":{}", to_php_json(&links))),
+            (!brought.is_empty()).then(|| format!("\"brought\":{}", to_php_json(&brought))),
+        ];
+
+        written
+            .into_iter()
+            .flatten()
+            .reduce(|one, other| format!("{one},{other}"))
     }
 }
