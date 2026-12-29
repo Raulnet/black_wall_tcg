@@ -41,14 +41,14 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         $engine = self::engine(static function (string $method, string $url, array $options) use (&$sent) {
             $sent = [$method, $url, $options['body']];
 
-            return new MockResponse('{"contract":"1.4","content":"3.4","result":{}}');
+            return new MockResponse('{"contract":"1.4","content":"3.5","result":{}}');
         });
 
         $engine->ask($route, ['seed' => 7, 'decks' => []]);
 
         self::assertSame(
             ['POST', 'http://engine:8080/cyberpunk_tcg/' . $path,
-                '{"contract":"1.4","content":"3.4","seed":7,"decks":[]}'],
+                '{"contract":"1.4","content":"3.5","seed":7,"decks":[]}'],
             $sent,
         );
     }
@@ -72,7 +72,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_each_status_is_its_outcome(int $status, string $key, NativeGameOutcome $outcome): void
     {
         $answer = self::engine(new MockResponse(
-            sprintf('{"contract":"1.4","content":"3.4","%s":{"message":"mot pour mot","rule":null}}', $key),
+            sprintf('{"contract":"1.4","content":"3.5","%s":{"message":"mot pour mot","rule":null}}', $key),
             ['http_code' => $status],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -99,7 +99,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
         string $key,
         NativeGameOutcome $outcome,
     ): void {
-        $envelope = '{"contract":"1.4","content":"3.4",';
+        $envelope = '{"contract":"1.4","content":"3.5",';
         $last = 500 === $status
             ? '{"contract":"1.4","error":{"code":"engine_failure","message":"mot pour mot"}}'
             : $envelope . '"' . $key . '":{"message":"mot pour mot"}}';
@@ -120,7 +120,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
                 },
             ));
 
-            self::assertSame('{"contract":"1.4","content":"3.4","seed":7,"progressEvery":3}', $sent);
+            self::assertSame('{"contract":"1.4","content":"3.5","seed":7,"progressEvery":3}', $sent);
             self::assertSame([[0, 104], [12, 104]], $told);
             self::assertSame([$outcome, 'mot pour mot'], [$answer->outcome, $answer->payload['message']]);
         }
@@ -130,7 +130,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     #[DataProvider('memories')]
     public function test_the_memory_of_the_engine_is_carried_beside_the_answer(string $key, ?int $memory): void
     {
-        $line = '{"contract":"1.5","content":"3.4",' . $key . '"result":{"games":4}}';
+        $line = '{"contract":"1.5","content":"3.5",' . $key . '"result":{"games":4}}';
         $progress = new CampaignProgress(1, static fn () => null);
         foreach ([null, $progress] as $asked) {
             $answer = self::engine(new MockResponse($line . (null === $asked ? '' : "\n")))
@@ -151,7 +151,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_a_request_refused_before_it_plays_is_no_stream(): void
     {
         $refused = new MockResponse(
-            '{"contract":"1.4","content":"3.4","refusal":{"message":"liste refusée"}}',
+            '{"contract":"1.4","content":"3.5","refusal":{"message":"liste refusée"}}',
             ['http_code' => 422],
         );
         $answer = self::engine($refused)->askWithin(NativeGameRoute::Campaign, [], 5, new CampaignProgress(
@@ -165,7 +165,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_a_stream_cut_before_its_answer_is_unavailable(): void
     {
         $cut = new MockResponse((static function (): \Generator {
-            yield '{"contract":"1.4","content":"3.4","progress":{"done":1,"total":104}}' . "\n";
+            yield '{"contract":"1.4","content":"3.5","progress":{"done":1,"total":104}}' . "\n";
             throw new TransportException('Connection reset');
         })());
 
@@ -179,7 +179,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     public function test_the_durations_announced_are_carried_beside_the_answer(?string $header, array $timings): void
     {
         $answer = self::engine(new MockResponse(
-            '{"contract":"1.4","content":"3.4","result":{"seed":7}}',
+            '{"contract":"1.4","content":"3.5","result":{"seed":7}}',
             ['response_headers' => null === $header ? [] : ['Server-Timing' => $header]],
         ))->ask(NativeGameRoute::Play, []);
 
@@ -220,7 +220,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
     {
         yield 'no engine for this game' => [404, '{"contract":"1.4","error":{"code":"no_engine","message":"…"}}'];
         yield 'a body that is not JSON' => [200, '<html>'];
-        yield 'a 200 without its result' => [200, '{"contract":"1.4","content":"3.4"}'];
+        yield 'a 200 without its result' => [200, '{"contract":"1.4","content":"3.5"}'];
     }
 
     /** Two at a time out of four: a third is sent once one is answered, whatever the status, each under its own key. */
@@ -234,7 +234,7 @@ final class CyberpunkNativeGameEngineTest extends KernelTestCase
             $key = [200 => 'result', 422 => 'refusal', 500 => 'error'][$statuses[$seed]];
 
             return new MockResponse(
-                sprintf('{"contract":"1.4","content":"3.4","%s":{"seed":%d}}', $key, $seed),
+                sprintf('{"contract":"1.4","content":"3.5","%s":{"seed":%d}}', $key, $seed),
                 ['http_code' => $statuses[$seed]],
             );
         });

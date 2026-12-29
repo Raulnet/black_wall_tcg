@@ -533,6 +533,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `startTurn` | le tour propre du siège où cette fois commence ; celui qui suit, si elle commence [pendant le tour adverse](#tour) | `games` : **le tour moyen de départ** |
 | `gap` | [l'écart](#ecart) : les tours entre sa première carte et sa dernière | `games` : **l'écart moyen** |
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
+| `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained` | [les Units et les vols possibles](#units) gagnés sur la fenêtre, par le siège et par l'autre ; absentes sans `units` | `games` |
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
 | `examples` | [quelques rangs](#exemples) | — |
 | `opens` | [les racines qu'elle a ouvertes](#ouvre) : `card`, `games`, `wins` ; `[]` quand il n'y en a pas | `games` de la ligne |
@@ -569,6 +570,21 @@ propres tours, de son début au début du tour adverse qui suit, effets de fin d
 - **Plus l'écart est grand, plus les mesures le sont** : deux chaînes d'écarts différents se comparent [par tour](#ecart-publie), pas par partie. La value n'a pas ce défaut : elle retire ce que
   l'adversaire a gagné pendant les mêmes tours.
 - **Deux chaînes qui ont la même fenêtre ont la même value et les mêmes mesures** pour cette partie, quel que soit leur nombre de cartes. Seules les parties où l'une est jouée sans l'autre les séparent.
+
+<a id="units"></a>
+### Les Units et les vols possibles
+
+Demandés par `units`, à côté des mesures. **[Deux relevés](../values/README.md#units)** pris avec la Power, le nombre d'Units qui peuvent attaquer et les Gigs qu'elles peuvent voler, font quatre sommes :
+
+| Clef | Ce qu'elle compte |
+|---|---|
+| `unitsGained`, `stealsGained` | ce que le siège en a gagné sur [la fenêtre retenue](#depart) |
+| `rivalUnitsGained`, `rivalStealsGained` | ce que l'autre en a gagné pendant ce temps |
+
+- **Un gain est une différence entre deux tours, comme [la value](#moments)**, prise aux mêmes moments : ce que le field a au dernier tour de la fenêtre, moins ce qu'il avait avant le premier. Il est négatif quand le field a fondu.
+- **La value ne les lit pas.** Ni [la fois retenue](#depart), ni [les lignes gardées](#limite), ni leur classement n'en dépendent : une campagne rend les mêmes chaînes avec ou sans eux.
+- **Ce qu'ils disent** : une chaîne qui pose trois petites Units et une qui en pose une grosse se séparent, à Power égale.
+- **Ce qu'ils ne disent pas** : que ces Units viennent de la chaîne, ni que ces Gigs seront volés. Une Unit posée au dernier tour a le Lag et n'y est pas encore. `gigsStolen` compte les vols faits, sur tous les tours ; `stealsGained` ce que le field du dernier tour pourrait faire de plus qu'avant.
 
 <a id="derives"></a>
 ### Les dérives
@@ -953,7 +969,7 @@ situation, le début sous la même clef, et une ligne par issue. Pas ici : un d�
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
@@ -1009,6 +1025,22 @@ Son sixième tour ne compte pas : les sept Gigs y sont constatés avant la Main 
 | 4 | 25 (0, 2, 1, 10) | 10 (−1, 4, −1, 0) | 40 (0, 4, 2, 10) | 17 (−2, 3, 0, 12) |
 | 5 | 39 (0, 3, 3, 9) | 3 (−2, 4, −2, 3) | 39 (0, 7, 0, 4) | 39 (0, 4, 2, 9) |
 | 6 | — | — | 30 (−1, 9, −2, 0) | — : 39 répété |
+
+<a id="exemple-units"></a>
+**Leurs Units et leurs vols possibles**, lus à la main dans les traces, Units / vols à la fin de chaque propre tour ; le moteur relève les mêmes :
+
+| Tour | Rang 0, *yyr_river* | Rang 0, adversaire | Rang 1, *yyr_river* | Rang 1, adversaire | Rang 3, *yyr_river* | Rang 3, adversaire |
+|---:|---|---|---|---|---|---|
+| 1 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 2 | 0 / 0 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 1 |
+| 3 | 0 / 0 | 0 / 0 | 1 / 1 | 1 / 1 | 1 / 1 | 0 / 0 |
+| 4 | 2 / 2 | 0 / 0 | 2 / 2 | 2 / 2 | 1 / 1 | 1 / 1 |
+| 5 | 2 / 2 | 1 / 1 | **2 / 1** | 2 / 2 | 2 / 2 | 2 / 2 |
+| 6 | — | — | 0 / 0 | — | **3 / 4** | 2 / 2 |
+
+*Sketchy Ripper*, Power 0, est la seconde Unit du 2 / 1 : elle peut attaquer et ne vole rien. *Meredith Stout*, montée à 10 par *Cyberpsychosis*, fait deux des 4 vols du rang 3, tous faits ce tour-là.
+
+**Les neuf chaînes écrites vont du tour 1 au tour 4** : chacune gagne 2 Units et 2 vols possibles par partie, et l'adversaire 0 au rang 0, 2 au rang 1.
 
 **La vérification** : les deux parties font 49 de Power jouée, 59 €$, 17 de Power vaincue et 7 Gigs, ce que `measures` de cette campagne rend.
 
@@ -1217,6 +1249,13 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - une ligne ou un début est à zéro partie sans être un play nommé ni un de ses débuts ;
 - une ligne à zéro partie compte quelque chose, ou n'a pas zéro liste adverse.
 
+<a id="gardes-units"></a>
+**Celle des Units** ([`SynthesisUnits`](../../Simulation/SynthesisUnits.php)) refuse une synthèse où :
+
+- une de leurs clefs manque à une chaîne, à un tour des values ou à un counter alors que `units` est demandée, ou y est sans l'être ;
+- les vols possibles d'un tour ne peuvent pas venir de cette Power et de ce nombre d'Units ;
+- un counter a retiré plus de vols que de Power, ou une chaîne sans partie a gagné quelque chose.
+
 Elle ne relit pas les faits. **L'exemple tient le reste** : `ChainsExampleTest` compare ce que le moteur relève et ce qu'il compte à [`chains-example.json`](chains-example.json), et `CombosExampleTest` la requête à celle que PHP envoie.
 
 <a id="memoire"></a>
@@ -1231,7 +1270,7 @@ passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 
 **[Les issues](#issues) ajoutent un passage entre les deux**, quand elles sont demandées : la coupe dit quels débuts lire, et chacun se lit sur toutes les cartes liées de chaque partie. Rien n'y est tenu par partie : ce qui grandit est le nombre de branches différentes, environ 100 octets par ligne de `followed` et 80 par ligne de `then`.
 
-Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 28 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main, à quoi [les counters](counters.md#memoire) demandés ajoutent 0,1 à 0,2 Ko, et [le contre](#contre) 0,2 à 0,3 Ko, 8 octets par play et par {Blocker} utilisé des deux sièges. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 28 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main, à quoi [les counters](counters.md#memoire) demandés ajoutent 0,1 à 0,2 Ko, et [le contre](#contre) 0,2 à 0,3 Ko, 8 octets par play et par {Blocker} utilisé des deux sièges. [Les Units et les vols possibles](#units) demandés ajoutent 4 octets par tour, 40 à 50 par partie. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
 
 | Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
 |---:|---:|---:|---:|

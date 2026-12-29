@@ -315,7 +315,30 @@ Un bonus peut donc être négatif, et venir de l'autre joueur : une Legend s'app
 
 **Une même somme peut voler plus ou moins.** Deux Units de Power 5 font 10 et volent 1 Gig par attaque, donc 2. Une seule
 Unit de Power 10 fait 10 et en vole 2 en une attaque. Dix Units de Power 1 en voleraient 10 (9.20.1.2). Ce que la Power
-convertit en Gigs dépend du nombre d'attaquants, pas seulement du total.
+convertit en Gigs dépend du nombre d'attaquants, pas seulement du total. [Deux relevés à côté](#units) le disent.
+
+<a id="units"></a>
+#### À côté d'elle : le nombre d'Units et les vols possibles
+
+**Ce ne sont pas des values**, et aucune ne les lit ([ADR 0952](../../../../../docs/adr/0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md)). Une campagne les relève quand elle demande `units`, au même moment et sur les mêmes Units que la Power :
+
+| Relevé | Ce qu'il dit |
+|---|---|
+| `attackUnits` | combien d'Units font cette Power, une Unit de Power 0 comprise |
+| `possibleSteals` | les Gigs qu'elles peuvent voler en un tour : pour chacune, ⌊Power ÷ 10⌋ + 1 (9.20.1.2), et aucun à Power 0 (9.20.1.1) |
+
+| Field qui peut attaquer | Power | Units | Vols possibles |
+|---|---:|---:|---:|
+| trois Units de 2 | 6 | 3 | 3 |
+| une Unit de 9 | 9 | 1 | 1 |
+| une Unit de 10 | 10 | 1 | 2 |
+| une Unit de 4, une de 0 | 4 | 2 | 1 |
+
+**`possibleSteals` est un plafond.** Il ne lit ni les blockers, ni les Gigs que l'adversaire a encore (9.20.1.3), ni les cartes qui font voler moins ou empêchent de voler. Six vols possibles face à deux Gigs en font deux au plus.
+
+- **Une Unit sous Lag, inclinée depuis avant le tour ou retenue par une interdiction n'y est pas**, comme elle n'est pas dans la Power : le nombre d'Units n'est pas celui des Units posées.
+- **La Power est celle du relevé**, bonus du tour compris : deux Power de plus sur une Unit de 8 font un vol possible de plus.
+- **À la fin du tour adverse, les deux valent 0**, comme la Power.
 
 <a id="value-gig"></a>
 ### `value_gig` — les Gigs contre le rythme de la règle

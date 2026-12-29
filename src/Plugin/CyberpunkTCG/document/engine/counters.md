@@ -191,11 +191,28 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 | `reduced[]` | le montant pris à chaque cible, dans l'ordre chaîne, Power, Gigs, €$, cartes, tempo | `games` |
 | `taken`, `value` | [ce qu'il a pris, et la value de sa fenêtre](#value) | `games` |
 | `startTurn`, `gap` | le tour où la carte est jouée, les tours jusqu'à [celui où se range](#fenetre) son dernier acte | `games` |
+| `unitsRemoved`, `stealsRemoved` | [les Units retirées ou retenues, et leurs vols possibles](#units) ; absentes sans `units` | `games` |
 | `games`, `wins`, `opponentLists`, `examples` | comme [pour une chaîne](combos.md#ligne) | — |
 
-Une chaîne porte dans `counters[]` : `form`, `reduced`, `games`, `wins`, `taken`, pour celles de ses parties où elle a agi.
+Une chaîne porte dans `counters[]` : `form`, `reduced`, `games`, `wins`, `taken`, et ces deux-là, pour celles de ses parties où elle a agi.
 
 **Le format `3.2` ajoute trois clefs, toutes facultatives** : `countersLimit`, `counters` à côté de `chains`, `counters` sur une chaîne. Une synthèse d'avant reste valide, et ne dit rien des counters : absent n'est pas zéro. **`counter`, au singulier, existe déjà** dans le format `2.1` et dans [un playbook](../playbook/README.md#contre-playbook) : c'est le contre.
+
+<a id="units"></a>
+### Les Units et les vols possibles retirés
+
+Demandés par `units`, à côté de la Power prise : combien d'Units adverses la carte a retirées ou retenues, et combien de Gigs elles pouvaient [voler](../values/README.md#units).
+
+| Ce que fait la carte | `unitsRemoved` | `stealsRemoved` |
+|---|---|---|
+| elle vainc une Unit, la reprend en main, la met sous le deck | 1 | les vols de sa Power, Gears compris |
+| elle [retient](#controle) une Unit | 1 | les vols de la Power retenue |
+| elle baisse la Power d'une Unit, qui reste | 0 | les vols perdus : de 11 à 9, un ; de 9 à 6, aucun ; de 2 à 0, un |
+| elle [bloque](#blocker), sans gagner le combat | 0 | 0 : le Gig gardé est dans la cible Gigs |
+
+- **Ce n'est pas une cible.** `taken`, l'identité, [les lignes gardées](#limite) et leur ordre n'en dépendent pas.
+- **Une Unit vaincue compte même si elle ne pouvait pas attaquer**, comme sa Power ; `attackUnits`, lui, ne compte que celles qui le peuvent.
+- **Retirer une Unit de Power 0 ne fait pas un counter** : elle n'a pris aucune Power. Si l'acte en est un par ailleurs, parce qu'il casse une chaîne, il porte 1 Unit et aucun vol. Une Unit de Power 0 retenue n'est pas relevée.
 
 <a id="demander"></a>
 ## Les demander
@@ -212,10 +229,11 @@ Elle recopie [`combos.countersLimit`](native-config.md#clefs) avec ses réglages
 | `turn` | le propre tour où l'acte se range, comme si la partie continuait |
 | `reduced` | ce qui est pris, sans la chaîne |
 | `removed` | les cartes adverses qui viennent de quitter le jeu |
+| `lost` | [`units` et `steals`](#units), les Units retirées ou retenues et leurs vols ; absente quand les deux sont nuls |
 | `ordinary` | présente et vraie pour un combat qu'aucun blocage n'a ouvert |
 | `late` | vrai hors de [la fenêtre](#fenetre) : pas compté |
 
-**Une chaîne cassée ne se sait qu'à la fin de la partie**, donc la trace ne la dit pas. Elle note tout acte qui a retiré une carte : `reduced` vide ou `ordinary` disent qu'il ne comptera que si une chaîne est cassée. Au rang 1 de l'exemple, *Pyramid Song* y est ainsi au pas 345, sans être un counter.
+**Une chaîne cassée ne se sait qu'à la fin de la partie**, donc la trace ne la dit pas. Elle note tout acte qui a retiré une carte : `reduced` vide ou `ordinary` disent qu'il ne comptera que si une chaîne est cassée. Au rang 1 de l'exemple, *Pyramid Song* y est ainsi au pas 345, sans être un counter : elle retire *Sketchy Ripper*, Power 0, soit `lost` d'une Unit et d'aucun vol.
 
 <a id="gardes"></a>
 ## Ce que la garde refuse
@@ -227,12 +245,12 @@ La synthèse d'une campagne n'est stockée que si, dans chaque liste :
 - les lignes suivent l'ordre de la carte, de la forme, puis des noms de cibles ; les cibles d'une ligne suivent [le leur](#ligne) ;
 - il n'y a pas plus de `countersLimit` lignes, et `others` n'a rien pris tant qu'il reste des places ;
 - une chaîne n'est pas marquée dans plus de parties qu'elle n'en a ;
-- les clefs sont écrites si `counters` est demandée, et seulement alors.
+- les clefs sont écrites si `counters` est demandée, et seulement alors ; [celles des Units](combos.md#gardes-units), si `units` l'est.
 
 <a id="memoire"></a>
 ## La mémoire
 
-Demandés, ils ajoutent à [ce qu'une partie garde](combos.md#memoire) 24 octets, plus 2 par play et 26 par acte : **0,1 à 0,2 Ko par partie** dans l'exemple, qui a deux à cinq actes par partie. Rien sinon. Le compte grandit avec les lignes différentes, quelques dizaines par siège.
+Demandés, ils ajoutent à [ce qu'une partie garde](combos.md#memoire) 24 octets, plus 2 par play et 30 par acte : **0,1 à 0,2 Ko par partie** dans l'exemple, qui a deux à cinq actes par partie. Rien sinon. Le compte grandit avec les lignes différentes, quelques dizaines par siège.
 Dans la synthèse, une ligne pèse 0,3 à 0,4 Ko, donc cent lignes 40 Ko au plus par siège et par position ; les dix listes ont de 18 à 31 noms. [À mesurer](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md#mesurer).
 
 <a id="exemple"></a>
@@ -253,6 +271,8 @@ Les actes des trois parties de [`chains-example.json`](chains-example.json), rel
 | | 393 | *Memory Relapse*, jouée au pas 352, garde *Dexter DeShawn* incliné | contrôler | tempo 4 |
 | rang 3, deck | 222 | *Royce* vainc *Jacked-In Voodoo Boy* | attaquer | Power 2 |
 | rang 3, adversaire | 192 | *Maman Brigitte* met *6th Street Recruits* sous le deck | attaquer | Power 6 |
+
+**Chacun des onze a pris une Unit et un vol possible** (`units`, `steals` dans le fichier) : aucune de ces Units n'atteint 10 de Power.
 
 **Les cinq lignes des deux parties comptées** :
 

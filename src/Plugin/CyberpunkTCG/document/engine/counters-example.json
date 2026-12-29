@@ -2,33 +2,33 @@
   "games": [
     {"rank": 0,
      "deck": {"acts": [
-        {"play": 4, "form": "attack", "step": 107, "turn": 3, "reduced": [{"target": "power", "amount": 2}]}],
+        {"play": 4, "form": "attack", "step": 107, "turn": 3, "reduced": [{"target": "power", "amount": 2}], "units": 1, "steals": 1}],
       "left": [
         {"play": 2, "step": 182, "what": "attack", "gigs": 1},
         {"play": 4, "step": 188, "what": "attack", "gigs": 1},
         {"play": 5, "step": 259, "what": "attack", "gigs": 1},
         {"play": 4, "step": 265, "what": "attack", "gigs": 1}]},
      "opponent": {"acts": [
-        {"play": 4, "form": "control", "step": 99, "rivalTurn": 3, "turn": 3, "reduced": [{"target": "tempo", "amount": 6}]},
-        {"play": 10, "form": "attack", "step": 214, "turn": 4, "reduced": [{"target": "power", "amount": 6}]},
-        {"play": 12, "form": "attack", "step": 291, "turn": 5, "reduced": [{"target": "power", "amount": 4}]}],
+        {"play": 4, "form": "control", "step": 99, "rivalTurn": 3, "turn": 3, "reduced": [{"target": "tempo", "amount": 6}], "units": 1, "steals": 1},
+        {"play": 10, "form": "attack", "step": 214, "turn": 4, "reduced": [{"target": "power", "amount": 6}], "units": 1, "steals": 1},
+        {"play": 12, "form": "attack", "step": 291, "turn": 5, "reduced": [{"target": "power", "amount": 4}], "units": 1, "steals": 1}],
       "left": [
         {"play": 1, "step": 88, "what": "attack", "gigs": 1},
         {"play": 14, "step": 313, "what": "swap"},
         {"play": 10, "step": 324, "what": "attack", "gigs": 1}]}},
     {"rank": 1,
      "deck": {"acts": [
-        {"play": 11, "form": "attack", "step": 286, "turn": 5, "reduced": [{"target": "power", "amount": 6}]},
-        {"play": 13, "form": "attack", "step": 404, "turn": 6, "reduced": [{"target": "power", "amount": 6}]},
-        {"play": 14, "form": "attack", "step": 413, "turn": 6, "reduced": [{"target": "power", "amount": 3}]}],
+        {"play": 11, "form": "attack", "step": 286, "turn": 5, "reduced": [{"target": "power", "amount": 6}], "units": 1, "steals": 1},
+        {"play": 13, "form": "attack", "step": 404, "turn": 6, "reduced": [{"target": "power", "amount": 6}], "units": 1, "steals": 1},
+        {"play": 14, "form": "attack", "step": 413, "turn": 6, "reduced": [{"target": "power", "amount": 3}], "units": 1, "steals": 1}],
       "left": [
         {"play": 3, "step": 112, "what": "attack", "gigs": 1},
         {"play": 3, "step": 185, "what": "attack", "gigs": 1},
         {"play": 5, "step": 191, "what": "attack", "gigs": 1},
         {"play": 6, "step": 319, "what": "attack"}]},
      "opponent": {"acts": [
-        {"play": 8, "form": "attack", "step": 217, "turn": 4, "reduced": [{"target": "power", "amount": 6}]},
-        {"play": 12, "form": "control", "step": 393, "rivalTurn": 6, "turn": 5, "reduced": [{"target": "tempo", "amount": 4}]}],
+        {"play": 8, "form": "attack", "step": 217, "turn": 4, "reduced": [{"target": "power", "amount": 6}], "units": 1, "steals": 1},
+        {"play": 12, "form": "control", "step": 393, "rivalTurn": 6, "turn": 5, "reduced": [{"target": "tempo", "amount": 4}], "units": 1, "steals": 1}],
       "left": [
         {"play": 7, "step": 135, "what": "swap"},
         {"play": 4, "step": 145, "what": "attack", "gigs": 1},
@@ -43,7 +43,7 @@
         {"play": 8, "step": 385, "what": "attack", "gigs": 1}]}},
     {"rank": 3,
      "deck": {"acts": [
-        {"play": 9, "form": "attack", "step": 222, "turn": 4, "reduced": [{"target": "power", "amount": 2}]}],
+        {"play": 9, "form": "attack", "step": 222, "turn": 4, "reduced": [{"target": "power", "amount": 2}], "units": 1, "steals": 1}],
       "left": [
         {"play": 4, "step": 165, "what": "attack", "gigs": 1},
         {"play": 4, "step": 251, "what": "attack", "gigs": 1},
@@ -53,7 +53,7 @@
         {"play": 9, "step": 450, "what": "attack", "gigs": 1},
         {"play": 12, "step": 456, "what": "attack", "gigs": 1}]},
      "opponent": {"acts": [
-        {"play": 7, "form": "attack", "step": 192, "turn": 3, "reduced": [{"target": "power", "amount": 6}]}],
+        {"play": 7, "form": "attack", "step": 192, "turn": 3, "reduced": [{"target": "power", "amount": 6}], "units": 1, "steals": 1}],
       "left": [
         {"play": 1, "step": 121, "what": "attack", "gigs": 1},
         {"play": 10, "step": 277, "what": "swap"},

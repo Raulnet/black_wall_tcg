@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4, 2.10): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -23,7 +23,10 @@ final readonly class CyberpunkCampaignSynthesis
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
 
-    /** The format of a campaign that named plays (cyberpunk E17/2.4), whatever else it asks: their marked lines, played or not. */
+    /** The format of a campaign that asks the Units and the possible steals (cyberpunk E17/2.10), whatever else it asks. */
+    public const string WITH_UNITS = '3.5';
+
+    /** The format of a campaign that named plays without them (cyberpunk E17/2.4): their marked lines, played or not. */
     public const string WITH_NAMED_PLAYS = '3.4';
 
     /** The format that carries what the rival played during each issue (cyberpunk E17/2.2), with the issues and the counters. */
@@ -82,6 +85,9 @@ final readonly class CyberpunkCampaignSynthesis
         foreach (self::unanswered($synthesis, $configuration) as $path => $message) {
             $fault($path, $message);
         }
+        foreach (SynthesisUnits::unanswered($synthesis, $configuration) as $path => $message) {
+            $fault($path, $message);
+        }
 
         return $violations;
     }
@@ -123,8 +129,14 @@ final readonly class CyberpunkCampaignSynthesis
         $countered = SynthesisCounters::isAsked($configuration);
         $contested = SynthesisRivalPlays::isAsked($configuration);
         $named = NamedPlays::isAsked($configuration);
-        if ($named !== (self::WITH_NAMED_PLAYS === $synthesis['format'])) {
-            yield '$.format' => 'le format 3.4 est celui d\'une campagne qui nomme des plays, et d\'elle seule';
+        $counted = SynthesisUnits::isAsked($configuration);
+        if ($counted !== (self::WITH_UNITS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.5 est celui d\'une campagne qui demande `units`, et d\'elle seule';
+        } elseif ($counted) {
+            // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
+        } elseif ($named !== (self::WITH_NAMED_PLAYS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.4 est celui d\'une campagne qui nomme des plays sans demander `units`, '
+                .'et d\'elle seule';
         } elseif ($named) {
             // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
         } elseif ($contested !== (self::WITH_RIVAL_PLAYS === $synthesis['format'])) {
