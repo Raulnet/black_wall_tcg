@@ -2196,11 +2196,11 @@
           "$ref": "#/$defs/Balance"
         },
         "startTurn": {
-          "description": "Le tour propre du siège où la carte est jouée ; celui qui précède, si elle l'est pendant le tour adverse.",
+          "description": "Le tour propre du siège où la carte est jouée ; celui qui suit, si elle l'est pendant le tour adverse, ou son dernier si la partie finit avant.",
           "$ref": "#/$defs/Measure"
         },
         "gap": {
-          "description": "Les tours propres du siège entre la carte jouée et son dernier acte, de 0 à 3 par partie.",
+          "description": "Les tours propres du siège entre la carte jouée et son dernier acte, rangé comme elle, de 0 à 3 par partie.",
           "$ref": "#/$defs/Measure"
         },
         "opponentLists": {

@@ -5,7 +5,7 @@
 **Un counter est ce qu'une carte du siège prend ou interdit à l'adversaire** : une Unit vaincue, un Gig qu'il n'a pas pu voler, une attaque qu'il n'a pas pu faire. Une [chaîne](combos.md#chaine) monte la value du siège ; un counter stoppe ou réduit un KPI
 de l'adversaire ([ADR 0941](../../../../../docs/adr/0941-un-counter-est-une-categorie-de-play-un-play-en-porte-une-ou-deux.md), [0945](../../../../../docs/adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)). Un play peut être les deux.
 
-**Rien ne les compte encore** : le relevé est [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md). Ce qui est écrit ici attend [les réponses de Raulnet](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) ; *(proposé)* marque ce que l'ADR ne dit pas.
+**Rien ne les compte encore** : le relevé est [E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md). *(proposé)* marque ce que l'ADR ne dit pas : Raulnet a répondu [aux quinze premières lectures](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures) le 2026-12-29, et [la seizième](#tour-absent) attend.
 
 - **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json) au format `3.2`, définitions `SeatCounters`, `CounterLine` et `CounterMark`.
 - **L'exemple** : [`counters-example.json`](counters-example.json), [les actes de trois vraies parties](#exemple) et, inventés, [les trois exemples de Raulnet](#raulnet).
@@ -62,7 +62,7 @@ Les chemins sont ceux de `native/cyberpunk/src/`. **`count/links.rs` voit déjà
 **Le tempo relevé est la Power que l'adversaire avait prête et qu'une interdiction a empêchée d'attaquer**, tour par tour *(proposé)*. Une Unit compte quand l'interdiction est **la seule** chose qui la retient : prête, sans Lag ou avec {Adrenaline} ou {Go Solo}. C'est la question que
 [`attackPower`](synthesis.md#values) pose déjà à chaque tour ; une Unit restée inclinée par « can't ready » se lit au Ready Step (8.6.3), dont le pas nomme les cartes gardées.
 
-**La value le voit donc en partie**, contrairement à ce que dit l'ADR 0945 : une Unit interdite sort de la Power d'attaque de l'adversaire. Au rang 0, *Chrome Reverie* interdit *6th Street Recruits* ; la Power de *yyr_river* au tour 3 est 0 et non 6, et 6 est le tempo pris.
+**La value le voit donc en partie**, contrairement à ce que dit l'ADR 0945 : une Unit interdite sort de la Power d'attaque de l'adversaire. Au rang 0, *Chrome Reverie* interdit *6th Street Recruits* ; la Power de *yyr_river* au tour 3 est 0 et non 6, et 6 est le tempo pris. **La value de la fenêtre, elle, ne le voit plus toujours** : elle relève l'adversaire [un tour plus loin](#fenetre), au tour 4, où l'Unit peut de nouveau attaquer. Il y reste si l'interdiction tient encore, ou si la partie s'arrête là.
 
 **Ce que le moteur ne voit pas sans rejouer la partie**, et que rien n'approche ici :
 
@@ -133,7 +133,7 @@ On y perd son effet le plus fort, faire renoncer. Compter chaque tour en place d
 <a id="deux-categories"></a>
 ### Une chaîne qui est aussi un counter
 
-**La chaîne garde sa ligne et son identité, et reçoit `counters`** : ce que ses cartes ont fait à l'adversaire entre son premier tour et son dernier, tour adverse qui suit compris. Un acte va à **la carte**, pas à la fois où elle a été jouée : *Overwatch* posée sur une Legend, puis activée le même tour, est une seule ligne à deux catégories.
+**La chaîne garde sa ligne et son identité, et reçoit `counters`** : ce que ses cartes ont fait à l'adversaire entre son premier tour et son dernier. Un acte du tour adverse qui suit ce dernier tour est [au tour d'après](#fenetre), donc pas à elle, sauf si [la partie finit là](#tour-absent). Un acte va à **la carte**, pas à la fois où elle a été jouée : *Overwatch* posée sur une Legend, puis activée le même tour, est une seule ligne à deux catégories.
 Activée un tour après la fin de la chaîne, elle ne marque pas cette chaîne, dont [la value](combos.md#moments) ne couvre pas ce tour.
 
 **Un counter de plusieurs cartes est donc toujours une chaîne.** Deux cartes que rien ne lie font deux counters.
@@ -146,10 +146,14 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 <a id="fenetre"></a>
 ## Sa fenêtre
 
-**De la carte jouée à son dernier acte, quatre tours au plus**, comme [une chaîne](combos.md#ecart) *(proposé)*. Un blocker joué au tour 2 qui bloque avant le tour 6 y tient. Plus tard, le blocage n'est pas compté : c'est le prix d'une value qui se lit sur la même durée partout.
+**De la carte jouée à son dernier acte, quatre tours au plus**, comme [une chaîne](combos.md#ecart). Un blocker joué au tour 2 qui bloque avant l'ouverture du tour 5 y tient. Plus tard, le blocage n'est pas compté : c'est le prix d'une value qui se lit sur la même durée partout.
 
-- **Ce qui se passe pendant le tour adverse se range au tour du siège qui le précède**, une carte jouée en réaction comprise. Une chaîne fait l'inverse ([le tour suivant](combos.md#tour)). Il le faut ici : le blocage qui sauve sept Gigs gagne **à l'ouverture** du tour suivant (1.10.1), qui n'existe donc pas ; et l'adversaire, relevé à la fin du tour où il
-  a été gêné, montre alors ce qui lui a été pris.
+- **Ce qui se passe pendant le tour adverse se range au propre tour suivant du siège**, une carte jouée en réaction comprise : c'est [la règle des chaînes](combos.md#tour). Tranché par Raulnet le 2026-12-29 ([lecture 12](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures)). Un blocker joué au tour 6 et qui bloque juste après a donc un écart de 1.
+- **La value se lit alors un tour plus loin** : l'adversaire est relevé après le tour d'après, où il a pu reprendre ce qui lui a été pris. Et si la carte est elle-même jouée en réaction, ce qu'elle retire ce tour-là n'est pas dans la value ([pourquoi](combos.md#depart-adverse)). `taken` compte les deux.
+- <a id="tour-absent"></a>**Si la partie finit avant que ce tour suivant ait une Main Phase, l'acte se range au dernier propre tour du siège** *(proposé, [lecture 16](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#lectures))*. Appliquée telle quelle, la règle des chaînes l'effacerait : une carte jouée pendant ce tour adverse n'est d'aucune chaîne. Or le blocage qui garde sept Gigs gagne **à l'ouverture** du tour suivant (1.10.1), avant sa Main Phase :
+  **un blocker qui gagne la partie ainsi ne serait jamais compté**, et *Memory Relapse*, au rang 1 de l'exemple, non plus.
+  - **La fenêtre se juge comme si ce tour avait lieu** : un acte qui serait tombé hors des quatre tours n'est pas compté parce que la partie finit.
+  - **Ce que cela coûte** : une règle de plus que les chaînes ; le même blocage a un écart de 0 s'il finit la partie, de 1 sinon ; et une carte jouée en réaction à ce moment reçoit la value du dernier tour, joué avant elle. Une chaîne qui finit à ce dernier tour est marquée de cet acte, alors qu'elle ne l'est pas si la partie continue. Une carte jouée là reste hors de toute chaîne.
 - **Une fois** est un play de la carte et tous ses actes de même forme dans la fenêtre. Une partie en retient une : celle qui a le plus pris ; à égalité, la première.
 
 <a id="value"></a>
@@ -185,7 +189,7 @@ Il ne peut pas être une chaîne : il a **sa liste**, `counters`, à côté de `
 | `card`, `form`, et les `target` de `reduced` | [son identité](#identite) | — |
 | `reduced[]` | le montant pris à chaque cible, dans l'ordre chaîne, Power, Gigs, €$, cartes, tempo | `games` |
 | `taken`, `value` | [ce qu'il a pris, et la value de sa fenêtre](#value) | `games` |
-| `startTurn`, `gap` | le tour où la carte est jouée, les tours jusqu'à son dernier acte | `games` |
+| `startTurn`, `gap` | le tour où la carte est jouée, les tours jusqu'à [celui où se range](#fenetre) son dernier acte | `games` |
 | `games`, `wins`, `opponentLists`, `examples` | comme [pour une chaîne](combos.md#ligne) | — |
 
 Une chaîne porte dans `counters[]` : `form`, `reduced`, `games`, `wins`, `taken`, pour celles de ses parties où elle a agi.
@@ -218,8 +222,10 @@ Les actes des trois parties de [`chains-example.json`](chains-example.json), rel
 | `Live with the Aftermath`, attaquer | 1, 0 | 6 | −23 |
 | `Royce`, attaquer | 1, 1 | 2 | −18 |
 | `Maman Brigitte`, attaquer | 2, 1 | 12 | −12 |
-| `Chrome Reverie`, contrôler | 1, 0 | 6 | +12 |
+| `Chrome Reverie`, contrôler | 1, 0 | 6 | +5 |
 | `Memory Relapse`, contrôler | 1, 1 | 4 | +31 |
+
+**Deux actes ont lieu pendant le tour adverse**, `rivalTurn` dans le fichier. Celui de *Chrome Reverie*, jouée au tour 2, se range au tour 3 : écart 1. Celui de *Memory Relapse*, jouée au tour 5, irait au tour 6, que la partie n'a pas : il reste au tour 5, écart 0, par [la lecture 16](#tour-absent). Sans elle, il y aurait dix actes et quatre lignes.
 
 <a id="exemple-dehors"></a>
 **Ce que le siège a fait à l'adversaire et qui n'en est pas un** : les 27 attaques qui volent un Gig, et une qui n'en vole aucun ; les sept échanges de Gigs d'*Hanako* ; au rang 1, le « −4 Power this turn » de *Pyramid Song* (pas 342), *Sketchy Ripper*, de Power 0, mis sous le deck (345), et *Dexter* incliné avant d'être interdit (352).
@@ -237,9 +243,9 @@ Les actes des trois parties de [`chains-example.json`](chains-example.json), rel
 
 | Exemple | Ce qui se passe | Ce qui s'écrit |
 |---|---|---|
-| **le blocker qui garde sept Gigs** | il a neuf Gigs et joue *Secondhand Bombus*. Trois Units attaquent, une est bloquée : il en reste sept, il gagne au début de son tour (1.10) | un counter d'une carte : défendre, Gigs 1, pris 5, value −5. Les deux attaques passées ne sont à personne |
+| **le blocker qui garde sept Gigs** | il a neuf Gigs et joue *Secondhand Bombus*. Trois Units attaquent, une est bloquée : il en reste sept, il gagne au début de son tour (1.10), qui n'a pas de Main Phase : [la lecture 16](#tour-absent) le garde | un counter d'une carte : défendre, Gigs 1, pris 5, value −5. Les deux attaques passées ne sont à personne |
 | ***Overwatch* posée puis activée** | posée sur *River Ward*, activée en {Quick} le même tour, elle vainc une des trois Units, de Power 6 | **une seule ligne** : la chaîne `River Ward → Overwatch`, posée sur lui, qui porte un counter, attaquer, Power 6. Et la ligne d'*Overwatch* seule dans la liste à part |
-| ***MaxTac Suppression Team*** | l'adversaire joue *Riding Nomad*, {Adrenaline}, Power 4 : il ne peut pas attaquer ce tour | un counter d'une carte : contrôler, tempo 4, pris 4. Rien s'il n'a joué que des Units sans {Adrenaline} ni {Go Solo} |
+| ***MaxTac Suppression Team*** | l'adversaire joue *Riding Nomad*, {Adrenaline}, Power 4 : il ne peut pas attaquer ce tour | un counter d'une carte : contrôler, tempo 4, pris 4, écart 1. Rien s'il n'a joué que des Units sans {Adrenaline} ni {Go Solo} |
 
 *Overwatch* ne vainc qu'une Unit **inclinée** : il faut que celle-là ait attaqué au tour d'avant. Le Gig que la troisième ne prendra pas au tour suivant n'est pas dans `taken`, qui ne prédit rien ; la value, relevée après la réponse adverse, le montre.
 

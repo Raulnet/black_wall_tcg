@@ -91,6 +91,26 @@ final class CountersExampleTest extends TestCase
         );
     }
 
+    /**
+     * An act of the rival's turn is in the seat's next turn, or in its last one when the game ends before that turn
+     * (`counters.md#fenetre`). The opponent plays second: its turn after the rival's turn `n` is its own turn `n`.
+     */
+    public function testAnActOfTheRivalsTurnIsInTheNextTurn(): void
+    {
+        $placed = [];
+        foreach (self::games() as $rank => $game) {
+            self::assertSame([], array_column($game['deck']['acts'], 'rivalTurn'));
+            foreach ($game['opponent']['acts'] as $act) {
+                if (isset($act['rivalTurn'])) {
+                    self::assertSame(min($act['rivalTurn'], \count($game['opponent']['turns'])), $act['turn']);
+                    $placed[] = [$rank, $act['step'], $act['rivalTurn'], $act['turn']];
+                }
+            }
+        }
+
+        self::assertSame([[0, 99, 3, 3], [1, 393, 6, 5]], $placed);
+    }
+
     /** What each of the two readings of an ordinary attack counts, on the three games. */
     public function testTheAttacksWouldBeMostOfTheCounters(): void
     {
