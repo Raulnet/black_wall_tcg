@@ -71,7 +71,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-28
 
 **Décidé par Raulnet le 2026-12-29** ([ADR 0939](../../../adr/0939-une-carte-jouee-pendant-le-tour-adverse-est-un-play-et-peut-commencer-une-chaine.md)) : une carte jouée pendant le tour adverse est un play et peut commencer une chaîne ; ce tour est un nœud de DRIFT.
 
-**Restent ouvertes** : les [lectures du relevé des liens](2.8-le-releve-des-liens-reels.md#lectures), à valider avant la 2.1 ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
+**Restent ouvertes** : les [lectures du relevé des issues](2.1-le-releve-des-issues-d-un-debut.md#lectures), à valider avant la 2.2 ; le volume des campagnes ([4.3](4.3-les-campagnes-d-e17.md)).
 
 ## Hors périmètre
 

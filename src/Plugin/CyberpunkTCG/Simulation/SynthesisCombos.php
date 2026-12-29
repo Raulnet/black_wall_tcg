@@ -47,7 +47,12 @@ final class SynthesisCombos
         foreach ($asked ? self::SEATS : [] as $seat) {
             if (ComboDefinition::Chain !== ComboDefinition::of($position['combos'][$seat])) {
                 yield $path.'.'.$seat => 'des combos d\'un format d\'avant, pas des chaînes';
+
+                continue;
             }
+            $chains = $position['combos'][$seat][ComboDefinition::Chain->key()];
+            $at = \sprintf('%s.%s.%s.starts', $path, $seat, ComboDefinition::Chain->key());
+            yield from SynthesisStarts::unanswered($chains, $configuration, $at);
         }
     }
 
@@ -67,6 +72,7 @@ final class SynthesisCombos
             }
             $at = \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key());
             yield from self::chains($chains, $position['combos']['limit'], $at);
+            yield from SynthesisStarts::violations($chains, $position['games'], $at.'.starts');
             $games = array_column($chains['suites'], 'games');
             if ([] !== $games && max($games) > $position['games']) {
                 yield $at => 'une chaîne jouée dans plus de parties que la position n\'en a';

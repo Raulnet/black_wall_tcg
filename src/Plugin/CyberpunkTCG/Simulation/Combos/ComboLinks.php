@@ -59,6 +59,23 @@ final class ComboLinks
     }
 
     /**
+     * The row a start becomes with one of its branches: its cards then the one that follows, its links then the ones that
+     * touch it.
+     *
+     * @param array<string, mixed> $start  its cards and its links
+     * @param array<string, mixed> $branch its card and its links
+     *
+     * @return array<string, mixed> its cards and its links
+     */
+    public static function longer(array $start, array $branch): array
+    {
+        return [
+            'cards' => [...$start['cards'], $branch['card']],
+            'links' => [...$start['links'], ...$branch['links']],
+        ];
+    }
+
+    /**
      * The start of a row: its cards without the last one, and the links that do not touch it.
      *
      * @param array<string, mixed> $row

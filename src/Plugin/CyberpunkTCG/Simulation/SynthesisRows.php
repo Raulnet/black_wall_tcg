@@ -39,6 +39,9 @@ final class SynthesisRows
         'optionalEffects' => ['card'],
         'suites' => ['cards', 'links'],
         'opens' => ['card'],
+        'starts' => ['cards', 'links'],
+        'followed' => ['card', 'links'],
+        'then' => ['card', 'links'],
         'others' => ['length'],
     ];
 

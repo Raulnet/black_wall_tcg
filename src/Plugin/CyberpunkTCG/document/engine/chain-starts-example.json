@@ -1,0 +1,21 @@
+{
+  "deck": [
+    {"cards": ["river-ward-detective-on-the-hunt"], "links": [], "games": 2, "wins": 1,
+     "followed": [{"card": "mantis-blades", "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": -10, "inWins": 0}, "then": [{"card": "zetatech-faceplate", "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": -10, "inWins": 0}}]},
+                  {"card": "zetatech-faceplate", "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 1, "value": {"total": 15, "inWins": 15}, "then": []}],
+     "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 0,
+     "followed": [{"card": "zetatech-faceplate", "links": [{"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "then": [{"card": "mantis-blades", "links": [{"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}]}],
+     "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0,
+     "followed": [{"card": "zetatech-faceplate", "links": [{"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "then": [{"card": "mantis-blades", "links": [{"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}]}],
+     "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 2, "wins": 1,
+     "followed": [{"card": "zetatech-faceplate", "links": [{"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "then": [{"card": "mantis-blades", "links": [{"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}}]}],
+     "interrupted": {"games": 1, "wins": 1}, "gameOver": {"games": 0, "wins": 0}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "games": 1, "wins": 0,
+     "followed": [{"card": "mantis-blades", "links": [{"from": 3, "to": 0, "form": "equipped"}], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "then": []}],
+     "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}}
+  ],
+  "opponent": []
+}
