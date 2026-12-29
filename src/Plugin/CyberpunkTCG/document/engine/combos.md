@@ -386,9 +386,10 @@ autant qu'une combo était [peut-être un lien que le graphe ignore](#decouverte
 Par signature adverse et par position, pour chaque siège, la synthèse écrit ([ADR 0933](../../../../../docs/adr/0933-une-campagne-garde-ses-cent-combos-les-plus-fortes-par-siege-et-par-position-aucune-sans-value-et-leurs-resultats-s-indexent-par-combo.md)) :
 
 1. **les chaînes dont la value totale est la plus grande, toutes longueurs confondues**, au nombre de [`combos.limit`](native-config.md#clefs), un réglage de la machine que la campagne recopie en se lançant ;
-2. le [début](#derives) de toute chaîne écrite, même au-delà de cette limite.
+2. le [début](#derives) de toute chaîne écrite, même au-delà de cette limite ;
+3. pour le deck étudié, [les plays que la configuration nomme](#nommer), quelle que soit leur value, et leurs débuts.
 
-- **Une chaîne sans value ne s'écrit pas** : nulle ou négative, elle ne prend aucune place, même s'il en reste. Seul le point 2 peut l'écrire, comme début d'une chaîne qui en a une.
+- **Une chaîne sans value ne s'écrit pas** : nulle ou négative, elle ne prend aucune place, même s'il en reste. Seuls les points 2 et 3 peuvent l'écrire.
 - **La value totale** est la somme, sur les parties de la campagne, de celle de [la fois retenue](#depart). Une chaîne monte si elle est forte et jouée souvent ; `value.total / games` est sa moyenne.
 - **Le classement est décroissant, sans valeur absolue** : ce qu'une chaîne retire à l'adversaire est déjà dans l'écart creusé, en positif.
 - **À value égale**, [l'ordre des lignes](#ligne) départage : la même graine rend la même synthèse à l'octet.
@@ -465,6 +466,46 @@ départager demande de les comparer à ce que creuse n'importe quelle fenêtre d
 partie : 2 613 chez *yyr_river*, 2 529 chez *ola_rrg* et 3 182 chez *hanako_control_bbg*, contre 21 595, 19 146 et 56 896 dans la fenêtre. Parmi celles-ci, 10 à 12 % ne le sont qu'au même tour. Ces nombres viennent
 de la même copie jetable ; ils situent la définition et ne sont pas une référence.
 
+<a id="nommer"></a>
+### Les plays nommés
+
+**Une chaîne sous la limite n'est pas dans la synthèse, et son poids reste inconnu.** Une campagne à qui on la nomme écrit toujours sa ligne, ses débuts et leurs issues ([E17/2.4](../../../../../docs/tasks/cyberpunk/E17-playbook/2.4-les-plays-nommes-a-une-campagne.md#livree)). La configuration les porte sous `plays`, de 1 à 200, avec
+[l'identité d'une chaîne](#identite) : ses cartes, et **tous** les liens entre elles.
+
+```json
+"synthesis": ["measures", "combos", "starts"],
+"plays": [
+  {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"],
+   "links": [{"from": 1, "to": 0, "form": "equipped"}]}
+]
+```
+
+- **La ligne est comptée comme les autres.** Elle a les nombres qu'elle aurait eus sous une limite plus haute, et aucune autre ligne ne change. Elle porte en plus `"named": true`, qu'elle soit ou non parmi les `limit` premières. Ses débuts ne sont pas marqués.
+- **Personne ne l'a jouée : elle est écrite, à zéro partie.** Tous ses nombres sont à zéro, `opponentLists` compris, `examples` et `ways.top` sont vides. Un de ses débuts peut être à zéro aussi. C'est un vrai zéro, là où une ligne absente ne dit rien.
+- **Seul le deck étudié a des plays nommés**, sous ses deux positions et contre chaque signature. Rien ne dit que l'adversaire y a [accès](#acces).
+- **`others` ne compte plus ce qui est écrit** : un play nommé et joué en sort, avec ses débuts.
+- **Elle reçoit ce que la campagne demande déjà**, rien de plus : ses issues avec `starts`, [sa marque](counters.md#ligne) avec `counters`, [le contre](#contre) avec `rival_plays`.
+- **Un counter d'une seule carte ne se nomme pas** : une chaîne a deux à quatre cartes.
+
+**Le piège : un lien oublié rend zéro partie.** `River Ward → Mantis Blades`, nommée avec le seul lien `equipped`, est une autre chaîne que celle des parties où un second lien existe aussi. Les liens se recopient donc d'une ligne de synthèse, ils ne se devinent pas.
+
+**La configuration est refusée** si `plays` est vide, demandé sans `combos`, porte deux fois la même chaîne, une carte que rien ne lie à une carte d'avant, ou un play auquel la liste étudiée n'a pas [accès](#acces). Sans ce dernier refus, son zéro se lirait « jamais joué » pour un deck qui ne peut pas le jouer.
+
+<a id="limite-nommes"></a>
+**200 plays au plus**, comme [`combos.limit`](#plafond) : c'est PHP qui borne ici aussi, avec ses 512 Mo. Mesuré le 2026-12-29 sur 96 parties, douze graines et huit variantes, de *yyr_river* contre *hanako_control_bbg*, `baseline`, toute la synthèse demandée. Les sept signatures sont **cette synthèse copiée sept fois**, relue par la garde, pas une campagne jouée :
+
+| Plays nommés | La clef `plays` | Synthèse, une signature | Sept signatures | Décodée par PHP | PHP, au plus haut |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 0 | 0,41 Mo | 2,8 Mo | 32 Mo | 40 Mo |
+| 59, tous joués | 10 Ko | 0,47 Mo | 3,3 Mo | 37 Mo | 46 Mo |
+| 100 | 20 Ko | 0,66 Mo | 4,6 Mo | 54 Mo | 63 Mo |
+| **200** | 45 Ko | 1,04 Mo | 7,3 Mo | 88 Mo | **100 Mo** |
+| 400, au-delà | 95 Ko | 1,74 Mo | 12,2 Mo | 149 Mo | 167 Mo |
+| 800, au-delà | 195 Ko | 2,91 Mo | 20,3 Mo | 249 Mo | 277 Mo |
+
+**Ces lignes sont légères** : au-delà de 59, les plays nommés n'ont jamais été joués, faute de chaînes différentes dans une campagne aussi courte. Une ligne jouée pèse 1 Ko, un début avec son contre 2,2 Ko. Deux cents plays tous joués, contre sept signatures, ajouteraient environ 15 Mo et 180 Mo décodés ; quatre cents, le double, trop près des 512 Mo.
+**C'est un calcul**. Le schéma tient les 200 ; le moteur n'en a pas.
+
 <a id="ligne"></a>
 ## Ce qu'une ligne porte
 
@@ -485,7 +526,8 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 |---|---|---|
 | `cards` | la suite, dans l'ordre joué, la racine d'abord ; avec `links`, elle nomme la ligne | — |
 | `links` | tous [les liens](#lien) entre ses cartes : `from` et `to`, leurs rangs dans `cards` comptés de 0, et `form` | — |
-| `games` | les parties où ce siège l'a jouée | `games` de la position |
+| `named` | `true` sur [un play nommé](#nommer), absente ailleurs | — |
+| `games` | les parties où ce siège l'a jouée ; `0` pour un play nommé que personne n'a joué, ou un de ses débuts | `games` de la position |
 | `wins` | celles que **ce siège** a gagnées | `games` de la ligne |
 | `value` | [la value](#value) de la fois retenue, en points ; `total` n'est négatif ou nul que pour un [début](#limite) | `games` : **la value moyenne par partie** |
 | `startTurn` | le tour propre du siège où cette fois commence ; celui qui suit, si elle commence [pendant le tour adverse](#tour) | `games` : **le tour moyen de départ** |
@@ -846,6 +888,7 @@ Exemple : une chaîne de *hanako_control_bbg* comptée dans `opponent` sous `fir
   trois façons sont gardées.
 - **Une ligne absente n'est pas un zéro** quand `others` compte des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, ou elle est sans value, et son nombre de parties est inconnu, peut-être
   grand. Une chaîne gardée d'un côté et absente de l'autre ne s'additionne pas : la somme pencherait vers le haut.
+- **Une ligne à zéro partie est un zéro** : la campagne avait [ce play nommé](#nommer), et personne ne l'a joué.
 - **Deux campagnes qui ont la même graine, le même deck et la même liste adverse ont joué les mêmes parties** : elles ne s'additionnent pas.
 
 <a id="index"></a>
@@ -858,7 +901,8 @@ Exemple : une chaîne de *hanako_control_bbg* comptée dans `opponent` sous `fir
   les mêmes colonnes, quel que soit le deck étudié.
 - **Elle recopie [ce qui s'additionne](#additionner)**, dont la value qui classe. `opponentLists`, `examples`, `ways` et `others` se relisent dans la synthèse.
 - **Y entrent les chaînes écrites, débuts compris** : un début sans value y est, parce qu'une dérive a besoin de lui. D'une synthèse d'avant, les combos écrites y entrent de même, et jamais les [suites hors du graphe](#hors-graphe).
-- **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou ne les a pas comptées.
+- **Une ligne absente n'est pas un zéro**, ici non plus : la campagne ne l'a pas écrite, ou ne les a pas comptées. **Une ligne à zéro partie en est un** : un [play nommé](#nommer), ou l'un de ses débuts, que personne n'a joué. Rien ne dit dans la table qu'il était nommé.
+- **Une position sans aucune partie n'y entre pas** : le zéro d'un play nommé y dirait « pas joué » d'un play que personne n'a pu jouer.
 - **La signature du deck étudié est lue de sa liste**, la seule chose que la synthèse ne dit pas.
 
 <a id="definitions"></a>
@@ -909,7 +953,7 @@ situation, le début sous la même clef, et une ligne par issue. Pas ici : un d�
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
@@ -1165,6 +1209,13 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - `none` dépasse les parties de l'issue, ou ses cartes ne couvrent pas les autres : une issue sans carte adverse le dit ;
 - une carte a plus de parties que celles où l'adversaire a joué, ou une marque plus que sa carte ;
 - une marque a réduit moins de 1 par partie.
+
+<a id="gardes-nommes"></a>
+**Celle des plays nommés** ([`SynthesisNamedPlays`](../../Simulation/SynthesisNamedPlays.php)) refuse une synthèse où :
+
+- un play nommé n'a pas sa ligne marquée du côté du deck étudié, à l'une des positions, ou une ligne est marquée sans être nommée ;
+- une ligne ou un début est à zéro partie sans être un play nommé ni un de ses débuts ;
+- une ligne à zéro partie compte quelque chose, ou n'a pas zéro liste adverse.
 
 Elle ne relit pas les faits. **L'exemple tient le reste** : `ChainsExampleTest` compare ce que le moteur relève et ce qu'il compte à [`chains-example.json`](chains-example.json), et `CombosExampleTest` la requête à celle que PHP envoie.
 

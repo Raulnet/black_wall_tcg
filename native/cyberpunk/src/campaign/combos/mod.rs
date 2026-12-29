@@ -18,17 +18,22 @@
 //!
 //! [Les counters](counters), demandés, sont un passage à part, et une ligne de plus sur les chaînes gardées.
 //!
+//! [Les plays nommés](named) s'ajoutent à ce que la coupe garde, pour le deck étudié seul : la suite les compte comme elle.
+//!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
 
 pub(super) mod count;
 mod counters;
 mod issues;
+mod named;
 pub(super) mod record;
 mod replies;
 mod suites;
 #[cfg(test)]
 mod tests;
+
+pub use named::NamedPlay;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -45,6 +50,8 @@ pub struct Asked {
     pub(super) counters: Option<usize>,
     /// Si la configuration demande [le contre](replies) : elle seule le dit, la requête n'en règle rien.
     pub(super) rival_plays: bool,
+    /// Les chaînes que la configuration [nomme](named), écrites quelle que soit leur value.
+    named: Vec<suites::Suite>,
     readings: Readings,
 }
 
@@ -124,8 +131,16 @@ impl Asked {
             limit,
             counters,
             rival_plays: false,
+            named: Vec::new(),
             readings,
         })
+    }
+
+    /// Nomme les plays de la configuration ; `Err` dit lequel n'est pas une chaîne.
+    pub(super) fn name(&mut self, plays: &[NamedPlay]) -> Result<(), String> {
+        self.named = named::chains(plays)?;
+
+        Ok(())
     }
 
     /// L'avance d'un joueur à la fin de son tour `turn` (`combos.md#chiffrer`), en points.

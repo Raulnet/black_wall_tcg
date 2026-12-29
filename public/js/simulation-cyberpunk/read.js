@@ -199,7 +199,8 @@ export function wayLabel(turns, names) {
     return turns.map((cards) => (cards.length === 0 ? 'nothing' : handLabel(cards, names))).join(' | ');
 }
 
-const mean = (key) => (row) => row[key].total / row.games;
+/** Un play nommé que personne n'a joué n'a pas de moyenne : il se range après toutes les autres. */
+const mean = (key) => (row) => (row.games === 0 ? -Number.MAX_VALUE : row[key].total / row.games);
 
 /** Ce par quoi une table de suites se range, toujours le plus grand d'abord. */
 export const SUITE_ORDERS = {

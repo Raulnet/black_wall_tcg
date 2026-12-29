@@ -13,7 +13,8 @@ use App\Plugin\CyberpunkTCG\Simulation\SynthesisCombos;
 
 /**
  * The lines of the index a stored campaign gives (cyberpunk E17/2.6, 2.8, `document/engine/combos.md#index`): its chains,
- * or the combos of a former format, {@see ComboCut cut} the same way whatever it is, told from the side that plays them. It writes nothing.
+ * or the combos of a former format, {@see ComboCut cut} the same way whatever it is, told from the side that plays them. A play the campaign was named
+ * and nobody played has its line, at zero (E17/2.4). It writes nothing.
  *
  * **The signature of the studied deck is read from its list**, the only thing its synthesis does not say.
  *
@@ -44,6 +45,10 @@ final readonly class ComboRows
             foreach ($synthesis['opponents'] as $opponent) {
                 $signatures = ['deck' => $studied, 'opponent' => $opponent['signature']];
                 foreach (CampaignCombos::POSITIONS as $rank => $position) {
+                    // A named play is written at a position no game was played at: its zero would say nobody plays it there.
+                    if (0 === $opponent[$position]['games']) {
+                        continue;
+                    }
                     $combos = $opponent[$position]['combos'];
                     $definition = ComboDefinition::of($combos[$seat]);
                     $of = [

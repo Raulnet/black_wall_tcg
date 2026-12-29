@@ -1,6 +1,7 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
 //! seule, ses values additionnées, et les synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json`,
-//! `campaign-search-vector.json`, `campaign-combos-vector.json`, `campaign-starts-vector.json` et `campaign-counters-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
+//! `campaign-search-vector.json`, `campaign-combos-vector.json`, `campaign-starts-vector.json`, `campaign-counters-vector.json`,
+//! `campaign-rival-plays-vector.json` et `campaign-named-plays-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -783,7 +784,7 @@ fn demander_le_contre_n_ajoute_que_ses_clefs() {
     let mut with: Value = serde_json::from_str(&written).unwrap();
     assert_eq!(
         (&bare["format"], &with["format"]),
-        (&json!(WITH_COUNTERS), &json!(FORMAT))
+        (&json!(WITH_COUNTERS), &json!(WITH_RIVAL_PLAYS))
     );
     with["format"] = bare["format"].clone();
     let (mut cards, mut marks) = (0, 0);
@@ -1140,4 +1141,118 @@ fn chaque_partie_finie_se_compte_une_fois_sans_changer_la_synthese() {
         assert_eq!(campaign.play_counting(threads(count), &done).unwrap().write(), alone);
         assert_eq!(done.into_inner(), campaign.games());
     }
+}
+
+/// [`contested`] à la limite d'une chaîne, deux plays nommés : une chaîne que la coupe écarte, une que personne ne joue.
+fn naming() -> Map<String, Value> {
+    let mut body = contested();
+    let equipped = |from: usize| json!({"from": from, "to": 0, "form": "equipped"});
+    body["combos"]["limit"] = json!(1);
+    body["configuration"]["plays"] = json!([
+        {
+            "cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "mantis-blades"],
+            "links": [equipped(1), equipped(2), equipped(3)],
+        },
+        {
+            "cards": ["river-ward-detective-on-the-hunt", "satori-sword-of-saburo", "gorilla-arms"],
+            "links": [equipped(1), equipped(2)],
+        },
+    ]);
+
+    body
+}
+
+#[test]
+fn les_plays_nommes_suivis_sont_ceux_que_le_moteur_ecrit() {
+    let what = "Les deux parties de campaign-combos-vector.json à la limite d'une chaîne, deux plays nommés (cyberpunk E17/2.4) ; \
+                CAMPAIGN_WRITE=1 la réécrit.";
+
+    held("campaign-named-plays-vector.json", what, &naming());
+}
+
+/// **Nommer n'ajoute que des lignes, leurs débuts et le format** : à la limite de cinq, des plays pris hors de la coupe ont les nombres
+/// qu'ils ont à la limite de cinq cents, chaque autre ligne est la même, et l'adversaire ne bouge pas. Rien ne dépend des fils.
+#[test]
+fn nommer_n_ajoute_que_des_lignes_du_deck_etudie() {
+    let played = |limit: usize, plays: Option<&Value>, count| -> String {
+        let mut body = countering(&["combos", "starts", "counters", "rival_plays"]);
+        body["combos"]["limit"] = json!(limit);
+        if let Some(plays) = plays {
+            body["configuration"]["plays"] = plays.clone();
+        }
+        read(&body).unwrap().play(threads(count)).unwrap().write()
+    };
+    let value = |written: &str| -> Value { serde_json::from_str(written).unwrap() };
+    let (mut narrow, mut wide) = (value(&played(5, None, 4)), value(&played(500, None, 4)));
+    let identity = |row: &Value| json!({"cards": row["cards"], "links": row["links"]});
+    let rows = |chains: &Map<String, Value>, key: &str| chains[key].as_array().unwrap().clone();
+    let named: Vec<Value> = {
+        let (few, all) = (seats(&mut narrow), seats(&mut wide));
+        let few = rows(few[0], "suites");
+        let cut = rows(all[0], "suites").into_iter().filter(|row| !few.contains(row));
+        cut.step_by(3).take(3).map(|row| identity(&row)).collect()
+    };
+    assert_eq!(named.len(), 3, "la coupe n'écarte pas assez : ce test ne garde rien");
+    let written = played(5, Some(&json!(named)), 1);
+    assert_eq!(written, played(5, Some(&json!(named)), 5));
+
+    let mut with = value(&written);
+    assert_eq!(
+        (&narrow["format"], &with["format"]),
+        (&json!(WITH_RIVAL_PLAYS), &json!(FORMAT))
+    );
+    let sides = seats(&mut narrow)
+        .into_iter()
+        .zip(seats(&mut wide))
+        .zip(seats(&mut with));
+    let mut compared = 0;
+    for (at, ((narrow, wide), with)) in sides.enumerate() {
+        if at % 2 == 1 {
+            assert_eq!(with, narrow, "l'adversaire");
+            continue;
+        }
+        for key in ["suites", "starts"] {
+            let (few, all, mut found) = (rows(narrow, key), rows(wide, key), rows(with, key));
+            let marked: Vec<Value> = found
+                .iter()
+                .filter(|row| row.get("named").is_some())
+                .map(identity)
+                .collect();
+            assert_eq!(marked.len(), if key == "suites" { named.len() } else { 0 });
+            assert!(marked.iter().all(|row| named.contains(row)));
+            for row in &mut found {
+                row.as_object_mut().unwrap().remove("named");
+            }
+            assert!(
+                few.iter().all(|row| found.contains(row)),
+                "{key} : une ligne gardée a changé"
+            );
+            // Pris à la première position : à la seconde, un play peut n'y être écrit à aucune limite.
+            for row in &found {
+                let elsewhere = all.iter().find(|one| identity(one) == identity(row));
+                assert!(elsewhere.is_none_or(|one| one == row), "{key} : {}", identity(row));
+                compared += usize::from(elsewhere.is_some() && !few.contains(row));
+            }
+        }
+    }
+    assert!(compared >= 2 * named.len(), "lignes et débuts : {compared}");
+}
+
+/// La clef se lit entière, avec les chaînes, ou se refuse.
+#[test]
+fn une_configuration_ne_nomme_que_des_plays_qu_elle_ecrit() {
+    let with = |parts: &[&str], plays: Value| {
+        let mut body = combining(&json!(parts));
+        body["configuration"]["plays"] = plays;
+        refused(&body)
+    };
+    let one = naming()["configuration"]["plays"][0].clone();
+
+    assert!(with(&["actions"], json!([one])).contains("« plays » sans « combos »"));
+    assert!(with(&["combos"], json!([])).contains("« plays » est vide"));
+    assert!(with(&["combos"], json!(null)).contains("configuration"));
+    assert!(with(&["combos"], json!([one, one])).contains("nommée deux fois"));
+    let mut more = one.clone();
+    more["value"] = json!(3);
+    assert!(with(&["combos"], json!([more])).contains("value"));
 }

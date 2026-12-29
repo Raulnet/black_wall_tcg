@@ -10,8 +10,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 /**
  * The guard of the chains of a synthesis (cyberpunk E15/3.3, E17/2.5, 2.8, `document/engine/combos.md#gardes`): they are
  * written when they are asked and only then, each card after the first is linked to one before it, no row counts more than
- * what holds it, a seat keeps at most `limit` rows and none without a value but the starts of the others, and nothing worth
- * a place is put aside while one is left. It reads rows their schema accepts, in an order {@see SynthesisRows} holds.
+ * what holds it, a seat keeps at most `limit` rows and none without a value but the named ones and the starts of the others, and nothing
+ * worth a place is put aside while one is left. It reads rows their schema accepts, in an order {@see SynthesisRows} holds.
  */
 final class SynthesisCombos
 {
@@ -57,6 +57,12 @@ final class SynthesisCombos
             }
             $chains = $position['combos'][$seat][ComboDefinition::Chain->key()];
             $at = \sprintf('%s.%s.%s.starts', $path, $seat, ComboDefinition::Chain->key());
+            yield from SynthesisNamedPlays::unanswered(
+                $chains,
+                $seat,
+                $configuration,
+                \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key()),
+            );
             yield from SynthesisStarts::unanswered($chains, $configuration, $at);
             yield from SynthesisRivalPlays::unanswered($chains, $configuration, $at);
         }
@@ -81,6 +87,7 @@ final class SynthesisCombos
             }
             $at = \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key());
             yield from self::chains($chains, $position['combos']['limit'], $at);
+            yield from SynthesisNamedPlays::violations($chains, $at);
             yield from SynthesisStarts::violations($chains, $position['games'], $at.'.starts');
             $games = array_column($chains['suites'], 'games');
             if ([] !== $games && max($games) > $position['games']) {
@@ -164,7 +171,7 @@ final class SynthesisCombos
 
     /**
      * The `limit` greatest positive values, every length together, the order of the rows between two equal ones; any
-     * other row is there as a start only.
+     * other row is there because it is named, or as a start only.
      *
      * @param list<array<string, mixed>> $rows
      * @param array<string, true> $starts
@@ -177,7 +184,7 @@ final class SynthesisCombos
         uasort($worth, static fn (array $one, array $other): int => $other['value']['total'] <=> $one['value']['total']);
         foreach (array_diff_key($rows, \array_slice($worth, 0, $limit, true)) as $row) {
             $name = ComboLinks::name($row);
-            if (!isset($starts[$name])) {
+            if (!isset($starts[$name]) && !SynthesisNamedPlays::isMarked($row)) {
                 yield \sprintf('%s.suites[%s]', $path, $name) => self::isWorth($row)
                     ? \sprintf('au-delà des %d premières, et le début d\'aucune', $limit)
                     : 'une value nulle ou négative, et le début d\'aucune';

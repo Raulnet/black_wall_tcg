@@ -151,9 +151,9 @@ impl Suite {
         let mut rows = Vec::new();
         for (at, &(earlier, later)) in PAIRS.iter().enumerate() {
             let mask = (self.links.0 >> (8 * at)) as u8;
-            for (rank, form) in Form::ALL.into_iter().enumerate() {
-                for (backwards, from, to) in [(0, earlier, later), (1, later, earlier)] {
-                    if mask & (1 << (2 * rank + backwards)) != 0 {
+            for form in Form::ALL {
+                for (backwards, from, to) in [(false, earlier, later), (true, later, earlier)] {
+                    if mask & form.bit(backwards) != 0 {
                         rows.push(Row { from, to, form });
                     }
                 }
@@ -348,8 +348,7 @@ impl Linked {
         (usize::from(self.from.min(self.to)), usize::from(self.from.max(self.to)))
     }
 
-    /// Un bit par forme et par sens, dans l'ordre des formes.
     fn bit(self) -> u8 {
-        1 << (2 * self.form as u8 + u8::from(self.from > self.to))
+        self.form.bit(self.from > self.to)
     }
 }

@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::spends;
 use crate::cards::CardBook;
@@ -30,7 +30,7 @@ use crate::turn::play_rules;
 mod tests;
 
 /// La forme d'un lien, dans l'ordre de `combos.md#lien`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Form {
     Equipped,
@@ -41,6 +41,11 @@ pub(crate) enum Form {
 
 impl Form {
     pub(crate) const ALL: [Form; 4] = [Form::Equipped, Form::Played, Form::Targeted, Form::Triggered];
+
+    /// Un bit par forme et par sens, dans l'ordre des formes ; `backwards` : le plus tardif des deux plays agit sur l'autre.
+    pub(crate) fn bit(self, backwards: bool) -> u8 {
+        1 << (2 * self as u8 + u8::from(backwards))
+    }
 }
 
 /// Un lien : `from` a agi, `to` a reçu, chacun par le rang de son play parmi ceux du siège.

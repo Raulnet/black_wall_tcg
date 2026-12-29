@@ -21,6 +21,12 @@ final class CombosVector
         return self::read('campaign-format-2-0.json');
     }
 
+    /** @return array{seed: int, configuration: array<string, mixed>, synthesis: array<string, mixed>} two plays named, cut at one chain */
+    public static function named(): array
+    {
+        return self::read('campaign-named-plays-vector.json');
+    }
+
     /** @return array{seed: int, configuration: array<string, mixed>, synthesis: array<string, mixed>} */
     private static function read(string $file): array
     {

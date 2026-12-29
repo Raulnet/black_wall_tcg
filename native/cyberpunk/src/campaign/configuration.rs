@@ -8,6 +8,7 @@ use std::num::NonZeroUsize;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use super::combos::NamedPlay;
 use crate::policy::CpuBehaviour;
 use crate::setup::{Imposed, OpeningHand};
 
@@ -26,6 +27,9 @@ pub struct Configuration {
     pub seeds: NonZeroUsize,
     pub variants: Vec<Variant>,
     pub synthesis: Vec<Part>,
+    /// Les plays du deck étudié à écrire quelle que soit leur value ; absents, aucun. Rien à nommer sans [`Part::Combos`].
+    #[serde(default, deserialize_with = "named")]
+    pub plays: Option<Vec<NamedPlay>>,
     /// Le nombre de fils demandé, que le plafond de la machine peut réduire.
     pub threads: NonZeroUsize,
 }
@@ -152,6 +156,18 @@ impl Configuration {
             );
         }
 
+        match &read.plays {
+            Some(plays) if plays.is_empty() => {
+                return Err(
+                    "« plays » est vide : une campagne qui ne nomme aucun play n'écrit pas la clef".to_owned(),
+                );
+            }
+            Some(_) if !read.asks(Part::Combos) => {
+                return Err("« plays » sans « combos », qui en écrit les lignes".to_owned());
+            }
+            _ => {}
+        }
+
         match twice {
             Some(key) => Err(format!("« {key} » porte deux fois la même valeur")),
             None => Ok(read),
@@ -173,6 +189,11 @@ fn repeated<T: PartialEq>(values: &[T]) -> bool {
 /// Un `Option` dont la clef doit être écrite : sans ce lecteur, `serde` lirait une clef absente comme `null`.
 fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<Option<T>, D::Error> {
     Option::deserialize(deserializer)
+}
+
+/// Une clef qui peut manquer et ne se lit pas `null`.
+fn named<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<NamedPlay>>, D::Error> {
+    Vec::deserialize(deserializer).map(Some)
 }
 
 fn behaviour<'de, D: Deserializer<'de>>(deserializer: D) -> Result<CpuBehaviour, D::Error> {

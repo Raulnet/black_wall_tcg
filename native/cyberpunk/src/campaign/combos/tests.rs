@@ -1131,3 +1131,188 @@ fn le_contre_marque_les_cartes_qui_ont_fait_un_counter() {
         ]})
     );
 }
+
+/// La clef `plays` d'une configuration, un play par ses cartes et ses liens.
+fn play(cards: &[&str], links: &[(usize, usize, &str)]) -> Value {
+    let links: Vec<Value> = links
+        .iter()
+        .map(|&(from, to, form)| json!({"from": from, "to": to, "form": form}))
+        .collect();
+
+    json!({"cards": cards, "links": links})
+}
+
+fn naming(limit: usize, plays: &[Value]) -> Result<Asked, String> {
+    let plays: Vec<NamedPlay> = serde_json::from_value(json!(plays)).map_err(|error| error.to_string())?;
+    let mut asked = asked(limit);
+    asked.name(&plays)?;
+
+    Ok(asked)
+}
+
+/// Un siège compté avec les issues de ses débuts, ses chaînes nommées.
+fn counted_naming(recorded: &Recorded, limit: usize, seat: usize, plays: &[Value]) -> Value {
+    let asked = naming(limit, plays).unwrap();
+    let seat = SeatCombos::count(&asked, recorded, seat, Position::First, true);
+
+    serde_json::to_value(seat).unwrap()["chains"].take()
+}
+
+/// Une partie où les deux sièges jouent les mêmes chaînes, l'adversaire sans Power ; le deck étudié la gagne. À 27 : A→B, A→B→B, A→B→C→B, B→C→B, C→B ; à 7 : A→B→C, B→C ; à −2 : D→A.
+fn both_seats() -> Recorded {
+    let own: Turns = &[(&[A], 0), (&[B], 0), (&[C], 7), (&[B], 27), (&[D], 25), (&[A], 25)];
+    let powerless = own.iter().map(|&(cards, _)| (cards, 0)).collect::<Vec<_>>();
+    let links: Links = &[
+        (1, 0, Equipped),
+        (2, 1, Equipped),
+        (3, 0, Equipped),
+        (3, 2, Triggered),
+        (5, 4, Played),
+    ];
+    let mut recorded = Recorded::default();
+    game(
+        4,
+        0,
+        Some(0),
+        &[plays(own, links), plays(&powerless, links)],
+        &mut recorded,
+    );
+
+    recorded
+}
+
+/// Hors des lignes gardées, une chaîne nommée s'écrit avec les nombres d'une limite plus haute, et ses débuts avec elle ; ses liens se
+/// disent dans n'importe quel ordre. `others` la perd, l'adversaire ne bouge pas.
+#[test]
+fn une_chaine_nommee_hors_de_la_limite_a_les_nombres_d_une_limite_plus_haute() {
+    let recorded = both_seats();
+    let named = [play(
+        &[A, B, C, B],
+        &[
+            (3, 2, "triggered"),
+            (3, 0, "equipped"),
+            (2, 1, "equipped"),
+            (1, 0, "equipped"),
+        ],
+    )];
+    let (bare, with) = (
+        counted_naming(&recorded, 1, 0, &[]),
+        counted_naming(&recorded, 1, 0, &named),
+    );
+    let wide = counted_naming(&recorded, 100, 0, &[]);
+
+    assert_eq!(suites(&bare), [[A, B]]);
+    assert_eq!(suites(&with), [vec![A, B], vec![A, B, C], vec![A, B, C, B]]);
+    for cards in [&[A, B][..], &[A, B, C], &[A, B, C, B]] {
+        let mut written = row(&with, cards).clone();
+        let flag = written.as_object_mut().unwrap().remove("named");
+        assert_eq!(flag, (cards.len() == 4).then_some(json!(true)), "{cards:?}");
+        assert_eq!(&written, row(&wide, cards));
+    }
+    let aside = |of: &Value| {
+        of["others"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["distinct"].as_i64().unwrap())
+            .sum::<i64>()
+    };
+    assert_eq!(aside(&with), aside(&bare) - 2);
+    let (starts, all) = (with["starts"].as_array().unwrap(), wide["starts"].as_array().unwrap());
+    assert_eq!(starts.len(), 3);
+    assert!(starts.iter().all(|start| all.contains(start)));
+
+    let rival = |plays: &[Value]| counted_naming(&recorded, 1, 1, plays);
+    assert_eq!(rival(&named), rival(&[]));
+}
+
+/// Gardée par la coupe, elle ne gagne que sa marque ; à value négative, elle s'écrit quand même.
+#[test]
+fn une_chaine_nommee_s_ecrit_quelle_que_soit_sa_value() {
+    let recorded = both_seats();
+    let mut kept = counted_naming(&recorded, 100, 0, &[play(&[A, B], &[(1, 0, "equipped")])]);
+    let place = suites(&kept).iter().position(|cards| cards == &[A, B]).unwrap();
+    assert_eq!(
+        kept["suites"][place].as_object_mut().unwrap().remove("named"),
+        Some(json!(true))
+    );
+    assert_eq!(kept, counted_naming(&recorded, 100, 0, &[]));
+
+    let negative = counted_naming(&recorded, 100, 0, &[play(&[D, A], &[(1, 0, "played")])]);
+    assert!(!suites(&kept).contains(&vec![D, A]));
+    assert_eq!(row(&negative, &[D, A])["value"]["total"], -2);
+}
+
+/// Jamais jouée, une chaîne nommée et ses débuts s'écrivent à zéro partie : le play est nommé et personne ne l'a joué. Les mêmes cartes
+/// liées autrement en sont une autre, qui n'a pas ses parties.
+#[test]
+fn une_chaine_nommee_jamais_jouee_s_ecrit_a_zero_partie() {
+    let recorded = both_seats();
+    let named = [
+        play(&[D, C, B], &[(1, 0, "equipped"), (2, 1, "played")]),
+        play(&[A, B], &[(1, 0, "targeted")]),
+    ];
+    let bare = counted_naming(&recorded, 1, 0, &[]);
+    let mut with = counted_naming(&recorded, 1, 0, &named);
+
+    assert_eq!(suites(&with), [vec![A, B], vec![A, B], vec![D, C], vec![D, C, B]]);
+    let zero = json!({"total": 0, "inWins": 0});
+    for (cards, flag) in [(&[D, C][..], None), (&[D, C, B], Some(true))] {
+        let mut wanted = json!({
+            "cards": cards, "links": row(&with, cards)["links"], "games": 0, "wins": 0,
+            "value": zero, "startTurn": zero, "gap": zero, "powerPlayed": zero, "eddiesSpent": zero,
+            "rivalPowerDefeated": zero, "gigsStolen": zero,
+            "opponentLists": 0, "examples": [], "opens": [], "ways": {"distinct": 0, "most": []},
+        });
+        if let Some(flag) = flag {
+            wanted["named"] = json!(flag);
+        }
+        assert_eq!(row(&with, cards), &wanted);
+    }
+    let start = start(with["starts"].as_array().unwrap(), &[D, C]);
+    assert_eq!(
+        (&start["games"], split(start), &start["followed"]),
+        (&json!(0), [0; 3], &json!([]))
+    );
+
+    assert_eq!(with["others"], bare["others"], "rien de joué n'est sorti du reste");
+    with["suites"].as_array_mut().unwrap().retain(|row| row["games"] != 0);
+    assert_eq!(with["suites"], bare["suites"]);
+}
+
+/// Sans une partie, une chaîne nommée s'écrit encore ; sans chaîne nommée, rien.
+#[test]
+fn un_siege_sans_partie_ecrit_ses_chaines_nommees() {
+    let nothing = Recorded::default();
+    assert_eq!(
+        suites(&counted_naming(&nothing, 1, 0, &[play(&[A, B], &[(1, 0, "equipped")])])),
+        [[A, B]]
+    );
+    assert!(suites(&counted_naming(&nothing, 1, 0, &[])).is_empty());
+}
+
+#[test]
+fn un_play_qui_n_est_pas_une_chaine_est_refuse_avec_sa_raison() {
+    let linked = [(1, 0, "equipped")];
+    for (plays, said) in [
+        (vec![play(&[A], &[])], "« plays[0] » : 1 carte(s)"),
+        (vec![play(&[A, B, C, D, A], &linked)], "5 carte(s)"),
+        (vec![play(&[A, B], &[])], "rien ne lie la carte 1"),
+        (vec![play(&[A, B, C], &linked)], "rien ne lie la carte 2"),
+        (vec![play(&[A, B], &[(1, 1, "equipped")])], "un lien de 1 à 1"),
+        (vec![play(&[A, B], &[(2, 0, "equipped")])], "un lien de 2 à 0"),
+        (
+            vec![play(&[A, B], &[linked[0], linked[0]])],
+            "le même lien de 1 à 0 deux fois",
+        ),
+        (vec![play(&[A, "inconnue"], &linked)], "« inconnue » est inconnue"),
+        (vec![play(&[A, B], &[(1, 0, "near")])], "unknown variant `near`"),
+        (
+            vec![play(&[A, B], &linked), play(&[A, B], &linked)],
+            "« plays[1] » : la même chaîne est nommée deux fois",
+        ),
+    ] {
+        let why = naming(1, &plays).unwrap_err();
+        assert!(why.contains(said), "{said} : {why}");
+    }
+}

@@ -144,6 +144,17 @@ test('the combos of the contract are ranked by what they dig, and none is droppe
     assert.equal(widest.gap.total / widest.games, 3, 'the widest gap a combo may have');
 });
 
+test('a play nobody played is ranked last, whatever the order, and breaks none', () => {
+    const { suites } = combos.deck.graph;
+    const unplayed = { ...suites[0], games: 0, value: { total: 0, inWins: 0 }, gap: { total: 0, inWins: 0 } };
+
+    for (const order of ['mean', 'gap', 'games']) {
+        const ranked = suitesBy([unplayed, ...suites, unplayed], order);
+        assert.deepEqual(ranked.slice(-2), [unplayed, unplayed], order);
+        assert.deepEqual(ranked.slice(0, -2), suitesBy(suites, order), order);
+    }
+});
+
 test('a way says the turn where nothing was played', () => {
     assert.equal(wayLabel([['sketchy-ripper', 'sketchy-ripper'], [], ['yyr']], names), '2× Sketchy Ripper | nothing | yyr');
 });

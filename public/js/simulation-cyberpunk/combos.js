@@ -63,13 +63,17 @@ export function campaignCombos({ id, format }, opponent, position, names) {
         ]));
 }
 
-function explainedChains({ limit, points }) {
+function explainedChains({ limit, points, deck }) {
+    const asked = deck.chains.suites.filter(({ named: byName }) => byName).length;
+
     return [
         note('A chain is 2 to 4 cards that really acted on one another in the game, in the order they were played, the last one at most '
             + 'three turns after the first: one was equipped to another, played by it, targeted by it, or triggered it. The same cards linked '
             + 'otherwise are another chain.'),
         ...worth(points),
         ...written(`the ${number(limit)} largest total values, all lengths together, never a zero or a negative one`, 'chain'),
+        ...(asked === 0 ? [] : [note(`This campaign also names ${number(asked)} ${asked === 1 ? 'play' : 'plays'} of the studied deck, written with `
+            + 'their starts whatever their value: 0 games means nobody played it.')]),
     ];
 }
 
@@ -129,7 +133,8 @@ function sorted(id, { suites, others }, caption, games, names) {
 function named(row, names) {
     const turns = row.gap.total + row.games;
 
-    return el('div', {}, suiteLabel(row.cards, names), linked(row, names), folded('Measures and games', () => [
+    return el('div', {}, suiteLabel(row.cards, names), row.named ? el('span', { class: 'badge text-bg-secondary ms-2' }, 'Named') : null,
+        linked(row, names), row.games === 0 ? null : folded('Measures and games', () => [
         table('Its measures, per turn', ['Measure', num('Sum / turns')], Object.entries(MEASURES).map(([key, label]) => [
             label, average(row[key].total, turns),
         ])),

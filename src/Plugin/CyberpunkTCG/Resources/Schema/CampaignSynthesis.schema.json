@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946) et 3.3 (E17/2.2). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946), 3.3 (E17/2.2) et 3.4 (E17/2.4). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `3.3` quand la configuration demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.4` quand la configuration nomme des plays, quoi qu'elle demande d'autre ; sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
       "enum": [
         "1.0",
         "1.1",
@@ -24,7 +24,8 @@
         "3.0",
         "3.1",
         "3.2",
-        "3.3"
+        "3.3",
+        "3.4"
       ]
     },
     "games": {
@@ -1193,10 +1194,14 @@
             "$ref": "#/$defs/Link"
           }
         },
+        "named": {
+          "description": "Depuis la 3.4 : la configuration l'a nommée, et sa ligne s'écrit quelle que soit sa value. Absente, non.",
+          "const": true
+        },
         "games": {
-          "description": "Les parties où ce siège l'a jouée au moins une fois.",
+          "description": "Les parties où ce siège l'a jouée au moins une fois. Zéro ne se rencontre, depuis la 3.4, que d'une chaîne nommée ou du début de l'une d'elles.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "wins": {
           "description": "Celles que ce siège a gagnées.",
@@ -1230,12 +1235,11 @@
         "opponentLists": {
           "description": "Dans les parties de combien de listes de cette signature adverse elle a été jouée.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "examples": {
-          "description": "Les rangs des premières parties où elle a été jouée, croissants, trois au plus.",
+          "description": "Les rangs des premières parties où elle a été jouée, croissants, trois au plus ; vide à zéro partie.",
           "type": "array",
-          "minItems": 1,
           "maxItems": 3,
           "uniqueItems": true,
           "items": {
@@ -1251,7 +1255,7 @@
           }
         },
         "ways": {
-          "$ref": "#/$defs/Ways"
+          "$ref": "#/$defs/ChainWays"
         },
         "counters": {
           "description": "Depuis la 3.2 : ce que ses cartes ont pris ou interdit à l'adversaire pendant sa fenêtre, une ligne par forme et par cibles, dans cet ordre. Absente, elle n'est pas un counter.",
@@ -1353,9 +1357,9 @@
           }
         },
         "games": {
-          "description": "Les parties où ce siège l'a joué au moins une fois.",
+          "description": "Les parties où ce siège l'a joué au moins une fois. Zéro, depuis la 3.4, au début d'une chaîne nommée seulement.",
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "wins": {
           "description": "Celles que ce siège a gagnées.",
@@ -1991,6 +1995,30 @@
           "description": "Les plus jouées, par `games` décroissant puis par `turns`, trois au plus.",
           "type": "array",
           "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Way"
+          }
+        }
+      }
+    },
+    "ChainWays": {
+      "description": "Les façons dont une chaîne a été jouée : tout ce que le siège a joué du tour de sa première carte à celui de sa dernière, la fois retenue de chaque partie. Aucune à zéro partie.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "distinct",
+        "most"
+      ],
+      "properties": {
+        "distinct": {
+          "description": "Combien de façons différentes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "most": {
+          "description": "Les plus jouées, par `games` décroissant puis par `turns`, trois au plus.",
+          "type": "array",
           "maxItems": 3,
           "items": {
             "$ref": "#/$defs/Way"

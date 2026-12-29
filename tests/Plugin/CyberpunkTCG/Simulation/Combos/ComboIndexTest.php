@@ -282,6 +282,22 @@ final class ComboIndexTest extends KernelTestCase
         self::assertSame([], $this->read(array_reverse(self::COMBO)), 'the order names the combo');
     }
 
+    /** A play the campaign was named and nobody played is a line at zero: « access and no game », never « no line » (E17/2.4). */
+    public function testANamedPlayNobodyPlayedHasALineAtZero(): void
+    {
+        $vector = CombosVector::named();
+        $id = $this->store($vector['configuration'], $vector['synthesis']);
+        $unplayed = $vector['configuration']['plays'][1]['cards'];
+
+        self::assertCount(6, $this->rows($id), 'the kept chain, the two named, their starts, at the one position played');
+        self::assertSame(Command::SUCCESS, $this->command(['--check' => true]));
+        $performances = $this->read($unplayed);
+        self::assertSame(['first'], array_column($performances, 'position'));
+        [$performance] = $performances;
+        self::assertSame([0, 0], [$performance['sums']['games'], $performance['sums']['wins']]);
+        self::assertSame([$id], $performance['campaigns']);
+    }
+
     /**
      * @param array<string, mixed> $opponent
      * @param array<string, mixed> $numbers
