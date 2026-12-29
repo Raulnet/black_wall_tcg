@@ -98,11 +98,13 @@ final class SynthesisStarts
             if ($start[$issue]['wins'] > $start[$issue]['games']) {
                 yield $path.'.'.$issue => 'plus de victoires que de parties';
             }
+            yield from SynthesisRivalPlays::violations($start[$issue], $path.'.'.$issue);
         }
         $length = \count($start['cards']);
         foreach ($start['followed'] as $branch) {
             $at = \sprintf('%s.followed[%s]', $path, self::named($branch));
             yield from self::branch($branch, $length, $at);
+            yield from SynthesisRivalPlays::violations($branch, $at);
             foreach ($branch['then'] as $later) {
                 $then = \sprintf('%s.then[%s]', $at, self::named($later));
                 yield from self::branch($later, $length, $then);

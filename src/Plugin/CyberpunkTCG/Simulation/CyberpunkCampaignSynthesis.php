@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -22,6 +22,9 @@ final readonly class CyberpunkCampaignSynthesis
 
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
+
+    /** The format that carries what the rival played during each issue (cyberpunk E17/2.2), with the issues and the counters. */
+    public const string WITH_RIVAL_PLAYS = '3.3';
 
     /** The format that carries the counters beside the chains (cyberpunk E17/2.9), with or without `starts`. */
     public const string WITH_COUNTERS = '3.2';
@@ -115,8 +118,12 @@ final readonly class CyberpunkCampaignSynthesis
         $combined = SynthesisCombos::isAsked($configuration);
         $followed = SynthesisStarts::isAsked($configuration);
         $countered = SynthesisCounters::isAsked($configuration);
-        if ($countered !== (self::WITH_COUNTERS === $synthesis['format'])) {
-            yield '$.format' => 'le format 3.2 est celui d\'une campagne qui demande `counters`, et d\'elle seule';
+        $contested = SynthesisRivalPlays::isAsked($configuration);
+        if ($contested !== (self::WITH_RIVAL_PLAYS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.3 est celui d\'une campagne qui demande `rival_plays`, et d\'elle seule';
+        } elseif (($countered && !$contested) !== (self::WITH_COUNTERS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.2 est celui d\'une campagne qui demande `counters` sans `rival_plays`, '
+                .'et d\'elle seule';
         } elseif (($followed && !$countered) !== (self::WITH_STARTS === $synthesis['format'])) {
             yield '$.format' => 'le format 3.1 est celui d\'une campagne qui demande `starts` sans `counters`, '
                 .'et d\'elle seule';

@@ -1,0 +1,279 @@
+{
+  "deck": [
+    {
+      "cards": [
+        "river-ward-detective-on-the-hunt"
+      ],
+      "links": [],
+      "issues": [
+        {
+          "issue": "followed",
+          "card": "mantis-blades",
+          "links": [
+            {
+              "from": 1,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 1,
+            "after": 0,
+            "next": 1
+          },
+          "counter": {
+            "none": 1,
+            "cards": []
+          }
+        },
+        {
+          "issue": "followed",
+          "card": "zetatech-faceplate",
+          "links": [
+            {
+              "from": 1,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 0,
+            "after": 0,
+            "next": 6
+          },
+          "counter": {
+            "none": 0,
+            "cards": [
+              {
+                "card": "alt-cunningham-soulkiller-architect",
+                "games": 1
+              },
+              {
+                "card": "chrome-reverie",
+                "games": 1,
+                "counters": [
+                  {
+                    "form": "control",
+                    "reduced": [
+                      {
+                        "target": "tempo",
+                        "total": 6
+                      }
+                    ],
+                    "games": 1
+                  }
+                ]
+              },
+              {
+                "card": "hanako-arasaka-daughter-of-the-emperor",
+                "games": 1
+              },
+              {
+                "card": "jacked-in-voodoo-boy",
+                "games": 1
+              },
+              {
+                "card": "jackie-welles-pour-one-out-for-me",
+                "games": 1
+              },
+              {
+                "card": "peace-offering",
+                "games": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "cards": [
+        "river-ward-detective-on-the-hunt",
+        "mantis-blades"
+      ],
+      "links": [
+        {
+          "from": 1,
+          "to": 0,
+          "form": "equipped"
+        }
+      ],
+      "issues": [
+        {
+          "issue": "followed",
+          "card": "zetatech-faceplate",
+          "links": [
+            {
+              "from": 2,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 1,
+            "after": 1,
+            "next": 7
+          },
+          "counter": {
+            "none": 0,
+            "cards": [
+              {
+                "card": "alt-cunningham-soulkiller-architect",
+                "games": 1
+              },
+              {
+                "card": "hanako-arasaka-daughter-of-the-emperor",
+                "games": 1
+              },
+              {
+                "card": "jackie-welles-pour-one-out-for-me",
+                "games": 1
+              },
+              {
+                "card": "pepe-najarro-working-doubles",
+                "games": 1
+              },
+              {
+                "card": "three-mouths-one-desire",
+                "games": 1
+              },
+              {
+                "card": "trust-no-one",
+                "games": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "cards": [
+        "river-ward-detective-on-the-hunt",
+        "mantis-blades",
+        "zetatech-faceplate"
+      ],
+      "links": [
+        {
+          "from": 1,
+          "to": 0,
+          "form": "equipped"
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "form": "equipped"
+        }
+      ],
+      "issues": [
+        {
+          "issue": "followed",
+          "card": "zetatech-faceplate",
+          "links": [
+            {
+              "from": 3,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 1,
+            "after": 7,
+            "next": 8
+          },
+          "counter": {
+            "none": 1,
+            "cards": []
+          }
+        }
+      ]
+    },
+    {
+      "cards": [
+        "river-ward-detective-on-the-hunt",
+        "zetatech-faceplate"
+      ],
+      "links": [
+        {
+          "from": 1,
+          "to": 0,
+          "form": "equipped"
+        }
+      ],
+      "issues": [
+        {
+          "issue": "followed",
+          "card": "zetatech-faceplate",
+          "links": [
+            {
+              "from": 2,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 1,
+            "after": 7,
+            "next": 8
+          },
+          "counter": {
+            "none": 1,
+            "cards": []
+          }
+        },
+        {
+          "issue": "interrupted",
+          "read": {
+            "rank": 0,
+            "after": 6,
+            "next": null
+          },
+          "counter": {
+            "none": 1,
+            "cards": []
+          }
+        }
+      ]
+    },
+    {
+      "cards": [
+        "river-ward-detective-on-the-hunt",
+        "zetatech-faceplate",
+        "zetatech-faceplate"
+      ],
+      "links": [
+        {
+          "from": 1,
+          "to": 0,
+          "form": "equipped"
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "form": "equipped"
+        }
+      ],
+      "issues": [
+        {
+          "issue": "followed",
+          "card": "mantis-blades",
+          "links": [
+            {
+              "from": 3,
+              "to": 0,
+              "form": "equipped"
+            }
+          ],
+          "read": {
+            "rank": 1,
+            "after": 8,
+            "next": 9
+          },
+          "counter": {
+            "none": 1,
+            "cards": []
+          }
+        }
+      ]
+    }
+  ],
+  "opponent": []
+}

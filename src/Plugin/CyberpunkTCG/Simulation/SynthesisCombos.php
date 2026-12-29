@@ -58,6 +58,7 @@ final class SynthesisCombos
             $chains = $position['combos'][$seat][ComboDefinition::Chain->key()];
             $at = \sprintf('%s.%s.%s.starts', $path, $seat, ComboDefinition::Chain->key());
             yield from SynthesisStarts::unanswered($chains, $configuration, $at);
+            yield from SynthesisRivalPlays::unanswered($chains, $configuration, $at);
         }
         if (!$former) {
             yield from SynthesisCounters::unanswered($position['combos'], $configuration, $path);

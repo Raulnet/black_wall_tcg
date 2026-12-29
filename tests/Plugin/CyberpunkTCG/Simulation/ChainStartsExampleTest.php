@@ -143,7 +143,10 @@ final class ChainStartsExampleTest extends TestCase
             },
             'aucune branche de anyOf',
         ];
-        yield 'a counter, which E17/2.2 will add' => [$first(['followed' => [['counter' => ['none' => 1]]]]), 'aucune branche de anyOf'];
+        yield 'what the rival played, not asked' => [
+            $first(['interrupted' => ['counter' => ['none' => 0, 'cards' => []]]]),
+            'le contre d\'une issue compté sans être demandé',
+        ];
     }
 
     public function testTheyAreWrittenWhenAskedAndOnlyThen(): void

@@ -84,6 +84,8 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
         yield 'the suites outside the graph, which no longer exist' => [['synthesis' => ['combos', 'outside']], '$.synthesis[1]'];
         yield 'the issues of the starts without the chains' => [['synthesis' => ['measures', 'starts']], '$.synthesis'];
         yield 'the counters without the chains' => [['synthesis' => ['measures', 'counters']], '$.synthesis'];
+        yield 'the plays of the rival without the starts' => [['synthesis' => ['combos', 'counters', 'rival_plays']], '$.synthesis'];
+        yield 'the plays of the rival without the counters' => [['synthesis' => ['combos', 'starts', 'rival_plays']], '$.synthesis'];
         yield 'no thread' => [['threads' => 0], '$.threads'];
         yield 'the seed of the campaign, which stands beside it' => [['seed' => 7], '$.seed'];
         yield 'another format' => [['format' => '2.0'], '$.format'];
@@ -112,6 +114,12 @@ final class CyberpunkSimulationCampaignTest extends KernelTestCase
     public function test_the_counters_are_asked_with_the_chains(): void
     {
         self::assertSame([], self::violations([...self::documented(), 'synthesis' => ['counters', 'combos']]));
+    }
+
+    public function test_the_plays_of_the_rival_are_asked_with_the_starts_and_the_counters(): void
+    {
+        $parts = ['rival_plays', 'counters', 'starts', 'combos'];
+        self::assertSame([], self::violations([...self::documented(), 'synthesis' => $parts]));
     }
 
     public function test_every_key_is_required(): void

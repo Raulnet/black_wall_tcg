@@ -80,6 +80,13 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
                 '`counters` ne se demande qu\'avec `combos` : une chaîne dit si elle est aussi un counter',
             );
         }
+        if (SynthesisRivalPlays::isAsked($configuration)
+            && !(SynthesisStarts::isAsked($configuration) && SynthesisCounters::isAsked($configuration))) {
+            $refused[] = self::violation(
+                '$.synthesis',
+                '`rival_plays` ne se demande qu\'avec `starts`, dont il lit les issues, et `counters`, qui en marque les cartes',
+            );
+        }
 
         return $refused;
     }
