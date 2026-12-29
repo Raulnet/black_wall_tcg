@@ -2,13 +2,14 @@
 //! adverse, son vainqueur et, pour chaque siège, l'avance, les mesures et les plays de chaque propre tour, les liens faits à temps
 //! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
 //! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main. Les actes des counters, demandés, ont leurs trois tableaux à
-//! eux ([`Counted`]) : 16 octets par partie, 2 par play et 22 par acte de plus.
+//! eux ([`Counted`]) : 24 octets par partie, 2 par play et 26 par acte de plus. Le contre, demandé, y ajoute 8 octets par play et par
+//! {Blocker} utilisé.
 
 use std::ops::Range;
 
 use super::Asked;
 use crate::campaign::synthesis::Position;
-use crate::count::{Acted, Form, Link, SeatPlays, ValueTurn};
+use crate::count::{Acted, Form, Link, Reply, SeatPlays, ValueTurn};
 
 /// Les parties d'une position contre une signature.
 #[derive(Debug, Default)]
@@ -24,11 +25,22 @@ pub(in crate::campaign) struct Recorded {
 /// Ce que les cartes de chaque partie ont pris à l'adversaire ; vide quand les counters ne sont pas demandés.
 #[derive(Debug, Default)]
 struct Counted {
-    /// Où finissent les actes de chaque siège, puis ses plays, une ligne par partie.
-    ends: Vec<([u32; 2], [u32; 2])>,
+    /// Où finissent les actes de chaque siège, ses plays, puis ce que lit le contre, une ligne par partie.
+    ends: Vec<[[u32; 2]; 3]>,
     acts: Vec<Acted>,
     /// Pour chaque play, celui où la même carte est entrée en jeu.
     bodies: Vec<u16>,
+    /// Vide quand le contre n'est pas demandé.
+    replies: Vec<Reply>,
+}
+
+/// Ce que les cartes d'un siège ont pris à l'autre dans une partie, et quand elles ont été jouées.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Taken<'a> {
+    pub(super) acts: &'a [Acted],
+    /// Pour chacun de ses plays, celui où la même carte est entrée en jeu.
+    pub(super) bodies: &'a [u16],
+    pub(super) replies: &'a [Reply],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -99,9 +111,9 @@ pub(super) struct Seen<'a> {
     cards: &'a [u16],
     pub(super) links: &'a [Linked],
     pub(super) brought: &'a [Fetched],
-    pub(super) acts: &'a [Acted],
-    /// Pour chacun de ses plays, celui où la même carte est entrée en jeu.
-    pub(super) bodies: &'a [u16],
+    pub(super) taken: Taken<'a>,
+    /// La même chose de l'adversaire.
+    pub(super) against: Taken<'a>,
     /// Où commencent les plays de son premier tour.
     start: usize,
 }
@@ -152,7 +164,7 @@ impl Recorded {
             brought[seat] = narrow(self.brought.len() as i64);
         }
         if asked.counters.is_some() {
-            self.counted.take_in(game.turns);
+            self.counted.take_in(game.turns, asked.rival_plays);
         }
         self.games.push(Game {
             rank: game.rank,
@@ -198,7 +210,6 @@ impl Recorded {
         let turns = [&self.turns[at..at + zero], &self.turns[at + zero..at + zero + one]];
         // Ce qui finit à `ends[seat]` commence où finit le siège d'avant, celui de la partie d'avant pour le siège 0.
         let span = |of: fn(&Game) -> [u32; 2]| ends(number, seat, |number| of(&self.games[number]));
-        let (acts, bodies) = self.counted.seen(number, seat);
         let begins = at + if seat == 0 { 0 } else { zero };
 
         Seen {
@@ -212,8 +223,8 @@ impl Recorded {
             cards: &self.cards,
             links: &self.links[span(|game| game.links)],
             brought: &self.brought[span(|game| game.brought)],
-            acts,
-            bodies,
+            taken: self.counted.seen(number, seat),
+            against: self.counted.seen(number, 1 - seat),
             start: begins
                 .checked_sub(1)
                 .map_or(0, |before| self.turns[before].end as usize),
@@ -233,35 +244,49 @@ fn ends(number: usize, seat: usize, of: impl Fn(usize) -> [u32; 2]) -> Range<usi
 }
 
 impl Counted {
-    fn take_in(&mut self, turns: &[SeatPlays; 2]) {
+    fn take_in(&mut self, turns: &[SeatPlays; 2], replies: bool) {
         let ends = [0, 1].map(|seat: usize| {
-            self.acts.extend(&turns[seat].acts.acts);
-            self.bodies.extend(&turns[seat].acts.bodies);
+            let acts = &turns[seat].acts;
+            self.acts.extend(&acts.acts);
+            self.bodies.extend(&acts.bodies);
+            if replies {
+                self.replies.extend(&acts.replies);
+            }
 
-            [self.acts.len(), self.bodies.len()].map(|end| narrow(end as i64))
+            self.lengths().map(|end| narrow(end as i64))
         });
-        self.ends.push((ends.map(|end| end[0]), ends.map(|end| end[1])));
+        self.ends.push([0, 1, 2].map(|of| ends.map(|end| end[of])));
     }
 
     fn add(&mut self, other: Counted) {
-        let after = |ends: [u32; 2], before: usize| ends.map(|end| narrow(i64::from(end) + before as i64));
-        let (acts, bodies) = (self.acts.len(), self.bodies.len());
-        let ends = other.ends.into_iter();
-        self.ends
-            .extend(ends.map(|(ends, plays)| (after(ends, acts), after(plays, bodies))));
+        let before = self.lengths();
+        self.ends.extend(other.ends.into_iter().map(|ends| {
+            let mut before = before.into_iter();
+            ends.map(|ends| {
+                let before = before.next().unwrap_or_default() as i64;
+                ends.map(|end| narrow(i64::from(end) + before))
+            })
+        }));
         self.acts.extend(other.acts);
         self.bodies.extend(other.bodies);
+        self.replies.extend(other.replies);
     }
 
-    fn seen(&self, number: usize, seat: usize) -> (&[Acted], &[u16]) {
-        if self.ends.is_empty() {
-            return (&[], &[]);
-        }
+    fn lengths(&self) -> [usize; 3] {
+        [self.acts.len(), self.bodies.len(), self.replies.len()]
+    }
 
-        (
-            &self.acts[ends(number, seat, |number| self.ends[number].0)],
-            &self.bodies[ends(number, seat, |number| self.ends[number].1)],
-        )
+    fn seen(&self, number: usize, seat: usize) -> Taken<'_> {
+        if self.ends.is_empty() {
+            return Taken::default();
+        }
+        let span = |of: usize| ends(number, seat, |number| self.ends[number][of]);
+
+        Taken {
+            acts: &self.acts[span(0)],
+            bodies: &self.bodies[span(1)],
+            replies: &self.replies[span(2)],
+        }
     }
 }
 

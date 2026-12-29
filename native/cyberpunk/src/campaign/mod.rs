@@ -32,7 +32,8 @@ mod tests;
 
 pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
 pub use synthesis::{
-    FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_SEARCH, WITH_STARTS, WITHOUT_SEARCH,
+    FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_COUNTERS, WITH_SEARCH, WITH_STARTS,
+    WITHOUT_SEARCH,
 };
 
 use std::fmt;
@@ -123,7 +124,7 @@ impl Campaign {
         deck: Listed,
         mut opponents: Vec<Listed>,
         search: Option<SearchSettings>,
-        combos: Option<combos::Asked>,
+        mut combos: Option<combos::Asked>,
     ) -> Result<Campaign, String> {
         match (configuration.asks(Part::Combos), &combos) {
             (true, None) => {
@@ -142,6 +143,9 @@ impl Campaign {
                 return Err("« countersLimit » ne se lit que d'une synthèse qui demande « counters »".to_owned());
             }
             _ => {}
+        }
+        if let Some(combos) = &mut combos {
+            combos.rival_plays = configuration.asks(Part::RivalPlays);
         }
         opponents.sort_by(|one, other| one.name.cmp(&other.name));
         answers(&configuration, &deck, &opponents)?;

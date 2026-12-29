@@ -14,6 +14,8 @@
 //! Les [issues des débuts](issues), demandées, sont un passage de plus entre la coupe et le second : elle dit quels débuts lire, et
 //! chacun se lit sur toutes les cartes liées de la partie, écrites ou non.
 //!
+//! [Le contre](replies), demandé avec elles, se lit au même passage : ce que l'adversaire a joué pendant chaque issue.
+//!
 //! [Les counters](counters), demandés, sont un passage à part, et une ligne de plus sur les chaînes gardées.
 //!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
@@ -23,6 +25,7 @@ pub(super) mod count;
 mod counters;
 mod issues;
 pub(super) mod record;
+mod replies;
 mod suites;
 #[cfg(test)]
 mod tests;
@@ -40,6 +43,8 @@ pub struct Asked {
     limit: usize,
     /// Combien de counters d'une seule carte écrire ; `None` : ils ne sont pas demandés.
     pub(super) counters: Option<usize>,
+    /// Si la configuration demande [le contre](replies) : elle seule le dit, la requête n'en règle rien.
+    pub(super) rival_plays: bool,
     readings: Readings,
 }
 
@@ -118,6 +123,7 @@ impl Asked {
         Ok(Asked {
             limit,
             counters,
+            rival_plays: false,
             readings,
         })
     }

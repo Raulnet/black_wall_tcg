@@ -737,7 +737,7 @@ fn demander_les_counters_n_ajoute_que_leurs_clefs() {
     let mut with: Value = serde_json::from_str(&written).unwrap();
     assert_eq!(
         (&bare["format"], &with["format"]),
-        (&json!(WITH_STARTS), &json!(FORMAT))
+        (&json!(WITH_STARTS), &json!(WITH_COUNTERS))
     );
     with["format"] = bare["format"].clone();
     let mut lines = 0;
@@ -767,8 +767,47 @@ fn les_counters_se_demandent_sans_les_issues() {
         .unwrap()
         .write();
 
-    assert!(written.starts_with(&format!(r#"{{"format":"{FORMAT}""#)));
+    assert!(written.starts_with(&format!(r#"{{"format":"{WITH_COUNTERS}""#)));
     assert!(!written.contains(r#""starts":"#));
+}
+
+/// **Le contre n'ajoute que ses clefs et son format** : `counter` sur chaque issue. Il ne dépend ni des fils ni du moment.
+#[test]
+fn demander_le_contre_n_ajoute_que_ses_clefs() {
+    let bare = read(&countering(&["combos", "starts", "counters"])).unwrap();
+    let bare: Value = serde_json::from_str(&bare.play(threads(2)).unwrap().write()).unwrap();
+    let campaign = read(&countering(&["combos", "starts", "counters", "rival_plays"])).unwrap();
+    let written = campaign.play(threads(1)).unwrap().write();
+    assert_eq!(written, campaign.play(threads(5)).unwrap().write());
+
+    let mut with: Value = serde_json::from_str(&written).unwrap();
+    assert_eq!(
+        (&bare["format"], &with["format"]),
+        (&json!(WITH_COUNTERS), &json!(FORMAT))
+    );
+    with["format"] = bare["format"].clone();
+    let (mut cards, mut marks) = (0, 0);
+    for chains in seats(&mut with) {
+        for start in chains["starts"].as_array_mut().unwrap() {
+            let mut issues = vec![start["interrupted"].take(), start["gameOver"].take()];
+            issues.extend(start["followed"].as_array_mut().unwrap().iter_mut().map(Value::take));
+            for issue in &mut issues {
+                let counter = issue.as_object_mut().unwrap().remove("counter").unwrap();
+                let rows = counter["cards"].as_array().unwrap();
+                assert_eq!(rows.is_empty(), counter["none"] == issue["games"], "{counter}");
+                cards += rows.len();
+                marks += rows.iter().filter(|row| row.get("counters").is_some()).count();
+            }
+            start["followed"] = Value::Array(issues.split_off(2));
+            start["gameOver"] = issues.pop().unwrap();
+            start["interrupted"] = issues.pop().unwrap();
+        }
+    }
+    assert_eq!(with, bare);
+    assert!(
+        cards > 0 && marks > 0,
+        "aucune carte, ou aucune marquée : ce test ne garde rien"
+    );
 }
 
 /// Un nom : les cartes et les liens d'une ligne, ou ceux de son début et de la branche qui le prolonge.
@@ -840,6 +879,12 @@ fn l_echelle_et_la_synthese_vont_ensemble() {
     assert!(refused(&body).contains("n'en porte pas « countersLimit »"));
     let body = countering(&["combos"]);
     assert!(refused(&body).contains("ne se lit que d'une synthèse qui demande « counters »"));
+    for parts in [
+        &["combos", "counters", "rival_plays"][..],
+        &["combos", "starts", "rival_plays"],
+    ] {
+        assert!(refused(&countering(parts)).contains("demande « rival_plays » sans « starts »"));
+    }
     let mut body = countering(&["combos", "counters"]);
     body["combos"]["countersLimit"] = json!(0);
     assert!(refused(&body).contains("« countersLimit » est un entier d'au moins 1"));
@@ -970,6 +1015,26 @@ fn les_issues_suivies_sont_celles_que_le_moteur_compte() {
     held("campaign-starts-vector.json", what, &body);
 }
 
+/// Les mêmes issues, chacune avec ce que l'adversaire a joué pendant elle, que la garde PHP refait des faits de `chains-example.json` et
+/// des actes de `counters-example.json` (`RivalPlaysExampleTest`).
+#[test]
+fn les_contres_suivis_sont_ceux_que_le_moteur_compte() {
+    let what = "Les deux parties de campaign-combos-vector.json, les issues de leurs débuts et le contre de chacune (cyberpunk E17/2.2) ; \
+                CAMPAIGN_WRITE=1 la réécrit.";
+
+    held("campaign-rival-plays-vector.json", what, &contested());
+}
+
+/// [`example`], tout ce qui se demande des chaînes demandé.
+fn contested() -> Map<String, Value> {
+    let mut body = example();
+    let parts = body["configuration"]["synthesis"].as_array_mut().unwrap();
+    parts.extend(["starts", "counters", "rival_plays"].map(|part| json!(part)));
+    body["combos"]["countersLimit"] = json!(100);
+
+    body
+}
+
 /// **L'exemple de la fiche E17/1.1**, écrit à la main sur les combos : les deux mêmes parties, leurs cartes liées par les paires sur le
 /// papier que PHP envoyait alors, et non par ce qu'elles se sont fait. La garde PHP le compare à `starts-example.json`.
 #[test]
@@ -980,7 +1045,7 @@ fn les_issues_de_l_exemple_ecrit_sur_les_combos_sont_retrouvees() {
         let [one, other] = [one, other].map(|card| catalogue()[usize::from(card)]);
         pairs.contains(&[one, other]) || pairs.contains(&[other, one])
     };
-    let campaign = read(&example()).unwrap();
+    let campaign = read(&contested()).unwrap();
     let asked = campaign.combos.as_ref().unwrap();
     let mut recorded = Recorded::default();
     for rank in [0, 1] {

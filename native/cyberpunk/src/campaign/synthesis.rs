@@ -21,9 +21,13 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `counters` : ce que les cartes ont pris à l'adversaire, à côté des chaînes
-/// et sur leurs lignes, rien d'autre.
-pub const FORMAT: &str = "3.2";
+/// Le format courant, écrit quand la configuration demande `rival_plays` : ce que l'adversaire a joué pendant chaque issue d'un début,
+/// rien d'autre.
+pub const FORMAT: &str = "3.3";
+
+/// Le format d'une campagne qui demande `counters` sans `rival_plays` : ce que les cartes ont pris à l'adversaire, à côté des chaînes et
+/// sur leurs lignes.
+pub const WITH_COUNTERS: &str = "3.2";
 
 /// Le format d'une campagne qui demande `starts` sans `counters` : les issues des débuts à côté des chaînes.
 pub const WITH_STARTS: &str = "3.1";
@@ -338,8 +342,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.asks(Part::Counters) {
+            format: if configuration.asks(Part::RivalPlays) {
                 FORMAT
+            } else if configuration.asks(Part::Counters) {
+                WITH_COUNTERS
             } else if configuration.asks(Part::Starts) {
                 WITH_STARTS
             } else if configuration.asks(Part::Combos) {
