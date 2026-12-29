@@ -184,7 +184,7 @@ final class ChainStartsExampleTest extends TestCase
             $from = $plays[$ranks[0]]['turn'];
             // Neither game ends during the third turn after a first time: its last turn needs no other fact here.
             $read ??= ['closed' => \count($game[$seat]['turns']) >= $from + 3, 'next' => null, 'branches' => []];
-            for ($next = max($ranks) + 1; $next < \count($plays) && $plays[$next]['turn'] <= $from + 3; ++$next) {
+            for ($next = max(0, ...$ranks) + 1; $next < \count($plays) && $plays[$next]['turn'] <= $from + 3; ++$next) {
                 $links = self::between($game[$seat]['links'], $plays, [...$ranks, $next]);
                 $links = array_values(array_filter(
                     $links,

@@ -65,7 +65,7 @@ final class ComboLinks
      * @param array<string, mixed> $start  its cards and its links
      * @param array<string, mixed> $branch its card and its links
      *
-     * @return array{cards: list<string>, links: list<Link>}
+     * @return array<string, mixed> its cards and its links
      */
     public static function longer(array $start, array $branch): array
     {
