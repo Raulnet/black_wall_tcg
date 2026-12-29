@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 364 |
+| Candidats que la grammaire ne classe pas | 22 367 |
 
 ## Par racine
 
@@ -34,12 +34,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 174 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 183 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 408 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 15 093 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 447 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 132 | une date `AAAA-MM-JJ` |
-| unite | 630 | une unité collée (`px`, `ms`, `Mo`…) |
+| pas-un-numero-du-reglement | 10 448 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 10 143 | une date `AAAA-MM-JJ` |
+| unite | 632 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
 | url | 64 | une adresse |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 200 | 466 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
+| 200 | 469 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
 | 422 | 406 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 100 | 335 | `CLAUDE.md` — # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the… |
