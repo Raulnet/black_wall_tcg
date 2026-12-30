@@ -1,0 +1,72 @@
+{
+  "ranks": [0, 1, 3],
+  "limit": 100,
+  "plays": [
+    {"cards": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath"], "links": [{"from": 1, "to": 0, "form": "targeted"}], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}},
+    {"cards": ["live-with-the-aftermath"], "links": [], "intention": {"categories": ["counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}},
+    {"cards": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "defend", "targets": ["power", "gigs"]}]}},
+    {"cards": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "defend", "targets": ["power", "gigs"]}]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 0, "to": 1, "form": "played"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 2, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 0, "to": 1, "form": "played"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 1, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 0, "to": 1, "form": "played"}, {"from": 2, "to": 1, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 1, "form": "triggered"}, {"from": 3, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 1, "form": "triggered"}, {"from": 3, "to": 1, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt"], "links": [{"from": 0, "to": 1, "form": "played"}, {"from": 2, "to": 1, "form": "triggered"}, {"from": 3, "to": 1, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 1, "form": "triggered"}, {"from": 3, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 0, "form": "equipped"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate", "zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "equipped"}, {"from": 2, "to": 0, "form": "equipped"}, {"from": 3, "to": 1, "form": "triggered"}, {"from": 3, "to": 2, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["royce-don-t-call-me-simon", "live-with-the-aftermath"], "links": [{"from": 1, "to": 0, "form": "targeted"}], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}},
+    {"cards": ["zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["zetatech-faceplate", "river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "triggered"}, {"from": 1, "to": 2, "form": "played"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["zetatech-faceplate", "river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "triggered"}, {"from": 2, "to": 0, "form": "triggered"}], "intention": {"categories": ["chain"]}},
+    {"cards": ["zetatech-faceplate", "river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "triggered"}, {"from": 2, "to": 0, "form": "triggered"}, {"from": 3, "to": 0, "form": "triggered"}], "intention": {"categories": ["chain"]}}
+  ],
+  "deck": {
+    "named": 26,
+    "none": {"games": 0, "wins": 0},
+    "rows": [
+      {"steps": [
+        {"pool": ["mantis-blades", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 0}}
+      ], "games": 1, "wins": 0, "value": {"total": 23, "inWins": 0}, "gap": {"total": 3, "inWins": 0}, "opponentLists": 1, "examples": [1], "followed": [{"pool": ["live-with-the-aftermath", "royce-don-t-call-me-simon"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}, "games": 1, "wins": 0, "value": {"total": 0, "inWins": 0}}], "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+      {"steps": [
+        {"pool": ["mantis-blades", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 0}},
+        {"pool": ["live-with-the-aftermath", "royce-don-t-call-me-simon"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 3, "inWins": 0}}
+      ], "games": 1, "wins": 0, "value": {"total": 0, "inWins": 0}, "gap": {"total": 4, "inWins": 0}, "opponentLists": 1, "examples": [1], "followed": [{"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}}], "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+      {"steps": [
+        {"pool": ["mantis-blades", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 0}},
+        {"pool": ["live-with-the-aftermath", "royce-don-t-call-me-simon"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 3, "inWins": 0}},
+        {"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 4, "inWins": 0}}
+      ], "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}, "gap": {"total": 5, "inWins": 0}, "opponentLists": 1, "examples": [1], "followed": [{"pool": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}, "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}}], "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+      {"steps": [
+        {"pool": ["mantis-blades", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 0}},
+        {"pool": ["live-with-the-aftermath", "royce-don-t-call-me-simon"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 3, "inWins": 0}},
+        {"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 4, "inWins": 0}},
+        {"pool": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 5, "inWins": 0}}
+      ], "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}, "gap": {"total": 5, "inWins": 0}, "opponentLists": 1, "examples": [1], "followed": [{"pool": ["live-with-the-aftermath"], "intention": {"categories": ["counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}, "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}}], "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 0, "wins": 0}},
+      {"steps": [
+        {"pool": ["mantis-blades", "river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 0}},
+        {"pool": ["live-with-the-aftermath", "royce-don-t-call-me-simon"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 3, "inWins": 0}},
+        {"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 4, "inWins": 0}},
+        {"pool": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 5, "inWins": 0}},
+        {"pool": ["live-with-the-aftermath"], "intention": {"categories": ["counter"], "counters": [{"form": "attack", "targets": ["chain", "power"]}, {"form": "attack", "targets": ["power"]}]}, "startTurn": {"total": 6, "inWins": 0}}
+      ], "games": 1, "wins": 0, "value": {"total": -9, "inWins": 0}, "gap": {"total": 5, "inWins": 0}, "opponentLists": 1, "examples": [1], "followed": [], "interrupted": {"games": 0, "wins": 0}, "gameOver": {"games": 1, "wins": 0}},
+      {"steps": [
+        {"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 2, "inWins": 2}}
+      ], "games": 2, "wins": 2, "value": {"total": 34, "inWins": 34}, "gap": {"total": 6, "inWins": 6}, "opponentLists": 1, "examples": [0, 3], "followed": [{"pool": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "defend", "targets": ["power", "gigs"]}]}, "games": 1, "wins": 1, "value": {"total": 19, "inWins": 19}}], "interrupted": {"games": 1, "wins": 1}, "gameOver": {"games": 0, "wins": 0}},
+      {"steps": [
+        {"pool": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "intention": {"categories": ["chain"]}, "startTurn": {"total": 1, "inWins": 1}},
+        {"pool": ["meredith-stout-stone-cold-corpo", "zetatech-faceplate"], "intention": {"categories": ["chain", "counter"], "counters": [{"form": "defend", "targets": ["power", "gigs"]}]}, "startTurn": {"total": 2, "inWins": 2}}
+      ], "games": 1, "wins": 1, "value": {"total": 19, "inWins": 19}, "gap": {"total": 3, "inWins": 3}, "opponentLists": 1, "examples": [3], "followed": [], "interrupted": {"games": 1, "wins": 1}, "gameOver": {"games": 0, "wins": 0}}
+    ],
+    "others": []
+  },
+  "opponent": {"named": 26, "none": {"games": 3, "wins": 1}, "rows": [], "others": []}
+}

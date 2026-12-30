@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 62 795 |
+| Citations retenues | 62 797 |
 | — structurelles | 6 640 |
 | — documentaires | 39 099 |
-| — historiques | 17 056 |
+| — historiques | 17 058 |
 | Règles distinctes citées | 1 990 |
-| Fichiers citants | 1 832 |
+| Fichiers citants | 1 833 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 452 |
+| Candidats que la grammaire ne classe pas | 22 468 |
 
 ## Par racine
 
@@ -23,23 +23,23 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 19 486 |
+| docs | 19 488 |
 | src/Plugin/Riftbound | 29 863 |
 | tests/Api | 1 759 |
 | tests/Plugin/Riftbound | 11 619 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 795.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 62 797.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 447 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 454 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 484 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 15 113 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 473 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 275 | une date `AAAA-MM-JJ` |
-| unite | 634 | une unité collée (`px`, `ms`, `Mo`…) |
+| millier | 15 114 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 475 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 10 277 | une date `AAAA-MM-JJ` |
+| unite | 637 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
 | url | 65 | une adresse |
@@ -691,7 +691,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 340.2.a | — | 9 | 0 | 2 | 7 | `docs/tasks/task-24-smart-pass-showdown.md`, `docs/tasks/task-40-emetteurs-de-combat.md`, `docs/tasks/task-02-chain-priority-focus.md` |
 | 340.3 | — | 3 | 1 | 2 | 0 | `src/Plugin/Riftbound/Game/Chain/ChainProcess.php`, `tests/Plugin/Riftbound/Game/Chain/ChainProcessTest.php` |
 | 340.4 | — | 24 | 4 | 15 | 5 | `src/Plugin/Riftbound/Game/Chain/ChainProcess.php`, `docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md`,… |
-| 341 | Showdowns | 22 | 2 | 10 | 10 | `src/Plugin/Riftbound/Game/Boardgame.php`, `docs/tasks/task-06-move-combat-showdown.md`,… |
+| 341 | Showdowns | 23 | 2 | 10 | 11 | `src/Plugin/Riftbound/Game/Boardgame.php`, `docs/tasks/task-06-move-combat-showdown.md`,… |
 | 342 | — | 1 | 0 | 0 | 1 | `docs/tasks/one-piece/E8-graphe-d-interaction/2.1-onepieceinteractionindex.md` |
 | 342.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/TurnState.php` |
 | 343 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-74-un-siege-cpu-qui-reagit.md` |
@@ -923,7 +923,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 381.2 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 381.3 | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
 | 382 | — | 30 | 6 | 11 | 13 | `docs/tasks/task-04-effets-et-triggers.md`, `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Game/AwaitingKind.php` |
-| 383 | Triggered Abilities | 46 | 2 | 29 | 15 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-57-temporary.md`,… |
+| 383 | Triggered Abilities | 47 | 2 | 29 | 16 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-57-temporary.md`,… |
 | 383.1 | Triggered Abilities | 209 | 18 | 146 | 45 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 383.1.b | — | 114 | 6 | 68 | 40 | `docs/tasks/task-75-les-compteurs-par-tour.md`, `src/Plugin/Riftbound/Game/Trigger/TurnLedger.php`,… |
 | 383.2 | Triggered Abilities | 16 | 0 | 8 | 8 | `docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md`, `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`,… |
@@ -5047,9 +5047,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 200 | 497 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
+| 200 | 503 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
 | 422 | 407 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
-| 100 | 339 | `CLAUDE.md` — # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the… |
+| 100 | 340 | `CLAUDE.md` — # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the… |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 150 | 291 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
 | 154 | 286 | `docs/adr/0507-quatre-reponses-sur-le-corpus-cyberpunk-spend-nom-francais-absent-rarete-sets-beta.md` — La… |
@@ -5068,7 +5068,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 115 | 182 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 110 | 170 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
-| 400 | 166 | `CLAUDE.md` — # written there and served, as POST… |
+| 400 | 167 | `CLAUDE.md` — # written there and served, as POST… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 144 | 157 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 118 | 154 | `docs/getdesign.md` — \| 118 \| Début \| Automatique \| Récapitulatif, un bouton \| |
