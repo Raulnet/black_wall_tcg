@@ -549,11 +549,11 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.2`. [La commande](#deriver) les écrit.
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.3`. [La commande](#deriver) les écrit.
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts`, [`2.2`](#deux-deux) avec `hands` |
+| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts`, [`2.2`](#deux-deux) avec `hands`, [`2.3`](#deux-trois) avec ce que rapporte une chaîne |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
 | `deck` | la liste, sa propre signature et ses trois Legends |
 | `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
@@ -567,7 +567,7 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 
 - **Un play et un début sont nommés comme dans la bibliothèque**, par `cards` et `links`. C'est tout ce qu'il en recopie, et des campagnes, l'`id` seul. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
 - **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
-- **Ce qui s'y ajoutera**, ce qu'une chaîne rapporte (E18), sera une version mineure de plus.
+- **Ce qui s'y ajoutera** sera une version mineure de plus.
 
 <a id="deux-zero"></a>
 **Pourquoi `2.0`, et non `1.1`** ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). En `1.0`, `cards` nommait un play à elle seule. Depuis [les liens réels](#identite), plusieurs plays ont les mêmes cartes :
@@ -578,6 +578,9 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 
 <a id="deux-deux"></a>
 **La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. **Rien ne l'écrit encore** : c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
+
+<a id="deux-trois"></a>
+**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. **Rien ne l'écrit encore** : c'est à [la 2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md).
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -607,7 +610,59 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 À côté, sans rien classer :
 
 - **[Les Units et les vols possibles](../engine/combos.md#units)**, `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained`. Ces clefs manquent dès qu'une des campagnes ne les a pas relevées : leur somme dirait moins que ce qui a été joué.
+- **[Ce qu'elle rapporte](../engine/combos.md#gains)**, depuis la `2.3` : `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…`, les huit ou aucune. Pesées par `points`, elles redonnent `value`. Elles manquent dans le même cas que les Units. Ni une [issue](#debut), ni [un counter d'une seule carte](#pese-counter) ne les porte.
 - **`counters`**, ce que ses cartes ont pris à l'adversaire, une ligne [par forme et par cibles](../engine/counters.md#deux-categories), avec les parties où c'est arrivé. Absente, aucun counter n'y a été fait : toutes les campagnes d'un playbook les comptent.
+
+<a id="etiquette"></a>
+### Ce qu'une chaîne apporte, et ce qu'elle coûte : l'étiquette
+
+**Deux listes, pour un humain**, en vue d'un rapport de décision ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Elles se calculent des [huit sommes](../engine/combos.md#gains) d'un poids, donc par adversaire et par position. **C'est un contrat : rien ne la calcule encore**, c'est à [E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md).
+
+- **« Apporte »** : ce qui fait monter la value. Le siège gagne, ou l'adversaire perd.
+- **« Coûte »** : ce qui la fait baisser. Le siège perd, ou l'adversaire gagne pendant ce temps.
+
+| Somme | Elle est positive | Elle est négative |
+|---|---|---|
+| `eddiesGained` | apporte : gagne des €$ | coûte : perd des €$ |
+| `rivalEddiesGained` | coûte : laisse l'adversaire gagner des €$ | apporte : retire des €$ à l'adversaire |
+| `cardsGained` | apporte : gagne des cartes | coûte : perd des cartes |
+| `rivalCardsGained` | coûte : laisse l'adversaire gagner des cartes | apporte : retire des cartes à l'adversaire |
+| `gigsGained` | apporte : gagne des Gigs | coûte : perd des Gigs |
+| `rivalGigsGained` | coûte : laisse l'adversaire gagner des Gigs | apporte : retire des Gigs à l'adversaire |
+| `powerGained` | apporte : gagne de la Power | coûte : perd de la Power |
+| `rivalPowerGained` | coûte : laisse l'adversaire gagner de la Power | apporte : retire de la Power à l'adversaire |
+
+<a id="etiquette-regle"></a>
+**La règle**, sur le `total` de chaque somme :
+
+1. **une somme non nulle fait une entrée**, dans une seule des deux listes ; une somme nulle n'en fait aucune ;
+2. **ses points** sont le `total` sans son signe, multiplié par sa valeur dans `points` : 5, ou 1 pour la Power ;
+3. **chaque liste va du plus grand au plus petit en points** ; à égalité, l'ordre est celui de la table, de haut en bas ;
+4. **aucun seuil** : une Power gagnée s'y lit comme trente ;
+5. **une liste peut être vide**, les deux aussi, quand les huit sommes sont nulles ou que personne n'a joué le play.
+
+**Les points de « apporte » moins ceux de « coûte » font la value**, puisque [les huit sommes la font](../engine/combos.md#gains-garde).
+
+- **Sans les huit sommes, pas d'étiquette** : un play [`unwritten`](#reponses), un poids pris sur une campagne qui ne les a pas relevées, ou un counter d'une seule carte n'en ont pas. Ce n'est pas une étiquette vide.
+- **Elle n'est écrite nulle part**, ni dans un playbook, ni dans la bibliothèque, ni dans [l'index](#index-des-plays), et aucun schéma ne la prend. Ses mots et sa règle changent donc sans redériver.
+- **Ni le moteur ni un siège ne la lit** : ils lisent les sommes.
+
+<a id="etiquette-reserve"></a>
+**« Coûte » ne dit pas que la chaîne en est la cause.** La value est [celle des tours, pas des cartes](../engine/combos.md#moments) : un Gig que l'adversaire vole pendant la fenêtre est dans « coûte », ce qu'une autre carte a fait piocher dans « apporte ». « Retire » et « laisse » ne disent pas mieux.
+
+- **« Gagne » et « perd » se comptent contre la règle** : gagner des cartes, c'est en avoir reçu plus d'une par tour ; perdre des Gigs, avoir pris du retard sur un par tour, même sans vol.
+- **« Perd des cartes » et « retire des cartes à l'adversaire » ne sortent jamais aujourd'hui** : on compte les cartes reçues, pas la main, et chaque tour en donne au moins une (8.6.4). Faire défausser l'adversaire ne s'y lit donc pas ; c'est dans [son counter](../engine/counters.md#cibles).
+- **Une somme additionne des parties** : gagner un Gig dans l'une et en perdre un dans l'autre ne se lit pas.
+
+<a id="exemple-etiquette"></a>
+**L'exemple** est dans [`gains-example.json`](../engine/gains-example.json), à côté [des sept chaînes](../engine/combos.md#exemple-gains). Deux d'entre elles ont le même pool :
+
+| Play | Value | Apporte | Coûte |
+|---|---:|---|---|
+| `River Ward → Zetatech`, posée sur lui | 38 | gagne des cartes (30), gagne de la Power (20), retire des €$ à l'adversaire (15), gagne des Gigs (15), retire des Gigs à l'adversaire (5) | laisse l'adversaire gagner des cartes (35), laisse l'adversaire gagner de la Power (12) |
+| `Zetatech → River Ward`, déclenchée par lui | −19 | gagne des cartes (35) | perd des Gigs (15), laisse l'adversaire gagner des cartes (10), laisse l'adversaire gagner des Gigs (10), perd de la Power (6), perd des €$ (5), laisse l'adversaire gagner des €$ (5), laisse l'adversaire gagner de la Power (3) |
+
+**À la main**, la première : 30 + 20 + 15 + 15 + 5 = 85, moins 35 + 12 = 47, font 38. Les deux 15 sont à égalité : les €$ passent avant les Gigs. Les points sont ceux des deux parties ensemble ; la seconde chaîne n'en a qu'une.
 
 <a id="pese-counter"></a>
 ### Ce que pèse un counter d'une seule carte

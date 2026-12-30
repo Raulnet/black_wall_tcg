@@ -18,9 +18,9 @@ par l'[ADR 0938](../../../../../docs/adr/0938-les-quinze-lectures-du-contrat-d-u
 La value est chiffrée depuis l'[ADR 0919](../../../../../docs/adr/0919-la-value-d-une-combo-se-compte-en-points-d-avance-l-adversaire-releve-apres-sa-reponse.md) : 5 points par €$, par carte et par Gig d'avance, 1 par Power, l'adversaire relevé après sa réponse.
 Une campagne compte cette partie quand [sa configuration la demande](#demander) ; [comment](#a-ecrire). Elle se lit [par l'API](campaign.md#api-combos), une signature et une position à la fois, et sur la page de la campagne.
 
-- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`, `starts` en `3.1`) et `Graph` (`2.0`).
+- **Le schéma** : [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json), ses définitions `Chains` (`3.0`, `starts` en `3.1`, [les huit sommes](#gains) en `3.8`) et `Graph` (`2.0`).
 - **Les exemples** : [`chains-example.json`](chains-example.json), les faits de trois vraies parties et leurs chaînes ; [`combos-example.json`](combos-example.json), les combos que le moteur comptait au format `2.0` dans deux d'entre elles ;
-  [`chain-starts-example.json`](chain-starts-example.json), [ce que sont devenus les débuts de ces chaînes](#exemple-debuts) ; [`rival-plays-example.json`](rival-plays-example.json), [ce que l'adversaire a joué pendant ce temps](#exemple-contre) ; [`starts-example.json`](starts-example.json), [ce que l'étaient ceux de ces combos](#exemple-issues).
+  [`chain-starts-example.json`](chain-starts-example.json), [ce que sont devenus les débuts de ces chaînes](#exemple-debuts) ; [`rival-plays-example.json`](rival-plays-example.json), [ce que l'adversaire a joué pendant ce temps](#exemple-contre) ; [`starts-example.json`](starts-example.json), [ce que l'étaient ceux de ces combos](#exemple-issues) ; [`gains-example.json`](gains-example.json), [ce que sept chaînes rapportent](#exemple-gains).
 
 <a id="mots"></a>
 **Ce qu'une carte prend ou interdit à l'adversaire est un counter**, une autre catégorie de play, qu'une chaîne peut porter aussi : [son contrat](counters.md) est à part, et ne change rien à celui-ci.
@@ -534,6 +534,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `gap` | [l'écart](#ecart) : les tours entre sa première carte et sa dernière | `games` : **l'écart moyen** |
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
 | `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained` | [les Units et les vols possibles](#units) gagnés sur la fenêtre, par le siège et par l'autre ; absentes sans `units` | `games` |
+| `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…` | [ce que la chaîne rapporte](#gains), relevé par relevé, pour le siège et pour l'autre ; un contrat, que rien n'écrit encore | `games` |
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
 | `examples` | [quelques rangs](#exemples) | — |
 | `opens` | [les racines qu'elle a ouvertes](#ouvre) : `card`, `games`, `wins` ; `[]` quand il n'y en a pas | `games` de la ligne |
@@ -585,6 +586,77 @@ Demandés par `units`, à côté des mesures. **[Deux relevés](../values/README
 - **La value ne les lit pas.** Ni [la fois retenue](#depart), ni [les lignes gardées](#limite), ni leur classement n'en dépendent : une campagne rend les mêmes chaînes avec ou sans eux.
 - **Ce qu'ils disent** : une chaîne qui pose trois petites Units et une qui en pose une grosse se séparent, à Power égale.
 - **Ce qu'ils ne disent pas** : que ces Units viennent de la chaîne, ni que ces Gigs seront volés. Une Unit posée au dernier tour a le Lag et n'y est pas encore. `gigsStolen` compte les vols faits, sur tous les tours ; `stealsGained` ce que le field du dernier tour pourrait faire de plus qu'avant.
+
+<a id="gains"></a>
+### Ce qu'une chaîne rapporte : huit sommes
+
+**La value fond quatre relevés en un nombre ; ces huit sommes les rendent** ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Demandées par `gains`. **C'est un contrat : rien ne les compte encore**, c'est à [E18/2.5](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md).
+
+| [Relevé](#chiffrer) | Ce que le siège gagne | Ce que l'autre gagne pendant ce temps | Un gain de 1 vaut |
+|---|---|---|---:|
+| les €$ | `eddiesGained` | `rivalEddiesGained` | 5 |
+| les cartes reçues | `cardsGained` | `rivalCardsGained` | 5 |
+| les Gigs | `gigsGained` | `rivalGigsGained` | 5 |
+| la Power qui peut attaquer | `powerGained` | `rivalPowerGained` | 1 |
+
+- **Aux moments de [la value](#moments), sur [la fenêtre retenue](#depart)** : avant, après, le tour adverse répété, la partie qui finit, tout est pareil.
+- **Chacune porte `total` et `inWins`**, en €$, en cartes, en Gigs et en Power, pas en points. Elle est négative quand le joueur a reculé.
+- **Un gain se compte au-dessus de [ce que la règle donne](#chiffrer)**, comme l'avance : un siège qui n'a eu que son €$, sa carte et son Gig de chaque tour a gagné 0. La règle ne donne aucune Power, qui entre telle quelle.
+- **Elles s'écrivent ensemble ou pas du tout**, à zéro comprises, dans l'ordre de la table, de gauche à droite. Une ligne à zéro partie les porte toutes à zéro.
+- **La value ne les lit pas** : ni la fois retenue, ni les lignes gardées, ni leur classement n'en dépendent.
+
+<a id="gains-garde"></a>
+**La garde : pesées par `points`, elles redonnent la value de la ligne**, exactement, une fois pour `total` et une fois pour `inWins` :
+
+```text
+value = 5 × (eddiesGained − rivalEddiesGained)
+      + 5 × (cardsGained  − rivalCardsGained)
+      + 5 × (gigsGained   − rivalGigsGained)
+      + 1 × (powerGained  − rivalPowerGained)
+```
+
+<a id="gains-regle"></a>
+**Elle n'est exacte que parce que la part de la règle est déjà retirée de chaque somme.** Cette part s'annule entre les deux joueurs, sauf dans trois cas : le premier tour du premier joueur, le plafond des six Gigs, et [un tour adverse répété](#moments). Sur des gains bruts, il manquerait un neuvième nombre. L'exemple en a un cas :
+`Dexter DeShawn → Live with the Aftermath`, rang 1, tours 5 et 6. L'adversaire n'a pas de sixième tour, donc la règle donne deux tours au siège et un seul à l'autre. Les gains bruts feraient −17 ; la value est −32, et les 15 points d'écart sont l'€$, la carte et le Gig de ce tour.
+
+**À ne pas confondre** : `eddiesSpent`, `powerPlayed` et `gigsStolen` sont [ce que le siège a fait](#mesures) pendant ces tours. `gigsGained` compte aussi les Gigs que l'adversaire lui a repris ; `powerGained`, la Power du dernier tour moins celle d'avant.
+
+<a id="gains-ou"></a>
+**Elles sont sur les lignes de `suites`, et nulle part ailleurs** *(proposé)* :
+
+| Où | | Pourquoi, et ce que cela pèserait |
+|---|---|---|
+| une chaîne | oui | environ 0,32 Ko par ligne, qui en pèse 1. Cent lignes, deux sièges, deux positions, sept signatures : 0,9 Mo |
+| un [début](#derives) de deux ou trois cartes | oui | c'est une chaîne, sa ligne est [toujours écrite](#limite) |
+| une [issue](#issues) d'un début, `then` compris | non | sa value est prise à une autre fois, la première suivie. Dans [l'essai](#taille-issues), environ 40 Ko de plus par position, sur 23 |
+| un [counter](counters.md#ligne) d'une seule carte | non | ce qu'il prend est déjà dit cible par cible, dans `reduced`. 32 Ko pour cent lignes |
+
+**Ces poids sont des calculs**, faits sur l'exemple ; la 2.5 mesure.
+
+<a id="demander-gains"></a>
+**`gains` est un nom de plus dans `synthesis`**, qui se demande avec `combos` ; sans elle, la configuration est refusée au chemin `$.synthesis`, même avec `values`, qui porte déjà ces relevés tour par tour. Elle ne demande rien d'autre, `units` non plus. **La synthèse est alors au format `3.8`**, mineur, quoi que la campagne demande d'autre. Sans elle, rien ne change, à l'octet.
+
+<a id="exemple-gains"></a>
+#### L'exemple
+
+[`gains-example.json`](gains-example.json) reprend [les deux parties](#exemple) de rangs 0 et 1. **Ce qui y est écrit à la main** : `games`, l'écart à la règle de chaque tour, recopié de [la table des avances](#avances). Les sommes et les étiquettes en sont calculées, par un script hors du dépôt, puis de nouveau par `GainsExampleTest`, qui tient aussi ces écarts contre
+ceux que le moteur a relevés. Les sept chaînes sont des plays de la bibliothèque :
+
+| Chaîne | Tours | €$ | Cartes | Gigs | Power | Value |
+|---|---|---:|---:|---:|---:|---:|
+| `River Ward → Zetatech` | rangs 0 et 1, 1 à 4 | 0 / −3 | 6 / 7 | 3 / −1 | 20 / 12 | 38 |
+| `River Ward → Mantis Blades` | rang 1, 1 à 4 | 0 / −2 | 4 / 3 | 2 / 0 | 10 / 12 | 23 |
+| `Royce → Live with the Aftermath` | rang 1, 3 à 5 | 0 / 0 | 5 / 2 | 0 / 2 | 4 / 9 | 0 |
+| `Zetatech → River Ward` | rang 1, 4 à 6 | −1 / 1 | 7 / 2 | −3 / 2 | −6 / 3 | −19 |
+| `Dexter → Live with the Aftermath` | rang 1, 5 à 6 | −1 / 2 | 5 / 1 | −4 / 2 | −10 / −3 | −32 |
+| `Jackie Welles → Jacked-In Voodoo Boy`, l'adversaire | rang 0, 3 | 0 / 0 | 3 / 0 | 0 / 2 | −2 / 10 | −7 |
+| `Jackie Welles → Maman Brigitte`, l'adversaire | rangs 0 et 1, 3 à 4 | −2 / 0 | 5 / 6 | −2 / 3 | 10 / 7 | −37 |
+
+*Chaque case : le siège / l'autre.* **À la main**, `Royce → Live with the Aftermath` : le siège passe de (0, 2, 0, 0) à (0, 7, 0, 4), l'autre de (0, 2, 0, 0) à (0, 4, 2, 9). Donc 5 × (0 + 5 + 0) + 4 = 29 d'un côté, 5 × (0 + 2 + 2) + 9 = 29 de l'autre, et une value de 0. **Ce zéro cache 29 points gagnés de chaque côté**, ce que la value seule ne dit pas.
+
+- **`River Ward → Zetatech` et `Zetatech → River Ward` ont les mêmes cartes, donc [le même pool](../playbook/README.md#pool)**, où rien ne les sépare. La première finit avec des Gigs et de la Power de plus ; la seconde n'a que des cartes.
+- **Cinq des sept ne seraient pas écrites par une campagne**, faute de value, sauf [nommées](#nommer) pour le deck étudié. L'exemple les prend pour leurs signes.
+- [Leur étiquette](../playbook/README.md#exemple-etiquette) est à côté d'elles, dans le fichier.
 
 <a id="derives"></a>
 ### Les dérives
@@ -900,7 +972,7 @@ elles décrivent la même situation :
 Exemple : une chaîne de *hanako_control_bbg* comptée dans `opponent` sous `first`, quand *yyr_river* est étudié, s'ajoute à la même chaîne comptée dans `deck` sous `second`, quand
 *hanako_control_bbg* est étudié contre la signature `yyr`. Ne comparer que des clefs, sans ces conditions, reste permis ; l'addition, elle, mélangerait des situations.
 
-- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap`, les quatre mesures et `opens` ; et tout ce que porte [une issue](#ligne-issue), contre compris.
+- **S'additionnent** : `games`, `wins`, `value`, `startTurn`, `gap`, les quatre mesures, [ce qu'elle rapporte](#gains) et `opens` ; et tout ce que porte [une issue](#ligne-issue), contre compris.
 - **Ne s'additionnent pas** : `opponentLists`, une même liste pouvant être dans les deux ; `examples`, un rang n'ayant de sens que dans sa campagne ; `ways`, dont seules
   trois façons sont gardées.
 - **Une ligne absente n'est pas un zéro** quand `others` compte des suites de sa longueur : sa value totale est au plus celle de la dernière gardée, ou elle est sans value, et son nombre de parties est inconnu, peut-être
@@ -970,7 +1042,7 @@ donc aucune table n'est proposée.
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
