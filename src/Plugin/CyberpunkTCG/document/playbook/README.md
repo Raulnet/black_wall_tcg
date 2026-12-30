@@ -12,6 +12,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
+- **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Rien ne le compte encore.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -373,6 +374,91 @@ Nommer les plays et les pools par une empreinte de douze caractères ramènerait
 <a id="index-un-geste"></a>
 **Un même geste peut faire deux de ces plays.** Quand *River Ward* s'active et joue *Zetatech* sur lui-même, le moteur relève deux liens au même pas : *Zetatech* jouée par l'activation, et posée sur *River Ward*, à la fois où il a été appelé. S'il a été appelé trois tours plus tôt au plus, cela fait `0>1:played` et `1>0:equipped`, deux chaînes.
 La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le montre, au tour 1, pas 20. Les deux plays restent différents : payée de la main et posée sur lui, *Zetatech* ne fait que le second ; jouée par lui sur une autre carte, que le premier.
+
+<a id="parcours"></a>
+## Le parcours d'un siège : ses plays dans une partie
+
+**Un parcours est la suite des plays qu'un siège a joués dans une partie**, dans l'ordre où ils commencent ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md), [ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)). Les lignes d'une synthèse ne disent pas quels plays vont ensemble ; le parcours le dit, et c'est de lui que sortira un plan de jeu.
+
+**Rien ne le compte encore.** Ceci en est le contrat, que [la 2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md) suivra : une clef facultative de plus, `journeys`, à côté de `chains` et de `counters` sous chaque siège, dans le format [`3.6`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
+
+<a id="pas"></a>
+### Un pas, et comment on le reconnaît
+
+**Un pas est [un pool](#pool) et [une intention](#intention)**, et non un play précis : les douze plays de *River Ward* et *Zetatech* sont le même pas. Seuls les plays [nommés à la campagne](../engine/combos.md#nommer) sont reconnus, counters compris.
+
+1. **Depuis chaque carte jouée, le play nommé le plus long** qui commence par elle. À longueur égale : la plus grande value, puis la fenêtre la plus courte, puis les cartes jouées le plus tôt.
+2. **Un play dont toutes les cartes servent déjà à un play plus long n'est pas un pas.** Le début d'un autre n'est donc jamais écrit à part, ni le counter d'une carte qui est déjà dans une chaîne.
+3. **Une carte peut servir à deux pas**, s'ils n'ont que quelques cartes en commun.
+4. **Les pas se rangent par la place de leur première carte** dans l'ordre de jeu. Deux pas n'ont jamais la même.
+5. **Le même pool avec la même intention ne fait qu'un pas par partie**, à sa première fois.
+
+**Un counter d'une seule carte n'est un pas que s'il a agi** : la carte a pris ou interdit quelque chose à l'adversaire. Il commence au tour où elle est jouée et va jusqu'à son dernier acte.
+
+<a id="ligne-parcours"></a>
+### Ce que porte une ligne
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `steps` | son identité : ses pas, chacun avec son `pool`, son `intention` et `startTurn`, la somme des tours propres où il commence |
+| `games`, `wins` | les parties dont le parcours **commence par** ces pas |
+| `value` | [la value](../engine/combos.md#chiffrer), du tour où le premier pas commence au dernier tour d'un de ses pas |
+| `gap` | les tours entre ces deux-là |
+| `opponentLists`, `examples` | comme sur [une chaîne](../engine/combos.md#identite) |
+| `followed`, `interrupted`, `gameOver` | [ce qu'il est devenu](#issues-parcours) |
+
+**Un début de parcours a sa ligne à côté de ses suites**, même s'il n'a qu'un pas. Tout est compté par signature adverse, position et siège, comme le reste de la synthèse. Pour une moyenne, on divise par `games`.
+
+À côté des lignes (`rows`) :
+
+- **`none`** compte les parties où aucun play nommé n'a été reconnu. Avec les lignes d'un seul pas, quand aucune n'est coupée, elles font toutes les parties de la position.
+- **`named`** dit combien de plays étaient nommés. À zéro, `none` a toutes les parties : le relevé ne pouvait rien voir.
+- **`others`** compte ce qui n'est pas écrit, par nombre de pas.
+
+<a id="coupe-parcours"></a>
+**La coupe** : `limit` lignes au plus, celui [des chaînes](../engine/combos.md#limite). Les parcours les plus joués d'abord, puis les plus courts, puis la plus grande value totale. Un début est au moins aussi joué que ses suites et plus court qu'elles : il est donc toujours écrit avec elles, sans ligne de plus. Un parcours a autant de pas que la partie en donne.
+
+**L'adversaire est lu avec les mêmes plays nommés**, ceux de la liste étudiée. S'il a peu de cartes en commun avec elle, presque toutes ses parties sont dans `none`.
+
+<a id="issues-parcours"></a>
+### Les issues d'un début de parcours
+
+[La liste fermée des débuts de chaîne](../engine/combos.md#issues), appliquée au dernier pas de la ligne. Sa fenêtre est celle d'une chaîne : elle [se ferme](../engine/combos.md#fermeture) à la fin du troisième tour propre après celui de sa première carte.
+
+| Issue | Quand |
+|---|---|
+| `followed` | un autre pas a commencé avant la fermeture : une ligne par pas, avec la value du début et de ce pas |
+| `interrupted` | la fenêtre s'est fermée sans autre pas, la partie continuant |
+| `gameOver` | la partie s'est terminée avant la fermeture |
+
+**`games` est la somme des trois.** Un pas peut commencer après la fermeture : la partie est alors dans `interrupted`, et aussi dans la ligne plus longue. Les parties d'une suite moins celles de `followed` disent combien de fois c'est arrivé. DRIFT et BREAK n'y sont pas nommés, [comme pour un début](#debut). La suite d'un BREAK est à [la 1.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/1.2-le-contrat-de-la-suite-d-un-break.md).
+
+<a id="nommer-parcours"></a>
+### Les plays à nommer, et ce qui manque pour le compter
+
+**Des pools entiers, les plus joués d'abord** dans le playbook de la liste, ceux qui n'y ont jamais été joués ensuite, jusqu'à [200 noms](../engine/combos.md#limite-nommes). Un pool nommé à moitié ferait lire un pas absent là où le siège a joué un autre ordre.
+
+- **Un seul jeu de noms par série** : un parcours lu avec d'autres plays nommés est un autre parcours, et leurs parties ne s'additionnent pas.
+- **Un counter d'une seule carte ne peut pas être nommé aujourd'hui** : la configuration et le moteur demandent deux à quatre cartes.
+- **Le moteur ne connaît pas la bibliothèque** : l'intention de chaque play doit lui venir avec son nom.
+
+<a id="exemple-parcours"></a>
+### L'exemple
+
+[`journeys-example.json`](journeys-example.json) : les trois parties de [`chains-example.json`](../engine/chains-example.json), *yyr_river* contre *hanako_control_bbg*, avec les vingt-six plays de sept pools nommés. `JourneysExampleTest` le refait depuis les faits de ces parties.
+
+| Partie | Pas, avec le tour où chacun commence | Issue du dernier |
+|---|---|---|
+| rang 0, gagnée | *River Ward*, *Zetatech* (1) | interrompu |
+| rang 1, perdue | *Mantis Blades*, *River Ward*, *Zetatech* (1) ; *Live with the Aftermath*, *Royce* (3) ; *River Ward*, *Zetatech* (4) ; *Dexter*, *Live with the Aftermath* (5) ; *Live with the Aftermath* (6) | fini avec la partie |
+| rang 3, gagnée | *River Ward*, *Zetatech* (1) ; *Meredith*, *Zetatech* (2) | interrompu |
+
+**Sept lignes** : cinq pour la partie de rang 1, une par début. Celle de `River Ward, Zetatech` compte deux parties, 0 et 3, et une value de 34 en tout.
+
+- **Une carte sert à deux pas** au rang 1 : la *Zetatech* du premier est aussi celle du troisième.
+- **Le même pas n'est écrit qu'une fois** au rang 3, où *River Ward* et *Zetatech* font deux chaînes au tour 1.
+- **Un play non nommé ne se voit pas** : *Royce*, seul, a fait un counter aux rangs 0 et 3. Nommé, il y serait le dernier pas.
+- **L'adversaire n'a aucune ligne** : aucun des vingt-six plays n'est dans son jeu.
 
 <a id="playbook"></a>
 ## Le playbook d'une liste

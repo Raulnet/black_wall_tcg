@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946), 3.3 (E17/2.2), 3.4 (E17/2.4) et 3.5 (E17/2.10, ADR 0952). L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946), 3.3 (E17/2.2), 3.4 (E17/2.4), 3.5 (E17/2.10, ADR 0952) et 3.6 (E18/1.1, ADR 0930 et 0963), que rien n'écrit avant E18/2.1. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `3.5` quand la configuration demande `units`, quoi qu'elle demande d'autre ; sinon `3.4` quand elle nomme des plays ; sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.6` quand la configuration demande `journeys`, quoi qu'elle demande d'autre, ce que rien ne fait encore ; sinon `3.5` quand la configuration demande `units`, quoi qu'elle demande d'autre ; sinon `3.4` quand elle nomme des plays ; sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
       "enum": [
         "1.0",
         "1.1",
@@ -26,7 +26,8 @@
         "3.2",
         "3.3",
         "3.4",
-        "3.5"
+        "3.5",
+        "3.6"
       ]
     },
     "games": {
@@ -1114,7 +1115,7 @@
       ]
     },
     "SeatChains": {
-      "description": "Les chaînes d'un siège : des cartes qui ont réellement agi l'une sur l'autre ; depuis la 3.2, et si elles sont demandées, les counters d'une seule carte à côté.",
+      "description": "Les chaînes d'un siège : des cartes qui ont réellement agi l'une sur l'autre ; depuis la 3.2, et si elles sont demandées, les counters d'une seule carte à côté ; depuis la 3.6, et s'ils sont demandés, ses parcours.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1126,6 +1127,9 @@
         },
         "counters": {
           "$ref": "#/$defs/SeatCounters"
+        },
+        "journeys": {
+          "$ref": "#/$defs/Journeys"
         }
       }
     },
@@ -2352,6 +2356,311 @@
           "items": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      }
+    },
+    "Journeys": {
+      "description": "Les parcours d'un siège : la suite des plays nommés à la campagne qu'il a joués dans une partie. Le sens : `document/playbook/README.md#parcours`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "named",
+        "none",
+        "rows",
+        "others"
+      ],
+      "properties": {
+        "named": {
+          "description": "Combien de plays la configuration a nommés. Zéro : aucun play ne pouvait être reconnu, et toutes les parties sont dans `none`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "none": {
+          "description": "Les parties où aucun play nommé n'a été reconnu.",
+          "$ref": "#/$defs/SeatGames"
+        },
+        "rows": {
+          "description": "Une ligne par parcours écrit et par début de parcours, dans l'ordre des pas : `pool`, puis `intention` ; le plus court d'abord quand l'un commence l'autre. `limit` au plus : à la coupe, les plus joués d'abord, puis les plus courts, puis la plus grande value totale ; un début est donc écrit avec toute ligne qu'il commence.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Journey"
+          }
+        },
+        "others": {
+          "description": "Ce qui a été joué et n'est pas écrit, une ligne par nombre de pas, croissant ; vide quand tout est écrit.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OtherJourneys"
+          }
+        }
+      }
+    },
+    "Journey": {
+      "description": "Un parcours ou un début de parcours, et les parties qui commencent par lui : `games` est la somme des parties de ses trois issues.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "games",
+        "wins",
+        "value",
+        "gap",
+        "opponentLists",
+        "examples",
+        "followed",
+        "interrupted",
+        "gameOver"
+      ],
+      "properties": {
+        "steps": {
+          "description": "Ses pas, dans l'ordre où leur première carte a été jouée. Deux pas ne sont jamais le même pool avec la même intention.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/JourneyStep"
+          }
+        },
+        "games": {
+          "description": "Les parties dont le parcours commence par ces pas.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour où le premier pas commence au dernier tour d'un de ses pas.",
+          "$ref": "#/$defs/Balance"
+        },
+        "gap": {
+          "description": "Les tours entre ces deux-là.",
+          "$ref": "#/$defs/Measure"
+        },
+        "opponentLists": {
+          "description": "Dans les parties de combien de listes de cette signature adverse il a été joué.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "examples": {
+          "description": "Les rangs des premières parties où elle a été jouée, croissants, trois au plus ; vide à zéro partie.",
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1
+        },
+        "followed": {
+          "description": "Suivi : une ligne par pas qui a commencé ensuite, avant que la fenêtre du dernier pas se ferme, dans l'ordre de `pool`, puis d'`intention`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FollowedStep"
+          }
+        },
+        "interrupted": {
+          "description": "Interrompu : cette fenêtre s'est fermée sans qu'un pas commence, la partie continuant. Un pas a pu commencer plus tard.",
+          "$ref": "#/$defs/SeatGames"
+        },
+        "gameOver": {
+          "description": "Fini avec la partie : elle s'est terminée avant que la fenêtre se ferme.",
+          "$ref": "#/$defs/SeatGames"
+        }
+      }
+    },
+    "JourneyStep": {
+      "description": "Un pas : un pool de l'index des plays et une intention.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention",
+        "startTurn"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        },
+        "startTurn": {
+          "description": "Le tour propre où sa première carte est jouée.",
+          "$ref": "#/$defs/Measure"
+        }
+      }
+    },
+    "FollowedStep": {
+      "description": "Les parties où un début de parcours a été suivi d'un même pas, et la value du début et de ce pas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention",
+        "games",
+        "wins",
+        "value"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "$ref": "#/$defs/Balance"
+        }
+      }
+    },
+    "OtherJourneys": {
+      "description": "Des parcours et des débuts joués et pas écrits.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length",
+        "distinct",
+        "plays",
+        "value"
+      ],
+      "properties": {
+        "length": {
+          "description": "Leur nombre de pas.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "distinct": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "plays": {
+          "description": "La somme des parties de chacun.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "description": "La somme de leurs values totales, en points.",
+          "type": "integer"
+        }
+      }
+    },
+    "SeatGames": {
+      "description": "Des parties d'un siège.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Pool": {
+      "description": "Un pool de cartes : chacune une fois, dans l'ordre des octets, qui ne dit pas l'ordre de jeu. Ces cartes sont son seul nom.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "Intention": {
+      "description": "Sa catégorie, et pour un counter ce que ses cartes ont pris à l'adversaire. Aucun nombre : combien est un poids.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories"
+      ],
+      "properties": {
+        "categories": {
+          "description": "Chaîne, counter, ou les deux, dans cet ordre.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "chain",
+              "counter"
+            ]
+          }
+        },
+        "counters": {
+          "description": "Avec la catégorie counter et jamais sans elle : une ligne par forme et par cibles.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form",
+              "targets"
+            ],
+            "properties": {
+              "form": {
+                "description": "Défendre, attaquer ou contrôler.",
+                "enum": [
+                  "defend",
+                  "attack",
+                  "control"
+                ]
+              },
+              "targets": {
+                "description": "Ce qui est réduit, dans l'ordre de l'énumération.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "chain",
+                    "power",
+                    "gigs",
+                    "eddies",
+                    "cards",
+                    "tempo"
+                  ]
+                }
+              }
+            }
           }
         }
       }
