@@ -370,7 +370,7 @@ jusqu'à [0,3 Mo par signature et par position](speed.md#taille-combos), plus qu
 **`units`** ajoute [le nombre d'Units et les vols possibles](../values/README.md#units) aux lignes que la campagne écrit déjà : elle se demande avec `values`, `combos` ou les deux, sinon la configuration est refusée. La synthèse est au [format `3.5`](synthesis.md#versions), et le formulaire ne la coche pas d'avance.
 
 <a id="nommer"></a>
-**[Des plays se nomment](combos.md#nommer)** dans la clef `plays`, à côté de `synthesis` et non dedans : ce sont des données, pas une partie à compter. La configuration reste en `1.0`, la synthèse passe au format `3.4`, ou `3.5` avec `units`. **Ils s'écrivent en JSON**, pour la commande ou l'API ; le formulaire de l'écran n'a pas de champ pour eux, et rien ne les lit encore d'une bibliothèque de plays, qui n'existe pas.
+**[Des plays se nomment](combos.md#nommer)** dans la clef `plays`, à côté de `synthesis` et non dedans : ce sont des données, pas une partie à compter. La configuration reste en `1.0`, la synthèse passe au format `3.4`, ou `3.5` avec `units`. **Ils s'écrivent en JSON**, pour la commande ou l'API ; le formulaire de l'écran n'a pas de champ pour eux, et [la seconde passe des campagnes du playbook](../study/playbook/README.md#a-brancher) les lira de la bibliothèque des plays, qui n'existe pas encore.
 
 <a id="hors-du-schema"></a>
 ## Ce que le schéma ne dit pas
