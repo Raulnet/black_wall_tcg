@@ -431,7 +431,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 | `interrupted` | la fenêtre s'est fermée sans autre pas, la partie continuant |
 | `gameOver` | la partie s'est terminée avant la fermeture |
 
-**`games` est la somme des trois.** Un pas peut commencer après la fermeture : la partie est alors dans `interrupted`, et aussi dans la ligne plus longue. Les parties d'une suite moins celles de `followed` disent combien de fois c'est arrivé. DRIFT et BREAK n'y sont pas nommés, [comme pour un début](#debut). La suite d'un BREAK est à [la 1.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/1.2-le-contrat-de-la-suite-d-un-break.md).
+**`games` est la somme des trois.** Un pas peut commencer après la fermeture : la partie est alors dans `interrupted`, et aussi dans la ligne plus longue. Les parties d'une suite moins celles de `followed` disent combien de fois c'est arrivé. DRIFT et BREAK n'y sont pas nommés, [comme pour un début](#debut). Ce qui suit un BREAK est [plus bas](#suite-break).
 
 <a id="nommer-parcours"></a>
 ### Les plays à nommer, et ce qui manque pour le compter
@@ -459,6 +459,89 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 - **Le même pas n'est écrit qu'une fois** au rang 3, où *River Ward* et *Zetatech* font deux chaînes au tour 1.
 - **Un play non nommé ne se voit pas** : *Royce*, seul, a fait un counter aux rangs 0 et 3. Nommé, il y serait le dernier pas.
 - **L'adversaire n'a aucune ligne** : aucun des vingt-six plays n'est dans son jeu.
+
+<a id="suite-break"></a>
+## La suite d'un BREAK : un nouveau plan, l'ancien rejoint
+
+**Après un BREAK, deux faits se relèvent, jusqu'à la fin de la partie** ([ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le nouveau plan que le siège ouvre, et l'ancien, s'il est rejoint. Aucun n'empêche l'autre, et il n'y a pas de fenêtre.
+
+**Rien ne les compte encore.** Ceci en est le contrat, que [la 2.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md) suivra : une clef facultative de plus, `after`, dans `interrupted`, au format [`3.7`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
+
+<a id="ancien-plan"></a>
+### L'ancien plan, et le tour du BREAK
+
+| Où `after` est écrit | L'ancien plan | Son nom |
+|---|---|---|
+| sur [une ligne de parcours](#ligne-parcours) | les pas de cette ligne | un pool et une intention par pas |
+| sur [un début de chaîne](../engine/combos.md#ligne-issue), dans `starts` | les cartes du début | ses cartes et leurs liens |
+
+- **Le BREAK a lieu à la fin du tour où la fenêtre se ferme** sans suite : le troisième tour propre après celui de la première carte, [du début](../engine/combos.md#fermeture) ou [du dernier pas](#issues-parcours). Tout ce qui suit commence au tour d'après.
+- **Un début joué plusieurs fois a son BREAK à la première**, et seulement si [aucune n'a eu de suite](../engine/combos.md#fois-suivie).
+- **`after` est écrit dès qu'une partie est interrompue**, et absent sinon.
+- **Les deux ont besoin des [plays nommés](#nommer-parcours)** : le nouveau plan est un pas du parcours. `after` ne se demande donc qu'avec `journeys`.
+
+<a id="deux-faits"></a>
+### Les deux faits
+
+**Le nouveau plan, `opened`** : le premier pas du parcours qui commence après le BREAK et n'est pas l'ancien plan. `notOpened` compte les parties sans aucun.
+
+**L'ancien plan rejoint, `rejoined`** : son premier retour. `notRejoined` compte les parties sans aucun.
+
+| `from` | Sur une ligne de parcours | Sur un début de chaîne |
+|---|---|---|
+| `start`, **rejoint depuis sa première carte** | son premier pas est rejoué, tout entier | le début est rejoué, tout entier, avec les mêmes liens |
+| `left`, **rejoint là où la ligne a été quittée** | une carte [se lie pour de vrai](../engine/combos.md#lien) à une carte du dernier pas ; ou ce dernier pas est rejoué, s'il n'est pas aussi le premier | une carte se lie pour de vrai à une carte du début |
+
+- **Rejoué, c'est avec des cartes toutes jouées après le BREAK.** Une Legend activée de nouveau est [un nouveau play](../engine/combos.md#action).
+- **`left` dit quelle carte**, `card`, et c'est tout ce que la synthèse sait : elle ne connaît [aucune ligne](../engine/combos.md#drift-break). Le playbook, qui la connaît, dira si cette carte était celle de la ligne.
+- **De même, un plan de jeu dira si le nouveau pas était celui qu'il attendait.** Venu trop tard, ce pas est ici un nouveau plan ; pour le plan, c'est un retour sur sa ligne.
+- **La même carte peut faire les deux retours** : `start` l'emporte.
+
+**Chaque fait, à lui seul, fait toutes les parties interrompues** : les lignes d'`opened` et `notOpened`, ou celles de `rejoined` et `notRejoined`. Les deux ne s'additionnent pas entre eux.
+
+<a id="ligne-suite"></a>
+### Ce que porte une ligne
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `pool`, `intention` | dans `opened`, le nouveau plan |
+| `from`, `card` | dans `rejoined`, la façon ; `card` avec `left` seulement |
+| `games`, `wins` | les parties, et celles que le siège a gagnées |
+| `value` | [la value](../engine/combos.md#chiffrer) du tour qui suit le BREAK au dernier tour du nouveau pas ou du retour. L'attente et le pont y sont comptés |
+| `gaps` | les parties par écart : 1 quand la première carte vient au tour qui suit le BREAK. Aucun maximum |
+| `bridge` | dans `rejoined`, **le pont** : les cartes que le siège a jouées entre le BREAK et la première carte du retour, chacune avec ses parties, sans ordre. `none` compte les parties où il n'a rien joué |
+| `afterOpened` | dans `rejoined`, celles de ces parties où le nouveau plan avait commencé avant |
+
+<a id="meme-tour"></a>
+**Un nouveau plan et un retour au même tour** : les deux faits s'écrivent, dans l'ordre où leur première carte a été jouée. `afterOpened` porte cet ordre. Si une seule carte commence les deux, le retour est premier.
+
+<a id="une-seule-fois"></a>
+### Le retour et « un même pas une seule fois »
+
+**Le parcours n'écrit [un même pas qu'une fois](#pas) par partie, et cela ne change pas.** Un plan rejoué n'y a donc aucune ligne : c'est `rejoined` qui le dit.
+
+- **Le retour se lit dans toutes les fois où un play nommé a été joué**, celles que le parcours ne garde pas comprises.
+- **Le nouveau plan se lit dans le parcours.** Un pas déjà joué plus tôt n'est jamais nouveau : si le siège revient alors à un autre plan qu'il avait quitté, c'est la ligne de cet autre plan qui le dit.
+- **Sur une ligne de parcours, `opened` est le pas suivant du parcours**, venu après la fermeture. Ses parties sont celles de la ligne plus longue d'un pas, moins celles de `followed` : `opened` y ajoute l'écart et la value.
+- **Un pas rejoué avant la fermeture ne compte nulle part** : il n'y a pas encore eu de BREAK, et il ne prolonge pas la fenêtre.
+
+<a id="exemple-suite"></a>
+### L'exemple
+
+[`after-a-break-example.json`](after-a-break-example.json) : les trois vraies parties de [l'exemple du parcours](#exemple-parcours), et **une quatrième écrite à la main**, de rang 1000. Dans les vraies parties lues, aucun pas de deux cartes ou plus n'est rejoué depuis sa première carte. Cette partie montre donc la forme et ne prouve rien du jeu : aucune règle n'y a été vérifiée. Trois pools sont nommés, quinze plays. `AfterABreakExampleTest` refait tout depuis les faits.
+
+L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est à la fin du tour 4.
+
+| Partie | Le nouveau plan | L'ancien plan |
+|---|---|---|
+| rang 0, gagnée | aucun | pas rejoint |
+| rang 1, perdue | *Dexter*, *Live with the Aftermath*, écart 1, value −32 | rejoint là où il a été quitté : *Mantis Blades* sur *River Ward*, écart 1, value −23 ; pont : *Dexter*, *Live with the Aftermath* |
+| rang 1000, écrite à la main | aucun | rejoint depuis sa première carte, écart 2, value +12 ; pont : *Johnny*, *Meredith* |
+
+- **Au rang 1, les deux faits tombent au tour 5** : *Dexter* est joué avant *Mantis Blades*, donc le retour est compté dans `afterOpened`.
+- **Au rang 3, le BREAK est plus loin** : *Meredith*, *Zetatech* a suivi au tour 2, et la fenêtre s'est fermée au tour 5. Au tour 6, *Cyberpsychosis* vise *Meredith* : la ligne de deux pas est rejointe là où elle a été quittée, écart 1, après *Bombus*, *Dexter* et *River Ward*.
+- **La même partie, vue d'un début de chaîne, peut dire autre chose.** Au rang 1000, *River Ward* activé fait jouer une seconde *Zetatech* : c'est le même pool, donc le pas est rejoué. Mais le début `River Ward → Zetatech`, où elle est posée sur lui, n'a pas les mêmes liens : il est rejoint là où il a été quitté.
+- **Une carte seule est aussi un début.** *Meredith*, jouée au tour 2 puis au tour 6 du rang 1000, est rejointe depuis sa première carte, écart 1, sans rien entre les deux.
 
 <a id="playbook"></a>
 ## Le playbook d'une liste
