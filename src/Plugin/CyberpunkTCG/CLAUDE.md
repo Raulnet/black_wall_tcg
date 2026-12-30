@@ -145,6 +145,8 @@ de la mise en place à la victoire.
   et `Playbook/LibraryGuard` tient ce que les schémas ne disent pas. Aucune commande n'écrit encore `Resources/Plays/library.json` — [comment](document/playbook/README.md#derivee).
 - **Le playbook d'une liste se dérive de la bibliothèque et des campagnes qu'elle cite** (`Playbook/DeckPlaybook`, `Playbook/StoredDeckPlaybooks`) : le poids de chaque play lu de l'index, la ligne de chaque début, tenue, DRIFT ou BREAK, et leur contre ;
   deux campagnes qui ne s'additionnent pas arrêtent tout, l'écart nommé, et `Playbook/PlaybookGuard` tient ce que le schéma ne dit pas. Aucune commande ne l'écrit encore — [comment](document/playbook/README.md#playbook-derive).
+- **Un play s'écarte à la main**, pour tous les decks ou pour des listes, dans `Resources/Plays/discarded.json`, par ses cartes, ses liens et un motif : il reste dans la bibliothèque et sort des playbooks. Une faute, ou un play que la bibliothèque n'a pas,
+  arrête la dérivation (`Playbook/DiscardedPlaysFile`, `Playbook/DiscardedPlays`) — [comment](document/playbook/README.md#ecarter).
 - **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
   règle, taux, values nommées et leurs lignes de base. [Le dossier des values](document/values/README.md) dit la même chose en
   toutes lettres, ce qu'un test tient : les deux se corrigent ensemble. Chaque règle citée y porte l'empreinte de son texte,

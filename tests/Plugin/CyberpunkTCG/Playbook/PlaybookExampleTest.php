@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
 use App\Plugin\CyberpunkTCG\Playbook\PlaybookGuard;
 use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
@@ -32,7 +33,8 @@ final class PlaybookExampleTest extends TestCase
     {
         $campaigns = [ShortCampaign::played()];
 
-        self::assertSame(self::file('playbook-example-library.json'), PlayLibrary::text((new PlayLibrary())->of($campaigns)));
+        $library = (new PlayLibrary())->of($campaigns, DiscardedPlays::none());
+        self::assertSame(self::file('playbook-example-library.json'), PlayLibrary::text($library));
         self::assertSame(self::file('playbook-example.json'), DeckPlaybook::text(ShortCampaign::playbook($campaigns)));
     }
 

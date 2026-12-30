@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
 use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -109,7 +110,7 @@ final class DeckPlaybookTest extends TestCase
     {
         $two = [ShortCampaign::played(), ShortCampaign::played(seed: 13)];
         $playbook = ShortCampaign::playbook($two);
-        $ids = array_column((new PlayLibrary())->of($two)['campaigns'], 'id');
+        $ids = array_column((new PlayLibrary())->of($two, DiscardedPlays::none())['campaigns'], 'id');
 
         $play = self::play($playbook, self::RIPPER, 'rrg', 'first');
         self::assertSame(['games' => 2, 'wins' => 2, 'value' => ['total' => 32, 'inWins' => 32]], self::weight($play));
@@ -216,7 +217,8 @@ final class DeckPlaybookTest extends TestCase
     {
         $longer = ShortCampaign::played(settings: ['seeds' => 4]);
         $playbook = ShortCampaign::playbook([ShortCampaign::played(), $longer, ShortCampaign::played(seed: 13)]);
-        $ids = array_column((new PlayLibrary())->of([$longer, ShortCampaign::played(seed: 13)])['campaigns'], 'id');
+        $library = (new PlayLibrary())->of([$longer, ShortCampaign::played(seed: 13)], DiscardedPlays::none());
+        $ids = array_column($library['campaigns'], 'id');
 
         self::assertSame($ids, array_column($playbook['matchups'][0]['first']['campaigns'], 'id'));
         self::assertSame(2, self::play($playbook, self::RIPPER, 'rrg', 'first')['games']);
@@ -298,7 +300,7 @@ final class DeckPlaybookTest extends TestCase
             'La bibliothèque ne cite pas la campagne' => [[$one, $two], [$one]],
         ] as $said => [$given, $cited]) {
             try {
-                ShortCampaign::derive($given, (new PlayLibrary())->of($cited));
+                ShortCampaign::derive($given, (new PlayLibrary())->of($cited, DiscardedPlays::none()));
                 self::fail($said);
             } catch (\InvalidArgumentException $refused) {
                 self::assertStringContainsString($said, $refused->getMessage());

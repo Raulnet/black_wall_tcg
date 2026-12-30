@@ -11,7 +11,9 @@ use App\Core\Simulation\Entity\SimulationCampaign;
  * the plays, their drifts, their categories, their life cycle and their provenance. No line, no value and no reply: they
  * are in the playbook of each list (ADR 0932). It reads no index, adds nothing up and writes no file.
  *
- * The same campaigns in the same order give the same library, to the byte.
+ * The plays set aside for every deck stay in it, in that state (E17/3.3); nothing else moves.
+ *
+ * The same campaigns in the same order, and the same plays set aside, give the same library, to the byte.
  *
  * @phpstan-import-type Cited from LibraryCampaign
  * @phpstan-import-type Play from LibraryPlays
@@ -25,12 +27,14 @@ final class PlayLibrary
 
     /**
      * @param iterable<SimulationCampaign> $campaigns in the order they were stored; each is let go once read
+     * @param DiscardedPlays               $discarded {@see DiscardedPlaysFile::read()}: never optional, or they would be forgotten
      *
      * @return Library
      *
-     * @throws \InvalidArgumentException one that may not enter, named ({@see LibraryCampaign::refusal()}), or none at all
+     * @throws \InvalidArgumentException one that may not enter, named ({@see LibraryCampaign::refusal()}), or none at all; a play
+     *                                   set aside that is not in it ({@see DiscardedPlays::applied()})
      */
-    public function of(iterable $campaigns): array
+    public function of(iterable $campaigns, DiscardedPlays $discarded): array
     {
         $cited = [];
         $plays = new LibraryPlays();
@@ -48,7 +52,7 @@ final class PlayLibrary
             throw new \InvalidArgumentException('Aucune campagne finie : la bibliothèque n\'a rien dont sortir.');
         }
 
-        return self::sealed(array_values($cited), $plays->all());
+        return self::sealed(array_values($cited), $discarded->applied($plays->all()));
     }
 
     /**

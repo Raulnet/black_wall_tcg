@@ -22,16 +22,23 @@ final readonly class StoredDeckPlaybooks
     }
 
     /**
-     * @param array<string, mixed>                                                                                 $library   derived from the same scenario
-     * @param list<array{cards: list<string>, links: list<array{from: int, to: int, form: string}>, reason: string}> $discarded
+     * @param array<string, mixed> $library   derived from the same scenario, with the same plays set aside
+     * @param DiscardedPlays       $discarded {@see DiscardedPlaysFile::read()}
      *
      * @return array<string, mixed>
      *
-     * @throws \InvalidArgumentException {@see DeckPlaybook::of()}, or an index that is not up to date
+     * @throws \InvalidArgumentException {@see DeckPlaybook::of()}, an index that is not up to date, or a library
+     *                                   derived with other plays set aside
      */
-    public function of(Game $game, string $scenario, string $list, array $library, array $discarded = []): array
+    public function of(Game $game, string $scenario, string $list, array $library, DiscardedPlays $discarded): array
     {
-        return $this->playbook->of($list, $library, $this->indexed($game, $scenario), $discarded);
+        if (!$discarded->areIn($library)) {
+            throw new \InvalidArgumentException(
+                'La bibliothèque n\'a pas été dérivée avec ces plays écartés : la redériver d\'abord.',
+            );
+        }
+
+        return $this->playbook->of($list, $library, $this->indexed($game, $scenario), $discarded->forList($list));
     }
 
     /** @return iterable<IndexedCampaign> */

@@ -49,6 +49,18 @@ final class ComboLinks
     }
 
     /**
+     * @param list<Link> $links in any order
+     *
+     * @return list<Link> in the order of a row
+     */
+    public static function sorted(array $links): array
+    {
+        usort($links, static fn (array $one, array $other): int => self::order($one) <=> self::order($other));
+
+        return $links;
+    }
+
+    /**
      * What names a row: its cards, and its links when it has some.
      *
      * @param array<string, mixed> $row

@@ -11,6 +11,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
+- **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
 <a id="porte"></a>
@@ -109,11 +110,47 @@ Un BREAK n'a pas de clef : c'est une partie où plus rien n'a suivi le début. I
 | `lifecycle.state` | Ce que cela dit | Ce qui l'écrit |
 |---|---|---|
 | `discovered`, découvert | il est au livre : la découverte suffit, personne n'a à le valider | la dérivation |
-| `discarded`, écarté | Raulnet l'a écarté, `reason` dit pourquoi ; il reste dans la bibliothèque et sort des playbooks | le fichier des plays écartés ([E17/3.3](../../../../../docs/tasks/cyberpunk/E17-playbook/3.3-un-play-ecarte.md)) |
+| `discarded`, écarté | Raulnet l'a écarté, `reason` dit pourquoi ; il reste dans la bibliothèque et sort des playbooks | [le fichier des plays écartés](#ecarter) |
 
 - **La liste est fermée** : un autre état est refusé, comme un écart sans motif ou un play découvert qui en porte un.
 - **L'état vaut pour tous les decks.** Un écart limité à une liste n'est pas ici : il est [dans son playbook](#ecart-local).
 - **Écarter un play n'écarte que lui** : ses suites restent, et ses voisins gardent sa carte dans leurs dérives. L'adversaire ou le hasard peut toujours y mener.
+
+<a id="ecarter"></a>
+#### Écarter un play
+
+**Un seul fichier du livre s'écrit à la main**, [`Resources/Plays/discarded.json`](../../Resources/Plays/discarded.json), au schéma [`DiscardedPlays.schema.json`](../../Resources/Schema/DiscardedPlays.schema.json) en `1.0`. Il est vide aujourd'hui. Un écart, inventé ici :
+
+```json
+{
+  "format": "1.0",
+  "discarded": [
+    {
+      "cards": ["viktor-vektor-sit-down-and-relax", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}],
+      "lists": "all",
+      "reason": "Trop lent : il se joue une fois la partie décidée."
+    }
+  ]
+}
+```
+
+1. **`cards` et `links` se copient-collent** depuis la ligne du play dans la bibliothèque, où ces deux clefs sont les premières : un play est nommé par [les deux](#identite), et rien n'est à retaper. L'ordre des liens ne compte pas.
+2. **`lists` dit pour qui**, et s'écrit toujours : `"all"`, tous les decks, ou des listes, `["yyr_river", "yyr"]`. L'écart va alors dans [la bibliothèque](#cycle) ou dans [le playbook de chaque liste](#ecart-local).
+3. **`reason` dit pourquoi**, recopié là où va l'écart.
+
+Puis le livre se redérive. **Retirer l'écart fait revenir le play**, à l'octet près, sur les mêmes campagnes.
+
+**Une erreur arrête tout, et le message nomme chacune de celles qu'il voit** : passée sous silence, elle laisserait au livre un play que son auteur croit écarté.
+
+| Quand | Ce qui est refusé |
+|---|---|
+| à la lecture, par [`DiscardedPlaysFile`](../../Playbook/DiscardedPlaysFile.php) | un fichier absent ou mal formé, une clef oubliée, inconnue ou écrite deux fois, un motif blanc, une carte que rien ne lie, une liste qui n'existe pas ou n'a pas les cartes, un play écarté deux fois pour la même liste |
+| à [la dérivation](#derivee), par [`DiscardedPlays`](../../Playbook/DiscardedPlays.php) | un play que la bibliothèque n'a pas, écarté pour tous ou pour une liste ; si ses cartes y sont, liées autrement, le message donne leurs liens |
+| au [playbook](#playbook-derive), par `StoredDeckPlaybooks` | une bibliothèque dérivée avec d'autres écarts pour tous |
+
+- **Une bibliothèque tirée de moins de campagnes, ou d'un autre scénario, peut ne plus avoir un play écarté** : il faut alors retirer l'écart pour la dériver. Ajouter des campagnes n'en fait jamais sortir un.
+- **Un counter d'une seule carte s'écarte avec toutes ses formes**, `"links": []`.
+- **La [seconde passe](../study/playbook/README.md#passes) ne nomme plus un play écarté pour tous.** Écarté pour une liste, il lui est encore nommé.
 
 <a id="provenance"></a>
 ### Sa provenance
@@ -157,7 +194,7 @@ Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`,
 
 - **Un play par ligne**, comme dans l'exemple : un diff montre les plays qui entrent, sortent ou changent.
 - **Une empreinte se prend sur le JSON compact**, sans espace, accents et barres obliques écrits tels quels, les clefs dans l'ordre de leur tableau dans ce document ou, pour un play, dans celui de [sa table](#porte).
-- **La bibliothèque se redérive entière.** Rien n'y est saisi à la main, le motif d'un écart compris.
+- **La bibliothèque se redérive entière.** Rien n'y est saisi à la main : le motif d'un écart vient [de son fichier](#ecarter).
 
 <a id="campagnes"></a>
 ### Une campagne citée
@@ -190,7 +227,8 @@ n'additionne et ne classe rien, donc [l'index](../engine/combos.md#index) ne lui
 - **Est refusée, avec son nom**, et arrête tout, une campagne que `mcts` n'a pas jouée des deux côtés, qui compte des combos et non des chaînes, ou qui n'a pas demandé `combos` et `starts` : sans `starts`, des dérives manqueraient sans que rien le
   dise. Sans `counters`, elle entre, et ses chaînes n'ont pas de catégorie.
 - **Une campagne qui n'est pas finie** est passée sous silence.
-- **Les mêmes campagnes, dans le même ordre, donnent le même fichier**, à l'octet.
+- **[Les plays écartés pour tous](#ecarter)** y restent, à l'état `discarded` ; `PlayLibrary::of()` les demande toujours, pour qu'on ne puisse pas les oublier.
+- **Les mêmes campagnes, dans le même ordre, et les mêmes écarts donnent le même fichier**, à l'octet.
 
 <a id="garde"></a>
 ### Sa garde
@@ -345,7 +383,7 @@ Un DRIFT dont il ne reste aucune partie ne s'écrit pas.
 <a id="ecart-local"></a>
 ### Un écart limité à une liste
 
-`discarded` porte les plays que Raulnet a écartés **pour cette liste** ; [l'écart qui vaut pour tous les decks](#cycle) reste dans la bibliothèque. Dans les deux cas, le play sort de `plays` et ne peut plus être une ligne. **Ses suites y restent, et la ligne
+`discarded` porte les plays que Raulnet a écartés **pour cette liste**, dans [le fichier des plays écartés](#ecarter) ; [l'écart qui vaut pour tous les decks](#cycle) reste dans la bibliothèque. Dans les deux cas, le play sort de `plays` et ne peut plus être une ligne. **Ses suites y restent, et la ligne
 peut passer par lui** ; son début aussi, tant qu'un autre play en part, et sa carte peut y figurer dans un DRIFT, puisque l'adversaire ou le hasard peut toujours y mener.
 
 <a id="taille-playbook"></a>
