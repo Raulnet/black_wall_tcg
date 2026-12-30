@@ -1,0 +1,63 @@
+{
+  "points": {"eddies":5,"cards":5,"power":1,"gigs":5},
+  "games": [
+    {"rank": 0, "winner": "deck",
+      "deck": [
+        {"eddies":0,"cards":0,"gigs":0,"power":0},
+        {"eddies":0,"cards":2,"gigs":0,"power":0},
+        {"eddies":0,"cards":2,"gigs":-1,"power":0},
+        {"eddies":0,"cards":2,"gigs":1,"power":10},
+        {"eddies":0,"cards":3,"gigs":3,"power":9}
+      ],
+      "opponent": [
+        {"eddies":-1,"cards":0,"gigs":0,"power":0},
+        {"eddies":-1,"cards":0,"gigs":1,"power":2},
+        {"eddies":-1,"cards":3,"gigs":1,"power":0},
+        {"eddies":-1,"cards":4,"gigs":-1,"power":0},
+        {"eddies":-2,"cards":4,"gigs":-2,"power":3}
+      ]},
+    {"rank": 1, "winner": "opponent",
+      "deck": [
+        {"eddies":0,"cards":0,"gigs":0,"power":0},
+        {"eddies":0,"cards":2,"gigs":0,"power":0},
+        {"eddies":0,"cards":2,"gigs":1,"power":6},
+        {"eddies":0,"cards":4,"gigs":2,"power":10},
+        {"eddies":0,"cards":7,"gigs":0,"power":4},
+        {"eddies":-1,"cards":9,"gigs":-2,"power":0}
+      ],
+      "opponent": [
+        {"eddies":0,"cards":2,"gigs":0,"power":0},
+        {"eddies":0,"cards":2,"gigs":0,"power":0},
+        {"eddies":-1,"cards":2,"gigs":0,"power":6},
+        {"eddies":-2,"cards":3,"gigs":0,"power":12},
+        {"eddies":0,"cards":4,"gigs":2,"power":9}
+      ]}
+  ],
+  "chains": {
+    "deck": [
+      {"windows": [{"rank":1,"start":5,"end":6}],
+       "row": {"cards":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"links":[{"from":1,"to":0,"form":"targeted"}],"games":1,"wins":0,"value":{"total":-32,"inWins":0},"eddiesGained":{"total":-1,"inWins":0},"rivalEddiesGained":{"total":2,"inWins":0},"cardsGained":{"total":5,"inWins":0},"rivalCardsGained":{"total":1,"inWins":0},"gigsGained":{"total":-4,"inWins":0},"rivalGigsGained":{"total":2,"inWins":0},"powerGained":{"total":-10,"inWins":0},"rivalPowerGained":{"total":-3,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":25,"says":"gagne des cartes"},{"gain":"rivalPowerGained","points":3,"says":"retire de la Power à l'adversaire"}],"costs":[{"gain":"gigsGained","points":20,"says":"perd des Gigs"},{"gain":"rivalEddiesGained","points":10,"says":"laisse l'adversaire gagner des €$"},{"gain":"rivalGigsGained","points":10,"says":"laisse l'adversaire gagner des Gigs"},{"gain":"powerGained","points":10,"says":"perd de la Power"},{"gain":"eddiesGained","points":5,"says":"perd des €$"},{"gain":"rivalCardsGained","points":5,"says":"laisse l'adversaire gagner des cartes"}]}},
+      {"windows": [{"rank":1,"start":1,"end":4}],
+       "row": {"cards":["river-ward-detective-on-the-hunt","mantis-blades"],"links":[{"from":1,"to":0,"form":"equipped"}],"games":1,"wins":0,"value":{"total":23,"inWins":0},"eddiesGained":{"total":0,"inWins":0},"rivalEddiesGained":{"total":-2,"inWins":0},"cardsGained":{"total":4,"inWins":0},"rivalCardsGained":{"total":3,"inWins":0},"gigsGained":{"total":2,"inWins":0},"rivalGigsGained":{"total":0,"inWins":0},"powerGained":{"total":10,"inWins":0},"rivalPowerGained":{"total":12,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":20,"says":"gagne des cartes"},{"gain":"rivalEddiesGained","points":10,"says":"retire des €$ à l'adversaire"},{"gain":"gigsGained","points":10,"says":"gagne des Gigs"},{"gain":"powerGained","points":10,"says":"gagne de la Power"}],"costs":[{"gain":"rivalCardsGained","points":15,"says":"laisse l'adversaire gagner des cartes"},{"gain":"rivalPowerGained","points":12,"says":"laisse l'adversaire gagner de la Power"}]}},
+      {"windows": [{"rank":0,"start":1,"end":4},{"rank":1,"start":1,"end":4}],
+       "row": {"cards":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"links":[{"from":1,"to":0,"form":"equipped"}],"games":2,"wins":1,"value":{"total":38,"inWins":15},"eddiesGained":{"total":0,"inWins":0},"rivalEddiesGained":{"total":-3,"inWins":-1},"cardsGained":{"total":6,"inWins":2},"rivalCardsGained":{"total":7,"inWins":4},"gigsGained":{"total":3,"inWins":1},"rivalGigsGained":{"total":-1,"inWins":-1},"powerGained":{"total":20,"inWins":10},"rivalPowerGained":{"total":12,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":30,"says":"gagne des cartes"},{"gain":"powerGained","points":20,"says":"gagne de la Power"},{"gain":"rivalEddiesGained","points":15,"says":"retire des €$ à l'adversaire"},{"gain":"gigsGained","points":15,"says":"gagne des Gigs"},{"gain":"rivalGigsGained","points":5,"says":"retire des Gigs à l'adversaire"}],"costs":[{"gain":"rivalCardsGained","points":35,"says":"laisse l'adversaire gagner des cartes"},{"gain":"rivalPowerGained","points":12,"says":"laisse l'adversaire gagner de la Power"}]}},
+      {"windows": [{"rank":1,"start":3,"end":5}],
+       "row": {"cards":["royce-don-t-call-me-simon","live-with-the-aftermath"],"links":[{"from":1,"to":0,"form":"targeted"}],"games":1,"wins":0,"value":{"total":0,"inWins":0},"eddiesGained":{"total":0,"inWins":0},"rivalEddiesGained":{"total":0,"inWins":0},"cardsGained":{"total":5,"inWins":0},"rivalCardsGained":{"total":2,"inWins":0},"gigsGained":{"total":0,"inWins":0},"rivalGigsGained":{"total":2,"inWins":0},"powerGained":{"total":4,"inWins":0},"rivalPowerGained":{"total":9,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":25,"says":"gagne des cartes"},{"gain":"powerGained","points":4,"says":"gagne de la Power"}],"costs":[{"gain":"rivalCardsGained","points":10,"says":"laisse l'adversaire gagner des cartes"},{"gain":"rivalGigsGained","points":10,"says":"laisse l'adversaire gagner des Gigs"},{"gain":"rivalPowerGained","points":9,"says":"laisse l'adversaire gagner de la Power"}]}},
+      {"windows": [{"rank":1,"start":4,"end":6}],
+       "row": {"cards":["zetatech-faceplate","river-ward-detective-on-the-hunt"],"links":[{"from":1,"to":0,"form":"triggered"}],"games":1,"wins":0,"value":{"total":-19,"inWins":0},"eddiesGained":{"total":-1,"inWins":0},"rivalEddiesGained":{"total":1,"inWins":0},"cardsGained":{"total":7,"inWins":0},"rivalCardsGained":{"total":2,"inWins":0},"gigsGained":{"total":-3,"inWins":0},"rivalGigsGained":{"total":2,"inWins":0},"powerGained":{"total":-6,"inWins":0},"rivalPowerGained":{"total":3,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":35,"says":"gagne des cartes"}],"costs":[{"gain":"gigsGained","points":15,"says":"perd des Gigs"},{"gain":"rivalCardsGained","points":10,"says":"laisse l'adversaire gagner des cartes"},{"gain":"rivalGigsGained","points":10,"says":"laisse l'adversaire gagner des Gigs"},{"gain":"powerGained","points":6,"says":"perd de la Power"},{"gain":"eddiesGained","points":5,"says":"perd des €$"},{"gain":"rivalEddiesGained","points":5,"says":"laisse l'adversaire gagner des €$"},{"gain":"rivalPowerGained","points":3,"says":"laisse l'adversaire gagner de la Power"}]}}
+    ],
+    "opponent": [
+      {"windows": [{"rank":0,"start":3,"end":3}],
+       "row": {"cards":["jackie-welles-pour-one-out-for-me","jacked-in-voodoo-boy"],"links":[{"from":1,"to":0,"form":"triggered"}],"games":1,"wins":0,"value":{"total":-7,"inWins":0},"eddiesGained":{"total":0,"inWins":0},"rivalEddiesGained":{"total":0,"inWins":0},"cardsGained":{"total":3,"inWins":0},"rivalCardsGained":{"total":0,"inWins":0},"gigsGained":{"total":0,"inWins":0},"rivalGigsGained":{"total":2,"inWins":0},"powerGained":{"total":-2,"inWins":0},"rivalPowerGained":{"total":10,"inWins":0}},
+       "label": {"brings":[{"gain":"cardsGained","points":15,"says":"gagne des cartes"}],"costs":[{"gain":"rivalGigsGained","points":10,"says":"laisse l'adversaire gagner des Gigs"},{"gain":"rivalPowerGained","points":10,"says":"laisse l'adversaire gagner de la Power"},{"gain":"powerGained","points":2,"says":"perd de la Power"}]}},
+      {"windows": [{"rank":0,"start":3,"end":4},{"rank":1,"start":3,"end":4}],
+       "row": {"cards":["jackie-welles-pour-one-out-for-me","maman-brigitte-spirit-of-death"],"links":[{"from":1,"to":0,"form":"triggered"}],"games":2,"wins":1,"value":{"total":-37,"inWins":-11},"eddiesGained":{"total":-2,"inWins":-2},"rivalEddiesGained":{"total":0,"inWins":0},"cardsGained":{"total":5,"inWins":1},"rivalCardsGained":{"total":6,"inWins":5},"gigsGained":{"total":-2,"inWins":0},"rivalGigsGained":{"total":3,"inWins":-1},"powerGained":{"total":10,"inWins":12},"rivalPowerGained":{"total":7,"inWins":-2}},
+       "label": {"brings":[{"gain":"cardsGained","points":25,"says":"gagne des cartes"},{"gain":"powerGained","points":10,"says":"gagne de la Power"}],"costs":[{"gain":"rivalCardsGained","points":30,"says":"laisse l'adversaire gagner des cartes"},{"gain":"rivalGigsGained","points":15,"says":"laisse l'adversaire gagner des Gigs"},{"gain":"eddiesGained","points":10,"says":"perd des €$"},{"gain":"gigsGained","points":10,"says":"perd des Gigs"},{"gain":"rivalPowerGained","points":7,"says":"laisse l'adversaire gagner de la Power"}]}}
+    ]
+  }
+}

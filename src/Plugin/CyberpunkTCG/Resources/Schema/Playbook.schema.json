@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/playbook.schema.json",
   "title": "Cyberpunk TCG — le playbook d'une liste",
   "description": "Ce que pèsent les plays pour une liste, par signature adverse et par position : le fichier suivi `Resources/Decks/{slug}.playbook.json`. Le document : `document/playbook/README.md#playbook`.",
-  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). La 2.1 (cyberpunk E18/1.3, ADR 0924, 0929, 0930, 0963 et 0967) ajoute deux clefs facultatives, `plans` et, dans les issues d'un début, `heldDrifts` ; aucune clef de la 2.0 ne change, et rien n'écrit la 2.1 avant E18/3.1. La 2.2 (cyberpunk E18/1.4, ADR 0925, 0930 et 0963) ajoute une clef facultative, `hands` ; aucune clef de la 2.1 ne change, et rien ne l'écrit avant E18/3.2. L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
+  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). La 2.1 (cyberpunk E18/1.3, ADR 0924, 0929, 0930, 0963 et 0967) ajoute deux clefs facultatives, `plans` et, dans les issues d'un début, `heldDrifts` ; aucune clef de la 2.0 ne change, et rien n'écrit la 2.1 avant E18/3.1. La 2.2 (cyberpunk E18/1.4, ADR 0925, 0930 et 0963) ajoute une clef facultative, `hands` ; aucune clef de la 2.1 ne change, et rien ne l'écrit avant E18/3.2. La 2.3 (cyberpunk E18/1.6, ADR 0966) ajoute huit clefs facultatives au poids d'une chaîne, ce qu'elle rapporte ; aucune clef de la 2.2 ne change, et rien ne l'écrit avant E18/2.6. L'étiquette qui s'en calcule n'est dans aucun fichier. L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,11 +19,12 @@
   ],
   "properties": {
     "format": {
-      "description": "La version du fichier : `2.2` quand il porte `hands`, `2.1` quand il porte `plans` ou `heldDrifts` sans `hands`, ce que rien n'écrit encore ; `2.0` sans eux.",
+      "description": "La version du fichier : `2.3` quand le poids d'une chaîne porte ce qu'elle rapporte, quoi qu'il porte d'autre ; sinon `2.2` quand il porte `hands`, `2.1` quand il porte `plans` ou `heldDrifts` sans `hands`, ce que rien n'écrit encore ; `2.0` sans eux.",
       "enum": [
         "2.0",
         "2.1",
-        "2.2"
+        "2.2",
+        "2.3"
       ]
     },
     "fingerprint": {
@@ -480,6 +481,38 @@
             },
             "rivalStealsGained": {
               "description": "Ceux que celles de l'adversaire peuvent voler.",
+              "$ref": "#/$defs/Value"
+            },
+            "eddiesGained": {
+              "description": "Depuis la 2.3, à côté de la value, qu'elles redonnent, pesées par `points` : les €$ que la liste a gagnés, au-dessus de ce que la règle donne ; un compte, pas des points. Ces huit clefs manquent si une des campagnes ne les a pas relevées.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalEddiesGained": {
+              "description": "Les €$ que l'adversaire a gagnés pendant ce temps, de la même façon.",
+              "$ref": "#/$defs/Value"
+            },
+            "cardsGained": {
+              "description": "Les cartes reçues que la liste a gagnées, au-dessus de ce que la règle donne ; un compte, pas des points.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalCardsGained": {
+              "description": "Les cartes reçues que l'adversaire a gagnées pendant ce temps, de la même façon.",
+              "$ref": "#/$defs/Value"
+            },
+            "gigsGained": {
+              "description": "Les Gigs que la liste a gagnés, au-dessus de ce que la règle donne ; un compte, pas des points.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalGigsGained": {
+              "description": "Les Gigs que l'adversaire a gagnés pendant ce temps, de la même façon.",
+              "$ref": "#/$defs/Value"
+            },
+            "powerGained": {
+              "description": "La Power qui peut attaquer que la liste a gagnée, au-dessus de ce que la règle donne ; un compte, pas des points.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalPowerGained": {
+              "description": "La Power qui peut attaquer que l'adversaire a gagnée pendant ce temps, de la même façon.",
               "$ref": "#/$defs/Value"
             },
             "counters": {
