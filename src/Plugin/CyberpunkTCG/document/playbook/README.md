@@ -7,7 +7,7 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre ; **aucun livre n'est encore publié**.
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent ; **aucun livre n'est encore publié**.
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
@@ -462,6 +462,63 @@ Une table par signature adverse et par position, lue des fichiers, sans base ([`
 - **`library.json`** dit la ligne du fichier d'où copier `cards` et `links` pour [écarter ce play](#ecarter).
 - **[Les counters d'une seule carte](#pese-counter)** ont leur table, une ligne par forme ; `Pris` et `Vols retirés` y sont côte à côte, dans l'ordre de la bibliothèque : rien ne les classe.
 - **Ce qui n'est pas montré est compté** sous chaque table : les plays que personne n'a joués, et [ceux dont personne n'a écrit la ligne](#reponses). Le contre et les Units ne sont que dans le fichier.
+
+<a id="api"></a>
+## Lire le livre par l'API
+
+Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur, et recopient chaque poids sans rien additionner ni classer. Les chemins sont ceux de n'importe quel jeu : le Core trouve celui qui sert un livre
+([`PlaybookInterface`](../../../../Core/Contract/PlaybookInterface.php)), et [`CyberpunkPlaybook`](../../Playbook/CyberpunkPlaybook.php) répond pour celui-ci.
+
+| `GET` | Ce qu'elle rend |
+|---|---|
+| `/api/cyberpunk_tcg/playbooks/yyr_river` | `deck`, `library`, `points`, `matchups` et `discarded` [du fichier](#playbook) : contre qui cette liste a été pesée |
+| `/api/cyberpunk_tcg/playbooks/yyr_river?opponent=bbg&position=first` | les mêmes, et `plays` et `starts` à cette position : chaque play et [sa réponse](#reponses), chaque début avec sa ligne et ses issues |
+| `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
+
+**Une position à la fois** : un playbook pèse jusqu'à 3,3 Mo, une position en est un seizième quand la liste a affronté huit signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
+
+<a id="adresse"></a>
+### Ce qui désigne un play dans une adresse
+
+**Son `id`**, que la route d'une liste écrit sur chaque play : les douze premiers caractères du SHA-256 de ses cartes et de ses liens, écrits en un texte. Il se calcule, donc il n'est dans aucun fichier et ne change pas d'une dérivation à l'autre. Deux plays
+de mêmes cartes, liées autrement, en ont deux. Pour un play lu dans `library.json` :
+
+```bash
+printf 'sketchy-ripper zetatech-faceplate | 1>0:equipped' | sha256sum | cut -c1-12   # 938aa89e60fe
+```
+
+Les cartes, une espace entre deux ; ` | ` ; les liens dans leur ordre, une espace entre deux. Un counter d'une seule carte n'a rien après ` | `, dont l'espace finale reste.
+
+<a id="a-travers"></a>
+### Un play à travers les listes
+
+`play` est [sa ligne de la bibliothèque](#porte), avec son `id`. `lists` a une entrée par playbook écrit : `list`, `signature`, `legends`, et `answer` :
+
+| `answer` | Ce que cela dit |
+|---|---|
+| `weighed` | une campagne au moins a écrit sa ligne pour cette liste ; `matchups` porte ses poids, par signature et par position, où une position peut encore être `unwritten` |
+| `unwritten` | la liste a ses cartes, et aucune campagne n'a écrit sa ligne, dans aucun matchup ; `matchups` le dit partout |
+| `discarded` | il est [écarté](#ecarter), `reason` dit pourquoi et `for` pour qui : `all`, tous les decks, ou `list`, cette liste seule |
+| `no_access` | il manque une carte à la liste |
+
+- **`discarded` se demande avant `no_access`**, [comme dans les fichiers](#reponses) : un play écarté pour tous l'est aussi pour une liste qui n'a pas ses cartes.
+- **`withoutPlaybook`** nomme les listes suivies, hors communauté, qui n'ont pas de playbook : personne ne sait ce qu'elles diraient, ce n'est pas `no_access`.
+
+<a id="refus"></a>
+### Ce qui n'est pas servi
+
+| Ce qui se passe | Réponse |
+|---|---|
+| la liste n'a pas de playbook | `404 NO_PLAYBOOK` |
+| aucune liste ne porte ce nom | `404 UNKNOWN_LIST` |
+| aucun livre n'est écrit, pour la route d'un play | `404 NO_BOOK` |
+| aucun play n'a cet `id` | `404 UNKNOWN_PLAY` |
+| une signature jamais affrontée, une position inconnue, l'une sans l'autre, un autre paramètre | `422 INVALID_QUESTION` ; le message dit les signatures |
+| un playbook ne sort pas de la bibliothèque écrite, ou un fichier ne se lit pas | `409 INCONSISTENT_BOOK` ; [redériver](#deriver) les remet ensemble |
+| le jeu ne sert pas de livre, ou n'existe pas | `404 UNSUPPORTED_GAME`, `404 UNKNOWN_GAME` |
+| pas de compte | `401 UNAUTHENTICATED` |
+
+**Un seul playbook d'une autre bibliothèque arrête la route d'un play**, et le message nomme la liste : la sauter ferait croire qu'elle n'a rien à dire. C'est ce que laisse `--deck=` quand la bibliothèque a changé.
 
 <a id="riftbound"></a>
 ## Pour qui connaît le Play de Riftbound

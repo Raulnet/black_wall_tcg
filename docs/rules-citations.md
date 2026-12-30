@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 388 |
+| Candidats que la grammaire ne classe pas | 22 417 |
 
 ## Par racine
 
@@ -34,12 +34,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 301 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 318 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 484 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 15 107 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 15 108 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 457 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 192 | une date `AAAA-MM-JJ` |
-| unite | 633 | une unité collée (`px`, `ms`, `Mo`…) |
+| date | 10 193 | une date `AAAA-MM-JJ` |
+| unite | 634 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
 | url | 64 | une adresse |
@@ -5047,8 +5047,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 200 | 484 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
-| 422 | 406 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 200 | 495 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
+| 422 | 407 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 339 | `CLAUDE.md` — # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the… |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
 | 150 | 291 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — `create_token:undescribed_types:{nom}` (150,… |
@@ -5060,8 +5060,8 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 107 | 217 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 119 | 215 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 102 | 209 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
+| 404 | 205 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 124 | 194 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
-| 404 | 194 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 103 | 192 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 136 | 184 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 120 | 182 | `.agent/ai.md` — (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 |

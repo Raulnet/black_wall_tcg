@@ -76,7 +76,7 @@ Vingt-deux tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-
 
 **Décidé par Raulnet le 2026-12-29** ([ADR 0945](../../../adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)) : un counter stoppe ou réduit un KPI de l'adversaire ; il défend, attaque ou contrôle ; un play relatif reste hors du livre.
 
-**Restent ouvertes** : [le volume des campagnes et les sept autres lectures de la 4.3](4.3-les-campagnes-d-e17.md#lectures) ; [les dix lectures de la 3.1](3.1-la-bibliotheque-des-plays-derivee.md#lectures) ; [les quatorze lectures de la 3.2](3.2-le-playbook-d-un-deck-derive.md#lectures), dont le classement d'un counter ; [les sept lectures de la 3.3](3.3-un-play-ecarte.md#lectures) ; [les huit lectures de la 4.1](4.1-la-commande-qui-derive-le-livre.md#lectures).
+**Restent ouvertes** : [le volume des campagnes et les sept autres lectures de la 4.3](4.3-les-campagnes-d-e17.md#lectures) ; [les dix lectures de la 3.1](3.1-la-bibliotheque-des-plays-derivee.md#lectures) ; [les quatorze lectures de la 3.2](3.2-le-playbook-d-un-deck-derive.md#lectures), dont le classement d'un counter ; [les sept lectures de la 3.3](3.3-un-play-ecarte.md#lectures) ; [les huit lectures de la 4.1](4.1-la-commande-qui-derive-le-livre.md#lectures) ; [les neuf lectures de la 4.2](4.2-l-api-du-livre.md#lectures).
 
 ## Hors périmètre
 
