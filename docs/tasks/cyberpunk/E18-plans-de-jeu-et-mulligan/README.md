@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Seize tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, deux ajoutées le 2026-12-30 (1.5, 2.4).
+Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq ajoutées le 2026-12-30 (1.5, 2.4, puis 1.6, 2.5 et 2.6 sur [ADR 0966](../../../adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -29,10 +29,13 @@ Seize tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, deux aj
 | [1.3](1.3-le-contrat-d-un-plan-de-jeu.md) | Le contrat d'un plan de jeu | V1 |
 | [1.4](1.4-le-contrat-de-la-main.md) | Le contrat de la main | V1 |
 | [1.5](1.5-le-contrat-de-l-index-des-plays.md) | Le contrat de l'index des plays | V1 |
+| [1.6](1.6-le-contrat-de-ce-qu-une-chaine-rapporte.md) | Le contrat de ce qu'une chaîne rapporte | V1 |
 | [2.1](2.1-le-releve-du-parcours.md) | Le relevé du parcours | V2 |
 | [2.2](2.2-le-releve-de-la-suite-d-un-break.md) | Le relevé de la suite d'un BREAK | V2 |
 | [2.3](2.3-le-calcul-du-mulligan.md) | Le calcul du mulligan | V2 |
 | [2.4](2.4-l-index-des-plays-derive.md) | L'index des plays, dérivé | V2 |
+| [2.5](2.5-le-releve-de-ce-qu-une-chaine-rapporte.md) | Le relevé de ce qu'une chaîne rapporte | V2 |
+| [2.6](2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md) | Ce qu'une chaîne rapporte, dans le playbook, et son étiquette | V2 |
 | [3.1](3.1-les-plans-d-un-deck-derives.md) | Les plans d'un deck, dérivés | V3 |
 | [3.2](3.2-le-poids-des-cartes-en-main-derive.md) | Le poids des cartes en main, dérivé | V3 |
 | [3.3](3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) | La réponse au mulligan confrontée à la mesure | V3 |
@@ -41,15 +44,15 @@ Seize tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, deux aj
 | [4.3](4.3-la-serie-d-e17-rejouee.md) | La série d'E17 rejouée | V4 |
 | [5.1](5.1-les-plans-des-dix-listes-publies.md) | Les plans des dix listes publiés | V5 |
 
-**Ordre de lancement** : 1.5 ; 2.4 ; 1.1 ; 1.2 ; 1.3 ; 1.4 ; 2.3 ; 2.1 ; 2.2 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les cinq contrats ne touchent aucun code. L'index (1.5, 2.4) passe d'abord : le parcours, la main et le calcul s'y appuient, et il ne demande aucune campagne. La 2.3 est pure et n'attend aucune campagne non plus. La 4.3 donne à Raulnet les commandes de la série rejouée ; la 5.1 l'attend.
+**Ordre de lancement** : 1.5 ; 2.4 ; 1.1 ; 1.2 ; 1.3 ; 1.4 ; 1.6 ; 2.3 ; 2.1 ; 2.2 ; 2.5 ; 2.6 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les six contrats ne touchent aucun code. L'index (1.5, 2.4) passe d'abord : le parcours, la main et le calcul s'y appuient, et il ne demande aucune campagne. La 2.3 est pure et n'attend aucune campagne non plus. La 4.3 donne à Raulnet les commandes de la série rejouée ; la 5.1 l'attend.
 
 **Ce qui attend Raulnet en route** : ce que l'index écrit sous « intention » (1.5) ; la relecture des lectures du contrat de la main (1.4), dont ce qu'est une main fonctionnelle ; la série rejouée (4.3), qu'il lance lui-même, courte ; la relecture des plans publiés (5.1).
 
 ## Vagues
 
 - **V0** questions ouvertes et décisions — rien de cadré : les décisions sont dans l'ADR 0930
-- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5
-- **V2** logique — 2.1, 2.2, 2.3, 2.4
+- **V1** contrats — 1.1, 1.2, 1.3, 1.4, 1.5, 1.6
+- **V2** logique — 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
 - **V3** métier — 3.1, 3.2, 3.3
 - **V4** exposants — 4.1, 4.2, 4.3
 - **V5** consommateurs — 5.1
@@ -60,7 +63,7 @@ Seize tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, deux aj
 
 **Repris par Raulnet le 2026-12-30** ([ADR 0963](../../../adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le parcours relève tous les plays, counters compris ; les plays sont indexés par leurs cartes, d'une carte vers des pools de cartes et d'un pool vers ses plays ; une main ouvre un plan quand elle tient, avec le board, le pool de son premier pas ; une main insuffisante et un plan BREAK sont des croyances de plan, calculées par la fonction ; le relevé suit jusqu'à la fin de la partie, sans fenêtre. Pour le moment l'étape vérifie le fonctionnement de base : les mesures et les ajustements viendront plus tard.
 
-**Restent ouverts** : [les dix lectures de la 1.1](1.1-le-contrat-du-parcours.md#lectures), livrée le 2026-12-30, dont deux de Fable jamais confirmées ; [les quatre lectures de la 2.4](2.4-l-index-des-plays-derive.md#lectures), livrée le 2026-12-30 ; la fiche du relevé de ce qu'une chaîne rapporte, à cadrer avant la 4.3 ([ADR 0964](../../../adr/0964-les-sept-lectures-du-contrat-de-l-index-des-plays-sont-validees-ce-qu-une-chaine-rapporte-se-releve-a-part.md)) ; deux constats du premier livre, pour avant la première série à volume (la ligne désignée par la value totale, la value qui compte toute la fenêtre).
+**Restent ouverts** : rien. Les lectures de la 1.5, de la 2.4 et de la 1.1 sont tranchées (ADR 0964, 0965, 0967) ; ce qu'une chaîne rapporte est cadré (ADR 0966).
 
 ## Hors périmètre
 

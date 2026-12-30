@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**889 ADR.**
+**891 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -895,3 +895,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0963](0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md) | 2026-12-30 | acceptée ; précise l'[ADR 0930](0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md) et en remplace les points 12 et 16 | Les plays sont indexés par leurs cartes, le parcours relève tous les plays, et un plan hors de portée est une croyance de plan |
 | [0964](0964-les-sept-lectures-du-contrat-de-l-index-des-plays-sont-validees-ce-qu-une-chaine-rapporte-se-releve-a-part.md) | 2026-12-30 | acceptée | Les sept lectures du contrat de l'index des plays sont validées, ce qu'une chaîne rapporte se relève à part |
 | [0965](0965-les-quatre-lectures-de-l-index-des-plays-derive-sont-validees.md) | 2026-12-30 | acceptée | Les quatre lectures de l'index des plays dérivé sont validées |
+| [0966](0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md) | 2026-12-30 | acceptée | Ce qu'une chaîne rapporte se relève en huit sommes, et une étiquette pour l'humain dit ce qu'elle apporte et ce qu'elle coûte |
+| [0967](0967-les-dix-lectures-du-contrat-du-parcours-sont-validees-un-counter-d-une-seule-carte-peut-etre-nomme-a-une-campagne.md) | 2026-12-30 | acceptée | Les dix lectures du contrat du parcours sont validées, un counter d'une seule carte peut être nommé à une campagne |
