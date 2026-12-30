@@ -11,6 +11,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
+- **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index) ; rien ne le dérive encore.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -251,6 +252,122 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 - **Les liens en font 13 %**, `otherLinks` 1 % ; 105 plays sur 1 291 en ont.
 - **À 200 tirages**, [le livre publié](#livre), dix campagnes d'une graine et 800 parties, a 996 plays et 0,54 Mo, soit 541 octets par play : 60 % de plays de plus qu'à 5 tirages, au même volume.
 - **La dériver** de ces 32 campagnes prend une seconde, et PHP monte à 105 Mo.
+
+<a id="index-des-plays"></a>
+## L'index des plays, par leurs cartes
+
+**Une carte mène à des pools de cartes, un pool de cartes mène à un pool de plays**, d'ordres et d'intentions différents ([ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)).
+Des cartes en main et sur le board, on arrive ainsi aux plays qu'elles permettent, sans relire toute la bibliothèque.
+
+**C'est un contrat : aucun code ne l'écrit encore** (E18/2.4). L'index se tire de la bibliothèque seule, sans campagne, et ne change rien en elle. Son schéma est [`PlayIndex.schema.json`](../../Resources/Schema/PlayIndex.schema.json), en `1.0`. *(proposé)* Il vit dans un fichier à part, `Resources/Plays/index.json`, suivi par git.
+
+| Clef | Ce qu'elle porte |
+|---|---|
+| `format` | `1.0` |
+| `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort ; une autre dit qu'il est à redériver |
+| `cards` | [le premier niveau](#index-carte) : chaque carte d'un play, `card`, et ses pools, `pools` |
+| `pools` | [le second niveau](#index-pool) : chaque pool, `cards`, et ses plays, `plays` |
+
+<a id="pool"></a>
+### Un pool de cartes
+
+**Un pool est l'ensemble des cartes d'un play, chacune une seule fois**, écrites dans l'ordre des octets. Cet ordre ne dit rien du jeu : l'ordre de jeu est sur chaque play.
+
+- **Il ignore les répétitions** : `River Ward → Zetatech → River Ward` est sous le pool de *River Ward* et *Zetatech*. Une carte répétée n'est pas toujours un second exemplaire : *River Ward* activé de nouveau en est un cas. [L'accès d'une liste](../engine/combos.md#acces) ne compte pas non plus les exemplaires, donc une liste qui a les cartes d'un pool a accès à tous ses plays.
+- **Un play est sous un pool et un seul**, celui de toutes ses cartes. `River Ward → Zetatech → Mandibular Upgrade` n'est pas sous le pool de *River Ward* et *Zetatech*.
+- **Une carte seule est un pool quand elle suffit à un play** : un counter d'une carte, ou une chaîne qui ne joue qu'elle, plusieurs fois. *Valentino Street Racer* est aujourd'hui le seul cas du second.
+- <a id="pool-adresse"></a>**Il est nommé par ses cartes, et par rien d'autre** *(proposé)*, comme un play l'est par ses cartes et ses liens. Si une adresse en a besoin, ce sera l'empreinte de ce nom, calculée [comme celle d'un play](#adresse) sur ses cartes séparées d'une espace, et écrite dans aucun fichier.
+
+<a id="index-carte"></a>
+### D'une carte vers ses pools
+
+Tous les pools où la carte entre, elle seule comprise quand c'en est un, chacun écrit par ses cartes : on voit aussitôt avec quoi elle se joue. Une carte qui n'est dans aucun play n'est pas dans l'index.
+
+<a id="index-pool"></a>
+### D'un pool vers ses plays
+
+Tous les plays de la bibliothèque faits de ces cartes et d'aucune autre. Chacun porte `cards`, dans l'ordre de jeu et avec ses répétitions, `links`, et [`intention`](#intention). Les deux premières [le nomment](#identite) : le reste se lit dans la bibliothèque, ou dans le playbook d'une liste pour son poids.
+
+- **Un play écarté pour tous n'y est pas** *(proposé)*, comme dans les playbooks. Un pool qui n'a plus de play disparaît, et une carte qui n'a plus de pool aussi.
+- **Un play écarté pour une liste seulement y reste** *(proposé)* : l'index vaut pour tous les decks. Qui joue cette liste lit l'écart [dans son playbook](#ecart-local).
+- **L'ordre** : les plays sont dans celui de la bibliothèque ; les pools, carte par carte, le plus court d'abord quand l'un commence l'autre ; les cartes, par octets.
+
+<a id="intention"></a>
+### L'intention d'un play
+
+**« Intention » est le mot de Raulnet. L'index y écrit ce que la bibliothèque porte** *(proposé)* : [la catégorie](#categorie) du play, et pour un counter sa forme et ses cibles, recopiées d'elle. `null` dit que la bibliothèque n'a pas de catégorie pour ce play.
+
+- **Ce sont des faits relevés, pas un but** : `counter` dit qu'une de ses cartes a pris quelque chose à l'adversaire dans une partie au moins, jamais qu'on l'avait joué pour cela.
+- **Cela sépare les counters des chaînes, et les counters entre eux.** `River Ward → Mandibular Upgrade` a deux plays : posée sur *River Ward*, une chaîne ; jouée par lui, une chaîne et un counter qui défend les Gigs.
+- **Cela ne sépare pas deux chaînes.** Les douze plays de *River Ward* et *Zetatech* ont tous la même intention, `chain`. Sur le premier livre, 186 pools ont plusieurs plays : 60 ont plusieurs intentions, 126 une seule, et dans 104 de ceux-là, soit 289 plays, elle ne dit que `chain`.
+- **Ce qui manque est ce qu'une chaîne rapporte à son siège** : des €$, des cartes, des Gigs ou de la Power, les quatre relevés de [sa value](../engine/combos.md#chiffrer). La synthèse d'une campagne n'en publie que la somme, donc rien ne peut le dire aujourd'hui sans changer le relevé. Le texte des cartes ne le remplace pas : les plays d'un même pool ont les mêmes cartes.
+
+<a id="pool-approche"></a>
+### Un pool complet, un pool approché
+
+Pour des cartes données, celles d'une main et d'un board :
+
+| Le pool est | Quand | Ce qui se dit |
+|---|---|---|
+| **complet** | toutes ses cartes y sont | rien ne manque |
+| **approché** *(proposé)* | une au moins y est, une au moins manque | **les cartes qui manquent, nommées**, sans seuil ni note |
+
+Un pool dont aucune carte n'est là n'est pas approché. Cette réponse se calcule quand on la demande : elle n'est pas dans le fichier. La chance de piocher ce qui manque est à E18/2.3.
+
+**Un pool complet ne dit pas qu'un de ses plays peut être joué** : le play peut demander un second exemplaire, un ordre que le board ne permet plus, ou des €$. L'index mène aux plays, il ne juge pas la position.
+
+<a id="taille-index"></a>
+### Sa taille, mesurée
+
+Calculée une fois sur [le premier livre](#livre), au format de l'exemple. Ses 996 plays font **667 pools pour 85 cartes** :
+
+| | |
+|---|---:|
+| pools d'une, deux, trois, quatre cartes | 56, 275, 266, 70 |
+| pools d'un seul play | 481 |
+| pools de plusieurs plays, et leurs plays | 186, 515 |
+| le plus gros, *River Ward* et *Zetatech* | 12 plays |
+| la carte qui a le plus de pools, *Zetatech* | 123 |
+
+| Où il s'écrit | Taille | Ce que cela demande |
+|---|---:|---|
+| **un fichier à part** *(proposé)* | 0,40 Mo, dont 0,12 pour le premier niveau | rien d'autre ne change |
+| une clef de plus dans la bibliothèque | 0,93 Mo au lieu de 0,54 | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
+
+Nommer les plays et les pools par une empreinte de douze caractères ramènerait le fichier à 0,1 Mo, mais il ne se lirait plus sans la bibliothèque à côté.
+
+<a id="exemple-index"></a>
+### L'exemple
+
+[`index-example.json`](index-example.json) est l'index du premier livre, réduit aux plays faits de *River Ward*, *Zetatech* et *Mandibular Upgrade* et d'aucune autre carte : quatre pools, dix-neuf plays. `IndexExampleTest` le refait depuis `library.json`. **Dans l'index entier, ces cartes ont plus de pools** : 21, 123 et 95.
+
+| Pool | Plays | Ce qui s'y lit |
+|---|---:|---|
+| *Mandibular Upgrade* | 1 | une carte seule : un counter qui défend |
+| *Mandibular Upgrade*, *River Ward* | 2 | mêmes cartes, même ordre, deux liens, deux intentions |
+| les trois | 4 | quatre ordres |
+| ***River Ward*, *Zetatech*** | **12** | neuf ordres, une seule intention |
+
+**Les douze** ; le rang des liens est compté de 0 :
+
+| Ordre | Liens |
+|---|---|
+| `River Ward → Zetatech` | `1>0:equipped` |
+| | `0>1:played` |
+| `River Ward → Zetatech → River Ward` | `1>0:equipped 2>1:triggered` |
+| | `0>1:played 2>1:triggered` |
+| `River Ward → Zetatech → River Ward → River Ward` | `1>0:equipped 2>1:triggered 3>1:triggered` |
+| | `0>1:played 2>1:triggered 3>1:triggered` |
+| `River Ward → Zetatech → River Ward → Zetatech` | `1>0:equipped 2>1:triggered 3>0:equipped` |
+| `River Ward → Zetatech → Zetatech` | `1>0:equipped 2>0:equipped` |
+| `River Ward → Zetatech → Zetatech → River Ward` | `1>0:equipped 2>0:equipped 3>1:triggered 3>2:triggered` |
+| `Zetatech → River Ward` | `1>0:triggered` |
+| `Zetatech → River Ward → River Ward` | `1>0:triggered 2>0:triggered` |
+| `Zetatech → River Ward → River Ward → River Ward` | `1>0:triggered 2>0:triggered 3>0:triggered` |
+
+<a id="index-un-geste"></a>
+**Un même geste peut faire deux de ces plays.** Quand *River Ward* s'active et joue *Zetatech* sur lui-même, le moteur relève deux liens au même pas : *Zetatech* jouée par l'activation, et posée sur *River Ward*, à la fois où il a été appelé. S'il a été appelé trois tours plus tôt au plus, cela fait `0>1:played` et `1>0:equipped`, deux chaînes.
+La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le montre, au tour 1, pas 20. Les deux plays restent différents : payée de la main et posée sur lui, *Zetatech* ne fait que le second ; jouée par lui sur une autre carte, que le premier.
 
 <a id="playbook"></a>
 ## Le playbook d'une liste

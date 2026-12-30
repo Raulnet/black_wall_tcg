@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/play-index.schema.json",
+  "title": "Cyberpunk TCG — l'index des plays",
+  "description": "Les plays de la bibliothèque rangés sous leurs cartes : d'une carte vers ses pools de cartes, d'un pool vers ses plays. Dérivé de la bibliothèque seule, sans aucun poids. Le document : `document/playbook/README.md#index-des-plays`.",
+  "$comment": "Version 1.0 (cyberpunk E18/1.5, ADR 0963). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). `Card`, `Link` et `counters` sont recopiés de `Play.schema.json` : le validateur ne suit pas un renvoi d'un fichier à l'autre, et `IndexExampleTest` tient les deux copies pareilles. Les ordres, qu'un pool soit les cartes de chacun de ses plays sans leurs répétitions, que les deux niveaux portent les mêmes pools, et qu'aucun play écarté n'y soit, le document le dit : un schéma ne sait pas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "library",
+    "cards",
+    "pools"
+  ],
+  "properties": {
+    "format": {
+      "description": "La version de l'index.",
+      "enum": [
+        "1.0"
+      ]
+    },
+    "library": {
+      "description": "L'empreinte de la bibliothèque dont il sort.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cards": {
+      "description": "Le premier niveau : chaque carte d'un play, dans l'ordre des octets, et les pools où elle entre.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "card",
+          "pools"
+        ],
+        "properties": {
+          "card": {
+            "$ref": "#/$defs/Card"
+          },
+          "pools": {
+            "description": "Ses pools, dans l'ordre du second niveau ; elle seule, quand c'en est un.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/Pool"
+            }
+          }
+        }
+      }
+    },
+    "pools": {
+      "description": "Le second niveau : chaque pool, dans l'ordre de ses cartes, le plus court d'abord quand l'un commence l'autre, et ses plays.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cards",
+          "plays"
+        ],
+        "properties": {
+          "cards": {
+            "$ref": "#/$defs/Pool"
+          },
+          "plays": {
+            "description": "Tous les plays de la bibliothèque faits de ces cartes et d'aucune autre, sauf les écartés, dans l'ordre de la bibliothèque.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/Play"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Pool": {
+      "description": "Un pool de cartes : chacune une fois, dans l'ordre des octets, qui ne dit pas l'ordre de jeu. Ces cartes sont son seul nom.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "Play": {
+      "description": "Un play, nommé comme dans la bibliothèque, et son intention.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "links",
+        "intention"
+      ],
+      "properties": {
+        "cards": {
+          "description": "Ses cartes dans l'ordre de jeu, répétitions comprises.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Card"
+          }
+        },
+        "links": {
+          "description": "Les liens réels entre elles, par leur rang dans `cards` ; vide pour un play d'une seule carte.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        },
+        "intention": {
+          "description": "Ce que la bibliothèque a relevé de ce play, recopié d'elle ; `null` quand elle n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        }
+      }
+    },
+    "Intention": {
+      "description": "Sa catégorie, et pour un counter ce que ses cartes ont pris à l'adversaire. Aucun nombre : combien est un poids.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories"
+      ],
+      "properties": {
+        "categories": {
+          "description": "Chaîne, counter, ou les deux, dans cet ordre.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "chain",
+              "counter"
+            ]
+          }
+        },
+        "counters": {
+          "description": "Avec la catégorie counter et jamais sans elle : une ligne par forme et par cibles.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form",
+              "targets"
+            ],
+            "properties": {
+              "form": {
+                "description": "Défendre, attaquer ou contrôler.",
+                "enum": [
+                  "defend",
+                  "attack",
+                  "control"
+                ]
+              },
+              "targets": {
+                "description": "Ce qui est réduit, dans l'ordre de l'énumération.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "chain",
+                    "power",
+                    "gigs",
+                    "eddies",
+                    "cards",
+                    "tempo"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Card": {
+      "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Link": {
+      "description": "Un lien réel : la carte `from` a agi sur la carte `to`. `from` peut être jouée avant ou après `to`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "form"
+      ],
+      "properties": {
+        "from": {
+          "description": "Le rang dans `cards`, compté de 0, de la carte qui a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "to": {
+          "description": "Le rang de celle sur qui elle a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "form": {
+          "description": "`equipped`, posée sur elle ; `played`, jouée ou appelée par son effet ; `targeted`, touchée par son effet ; `triggered`, dont elle a déclenché une capacité.",
+          "enum": [
+            "equipped",
+            "played",
+            "targeted",
+            "triggered"
+          ]
+        }
+      }
+    }
+  }
+}

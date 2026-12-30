@@ -60,7 +60,7 @@ Seize tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, deux aj
 
 **Repris par Raulnet le 2026-12-30** ([ADR 0963](../../../adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le parcours relève tous les plays, counters compris ; les plays sont indexés par leurs cartes, d'une carte vers des pools de cartes et d'un pool vers ses plays ; une main ouvre un plan quand elle tient, avec le board, le pool de son premier pas ; une main insuffisante et un plan BREAK sont des croyances de plan, calculées par la fonction ; le relevé suit jusqu'à la fin de la partie, sans fenêtre. Pour le moment l'étape vérifie le fonctionnement de base : les mesures et les ajustements viendront plus tard.
 
-**Restent ouverts** : ce que l'index écrit sous « intention » ([1.5](1.5-le-contrat-de-l-index-des-plays.md)) ; deux constats du premier livre, pour avant la première série à volume (la ligne désignée par la value totale, la value qui compte toute la fenêtre).
+**Restent ouverts** : [les sept lectures de la 1.5](1.5-le-contrat-de-l-index-des-plays.md#lectures), livrée le 2026-12-30, dont ce que l'index écrit sous « intention » et un relevé de plus à faire avant la 4.3 ; deux constats du premier livre, pour avant la première série à volume (la ligne désignée par la value totale, la value qui compte toute la fenêtre).
 
 ## Hors périmètre
 
