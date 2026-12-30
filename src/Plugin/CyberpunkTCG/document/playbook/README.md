@@ -14,7 +14,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Rien ne le compte encore.
 - **[Un plan de jeu](#plan)**, la suite des plays qu'une liste vise dans le temps, est une part de son playbook, avec [son exemple](#exemple-plan). Rien ne le dérive encore.
-- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). Rien ne la dérive ni ne la calcule encore.
+- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). [`Mulligan`](#calcul-main) calcule la réponse ; rien ne dérive encore les poids.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -315,7 +315,7 @@ Pour des cartes données, celles d'une main et d'un board :
 | **complet** | toutes ses cartes y sont | rien ne manque |
 | **approché** | une au moins y est, une au moins manque | **les cartes qui manquent, nommées**, sans seuil ni note |
 
-Un pool dont aucune carte n'est là n'est pas approché. Cette réponse se calcule quand on la demande : elle n'est pas dans le fichier. La chance de piocher ce qui manque est à E18/2.3.
+Un pool dont aucune carte n'est là n'est pas approché. Cette réponse se calcule quand on la demande : elle n'est pas dans le fichier. La chance de piocher ce qui manque est [celle d'une croyance de plan](#croyance).
 
 <a id="lire-index"></a>
 [`PlayPools`](../../Playbook/PlayPools.php) la donne, sans base : construit une fois de l'index, il répond ensuite sans relire aucun fichier.
@@ -912,7 +912,7 @@ Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
 
 **Le livre écrit ce que pèse chaque carte dans une main, et ce que vaut une repioche ; garder ou changer se calcule** ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md)). Toute main a donc sa réponse, même jamais vue en partie, tant que ses cartes ont un poids.
 
-**Rien ne l'écrit ni ne la calcule encore.** Ceci en est le contrat : une clef facultative de plus, `hands`, au format [`2.2`](#deux-deux) d'un playbook, que [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md) dérivera ; et [une réponse](#main-reponse), que [la 2.3](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.3-le-calcul-du-mulligan.md) calculera.
+**[`Mulligan`](../../Playbook/Mulligan.php) calcule [la réponse](#main-reponse)**, sans base ni campagne. Ce qu'il lit est une clef facultative de plus, `hands`, au format [`2.2`](#deux-deux) d'un playbook : **rien ne l'écrit encore**, c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
 
 | Clef de `hands` | Ce qu'elle porte |
 |---|---|
@@ -1040,6 +1040,31 @@ une carte qui manque    chance = 1 − C(34 − copies, T) / C(34, T)
 **Une croyance dont la chance est nulle n'est pas rendue** : il manque plus de cartes que de pioches, et le plan n'est plus rejoignable à temps. Aucun autre seuil, et aucun classement : elles sont dans l'ordre des plans.
 
 **Après un BREAK, c'est le même calcul**, avec la main et le board du moment. Trois choses manquent alors à l'entrée, que ce contrat ne fixe pas : les cartes déjà parties du deck, le retour là où la ligne a été quittée, et l'échéance, puisque le tour moyen du pas est passé.
+
+<a id="calcul-main"></a>
+### Comment elle se calcule
+
+```php
+$mulligan = new Mulligan($playbook);          // avec ses `plans` et ses `hands`, sinon refusé
+$mulligan->answer(new AskedHand('bbg', 'second', $hand, $board, $faceDown));   // `null` : adversaire inconnu
+```
+
+**La repioche ne demande d'énumérer aucune main.** La moyenne d'une somme est la somme des moyennes : chaque carte y apporte son poids, multiplié par sa chance d'être dans six cartes. Une liste de 19 cartes différentes demande donc 19 termes, et le résultat est exactement la moyenne des 3 838 380 mains. Cela tient parce qu'une main vaut une somme : un modèle par paires de pièces demanderait aussi la chance de chaque paire.
+
+**La chance de tenir plusieurs cartes se compte de même** ([`DeckDraws`](../../Playbook/DeckDraws.php)) : carte après carte, le nombre de façons d'en prendre au moins un exemplaire, puis n'importe quoi d'autre. Une chance nulle vaut donc exactement zéro.
+
+Ce que le tableau ci-dessus ne disait pas :
+
+- **Les deux valeurs se comparent telles qu'elles sont écrites**, au centième.
+- **Une carte qui manque à deux pas n'est nommée qu'une fois**, au premier qui la demande.
+- **La main ultime d'un plan est celle écrite à côté de lui**, avec les poids de cette position-là. Si aucun poids n'y est écrit, elle se range avec ceux de la réponse.
+- **Une signature que le livre n'a pas se lit comme une position `unwritten`**. Quand le généraliste l'est aussi, `weights` et `plans` disent encore `generalist` : aucun poids, aucun plan, `functional` à `null`, et la réponse est `unmeasured`.
+- **Deux premiers pas de même pool et d'intentions différentes font deux croyances** : seuls `plans` et `turn` les distinguent.
+- **Un plan qui n'a que des Legends n'a aucune pièce** : toute main tient sa main ultime, qui est vide.
+
+**Est refusé, chaque faute nommée** : une main qui n'est pas six cartes du main deck, dans la limite de leurs exemplaires ; une carte du board qui n'est pas une Legend de la liste ; un autre tour que 0. Une carte déjà jouée a quitté le deck, et les chances seraient fausses : c'est [ce qui reste ouvert après un BREAK](#croyance).
+
+**L'index des plays n'est pas lu** : un plan porte ses propres pools, et peut nommer celui d'[un play écarté](#plan-ecarts), que l'index n'a plus. Sur un pool que les deux ont, ils répondent pareil.
 
 <a id="main-garde"></a>
 ### Ce que le schéma ne tient pas
