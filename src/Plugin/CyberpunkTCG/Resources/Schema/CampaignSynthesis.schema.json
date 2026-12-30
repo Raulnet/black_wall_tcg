@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-synthesis.schema.json",
   "title": "Cyberpunk TCG — la synthèse d'une campagne de simulations",
   "description": "Ce qu'une campagne rend, et rien de brut : des comptes par signature adverse et par position, du deck étudié et, dans `values`, `search` et `combos`, des deux sièges. Le sens et le dénominateur de chaque compte : `document/engine/synthesis.md`, et `document/engine/combos.md` pour `combos`.",
-  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946), 3.3 (E17/2.2), 3.4 (E17/2.4), 3.5 (E17/2.10, ADR 0952) et 3.6 (E18/1.1, ADR 0930 et 0963), que rien n'écrit avant E18/2.1. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
+  "$comment": "Versions 1.0 (cyberpunk E14/1.2, ADR 0897 et 0900), 1.1 (E16/1.1 et 3.1, ADR 0909, 0910 et 0911), 1.2 (E15/3.2), 1.3 (E15/3.3, ADR 0915 à 0919), 2.0 (E17/2.5, ADR 0933), 2.1 (E17/1.1, ADR 0927 à 0929), que rien n'a jamais écrite, 3.0 (E17/1.4 et 2.8, ADR 0936 et 0938), 3.1 (E17/2.1), 3.2 (E17/1.5 et 2.9, ADR 0945 et 0946), 3.3 (E17/2.2), 3.4 (E17/2.4), 3.5 (E17/2.10, ADR 0952), 3.6 (E18/1.1, ADR 0930 et 0963), que rien n'écrit avant E18/2.1, et 3.7 (E18/1.2, ADR 0963), que rien n'écrit avant E18/2.2. L'ordre des lignes, leur unicité et les sommes sont tenus par `Simulation/CyberpunkCampaignSynthesis`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,7 +13,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La plus petite version qui porte ce que la campagne a compté : `3.6` quand la configuration demande `journeys`, quoi qu'elle demande d'autre, ce que rien ne fait encore ; sinon `3.5` quand la configuration demande `units`, quoi qu'elle demande d'autre ; sinon `3.4` quand elle nomme des plays ; sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
+      "description": "La plus petite version qui porte ce que la campagne a compté : `3.7` quand la configuration demande `after`, et `journeys` avec elle, quoi qu'elle demande d'autre, ce que rien ne fait encore ; sinon `3.6` quand la configuration demande `journeys`, quoi qu'elle demande d'autre, ce que rien ne fait encore ; sinon `3.5` quand la configuration demande `units`, quoi qu'elle demande d'autre ; sinon `3.4` quand elle nomme des plays ; sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon `1.2` quand un siège cherche (`search`), sinon `1.1`, qui est `1.0` et la clef facultative `values`. Plus rien n'écrit les autres, qui se relisent encore : `1.0` ; `2.0`, où `combos` portait des suites liées sur le papier (`graph`, et `outside` quand elle était demandée) à la place des chaînes (`chains`) ; `1.3`, où `limit` comptait en plus les suites de chaque longueur. `2.1` ne se rencontre que dans l'exemple des issues d'un début, écrit sur les combos.",
       "enum": [
         "1.0",
         "1.1",
@@ -27,7 +27,8 @@
         "3.3",
         "3.4",
         "3.5",
-        "3.6"
+        "3.6",
+        "3.7"
       ]
     },
     "games": {
@@ -1404,7 +1405,7 @@
         },
         "interrupted": {
           "description": "Interrompu : sa fenêtre s'est fermée, à la fin du troisième tour propre après sa première carte, sans carte liée de plus.",
-          "$ref": "#/$defs/IssueGames"
+          "$ref": "#/$defs/InterruptedStart"
         },
         "gameOver": {
           "description": "Fini avec la partie : elle s'est terminée avant que sa fenêtre se ferme.",
@@ -1557,6 +1558,34 @@
         "counter": {
           "description": "Écrit quand la configuration demande `rival_plays`, et seulement alors.",
           "$ref": "#/$defs/Counter"
+        }
+      }
+    },
+    "InterruptedStart": {
+      "description": "Les parties où un début a été interrompu, zéro comprise.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "counter": {
+          "description": "Écrit quand la configuration demande `rival_plays`, et seulement alors.",
+          "$ref": "#/$defs/Counter"
+        },
+        "after": {
+          "description": "Ce qui a suivi dans ces parties. Écrit quand la configuration demande `after`, et dès qu'une partie a été interrompue ; ce que rien ne fait encore.",
+          "$ref": "#/$defs/After"
         }
       }
     },
@@ -2464,7 +2493,7 @@
         },
         "interrupted": {
           "description": "Interrompu : cette fenêtre s'est fermée sans qu'un pas commence, la partie continuant. Un pas a pu commencer plus tard.",
-          "$ref": "#/$defs/SeatGames"
+          "$ref": "#/$defs/InterruptedJourney"
         },
         "gameOver": {
           "description": "Fini avec la partie : elle s'est terminée avant que la fenêtre se ferme.",
@@ -2569,6 +2598,238 @@
         "value": {
           "description": "La somme de leurs values totales, en points.",
           "type": "integer"
+        }
+      }
+    },
+    "InterruptedJourney": {
+      "description": "Les parties où un début de parcours a été interrompu.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "after": {
+          "description": "Ce qui a suivi dans ces parties. Écrit quand la configuration demande `after`, et dès qu'une partie a été interrompue ; ce que rien ne fait encore.",
+          "$ref": "#/$defs/After"
+        }
+      }
+    },
+    "After": {
+      "description": "La suite d'un BREAK, jusqu'à la fin de la partie : deux faits, dont chacun fait à lui seul les parties interrompues. Le sens : `document/playbook/README.md#suite-break`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opened",
+        "notOpened",
+        "rejoined",
+        "notRejoined"
+      ],
+      "properties": {
+        "opened": {
+          "description": "Le nouveau plan : une ligne par premier pas nouveau commencé après la fermeture de la fenêtre, dans l'ordre de `pool`, puis d'`intention`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpenedStep"
+          }
+        },
+        "notOpened": {
+          "description": "Les parties où aucun pas nouveau n'a commencé avant leur fin.",
+          "$ref": "#/$defs/SeatGames"
+        },
+        "rejoined": {
+          "description": "L'ancien plan rejoint, à son premier retour : `start` d'abord, puis `left` dans l'ordre de `card`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rejoined"
+          }
+        },
+        "notRejoined": {
+          "description": "Les parties où il ne l'a pas été avant leur fin.",
+          "$ref": "#/$defs/SeatGames"
+        }
+      }
+    },
+    "OpenedStep": {
+      "description": "Les parties où un même pas a été le nouveau plan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention",
+        "games",
+        "wins",
+        "value",
+        "gaps"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour qui suit le BREAK au dernier tour de ce pas.",
+          "$ref": "#/$defs/Balance"
+        },
+        "gaps": {
+          "description": "Par écart, croissant, en tours propres du BREAK à la première carte du pas.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BreakGap"
+          }
+        }
+      }
+    },
+    "Rejoined": {
+      "description": "Les parties où l'ancien plan a été rejoint de la même façon.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "games",
+        "wins",
+        "value",
+        "gaps",
+        "afterOpened",
+        "bridge"
+      ],
+      "properties": {
+        "from": {
+          "description": "`start` : rejoué depuis sa première carte. `left` : repris là où la ligne a été quittée.",
+          "enum": [
+            "start",
+            "left"
+          ]
+        },
+        "card": {
+          "description": "Avec `left`, et seulement alors : la carte qui reprend la ligne.",
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour qui suit le BREAK au dernier tour du retour, pont compris.",
+          "$ref": "#/$defs/Balance"
+        },
+        "gaps": {
+          "description": "Par écart, croissant, en tours propres du BREAK à la première carte du retour.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BreakGap"
+          }
+        },
+        "afterOpened": {
+          "description": "Celles de ces parties où le nouveau plan avait commencé avant ce retour, dans l'ordre de jeu.",
+          "$ref": "#/$defs/SeatGames"
+        },
+        "bridge": {
+          "$ref": "#/$defs/Bridge"
+        }
+      }
+    },
+    "BreakGap": {
+      "description": "Les parties d'un même écart.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turns",
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "turns": {
+          "description": "1 : au tour qui suit le BREAK. Aucun maximum.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que ce siège a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Bridge": {
+      "description": "Le pont : ce que ce siège a joué entre le BREAK et la première carte du retour.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "none",
+        "cards"
+      ],
+      "properties": {
+        "none": {
+          "description": "Les parties où il n'a rien joué entre les deux.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Toutes ses cartes, une ligne chacune, dans l'ordre de `card`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BridgeCard"
+          }
+        }
+      }
+    },
+    "BridgeCard": {
+      "description": "Une carte du pont.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "games"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "description": "Les parties où elle y est, une fois ou plusieurs.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },

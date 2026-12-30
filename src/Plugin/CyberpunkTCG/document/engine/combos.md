@@ -723,6 +723,7 @@ serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerai
 | `then[]` | [ce qui est venu ensuite](#ensuite), nommé pareil, dans le même ordre ; vide, rien |
 | `counter` | sur chaque ligne de `followed`, sur `interrupted` et sur `gameOver`, [le contre](#contre), quand il est demandé ; ni dans `then`, ni dans `rivalTurn` |
 | `interrupted`, `gameOver` | toujours écrites, même à zéro |
+| `after` | sur `interrupted`, [la suite d'un BREAK](../playbook/README.md#suite-break) : un contrat, que rien n'écrit encore |
 
 **Dans `links`, un bout est une place dans le début ; celle de la carte qui suit est le nombre de ses cartes.** Ajouter `card` et `links` à ceux du début donne donc la ligne de la chaîne dans `suites`.
 

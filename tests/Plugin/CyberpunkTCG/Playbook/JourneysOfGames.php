@@ -16,7 +16,7 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 final class JourneysOfGames
 {
     /** The last own turn of a window is the third after that of its first card. */
-    private const int WINDOW = 3;
+    public const int WINDOW = 3;
 
     /** @var array<string, array<string, mixed>> */
     private array $rows = [];
@@ -89,7 +89,9 @@ final class JourneysOfGames
         self::count($row, $won);
         self::sum($row['value'], self::value($game, $this->seat, $from, $to), $won);
         self::sum($row['gap'], $to - $from, $won);
-        $row['examples'][] = $game['rank'];
+        if (\count($row['examples']) < 3) {
+            $row['examples'][] = $game['rank'];
+        }
         foreach ($steps as $place => $time) {
             self::sum($row['steps'][$place]['startTurn'], $time['from'], $won);
         }
@@ -115,7 +117,7 @@ final class JourneysOfGames
      *
      * @return list<Time> by the place of their first card
      */
-    private function steps(array $game, array $acts): array
+    public function steps(array $game, array $acts): array
     {
         $longest = [];
         foreach ($this->times($game, $acts) as $time) {
@@ -144,7 +146,7 @@ final class JourneysOfGames
      *
      * @return list<mixed>
      */
-    private static function order(array $time): array
+    public static function order(array $time): array
     {
         return [-\count($time['ranks']), -$time['value'], $time['to'], $time['ranks']];
     }
@@ -155,14 +157,9 @@ final class JourneysOfGames
      *
      * @return list<Time> each time a named play was played
      */
-    private function times(array $game, array $acts): array
+    public function times(array $game, array $acts): array
     {
-        $plays = [];
-        foreach ($game[$this->seat]['turns'] as $rank => $turn) {
-            foreach ($turn['plays'] as $card) {
-                $plays[] = ['card' => $card, 'turn' => $rank + 1];
-            }
-        }
+        $plays = self::plays($game[$this->seat]);
         $acted = [];
         foreach ($acts as $act) {
             $acted[$act['play']] = max($acted[$act['play']] ?? 0, $act['turn']);
@@ -193,13 +190,30 @@ final class JourneysOfGames
     }
 
     /**
+     * @param array<string, mixed> $seat
+     *
+     * @return list<array{card: string, turn: int}> what it played, in order
+     */
+    public static function plays(array $seat): array
+    {
+        $plays = [];
+        foreach ($seat['turns'] as $rank => $turn) {
+            foreach ($turn['plays'] as $card) {
+                $plays[] = ['card' => $card, 'turn' => $rank + 1];
+            }
+        }
+
+        return $plays;
+    }
+
+    /**
      * @param list<array{card: string, turn: int}> $plays
      * @param list<array<string, mixed>>           $links
      * @param array<string, mixed>                 $play
      *
      * @return list<list<int>> where its cards were played in its order and its window, with its links and no other
      */
-    private static function ranks(array $plays, array $links, array $play): array
+    public static function ranks(array $plays, array $links, array $play): array
     {
         $times = [[]];
         foreach ($play['cards'] as $card) {
@@ -249,7 +263,7 @@ final class JourneysOfGames
     }
 
     /** @param array<string, mixed> $game */
-    private static function value(array $game, string $seat, int $from, int $to): int
+    public static function value(array $game, string $seat, int $from, int $to): int
     {
         $lead = static function (string $side, int $turn) use ($game): int {
             $leads = array_column($game[$side]['turns'], 'lead');
@@ -263,7 +277,7 @@ final class JourneysOfGames
     }
 
     /** @param array<string, mixed> $step */
-    private static function name(array $step): string
+    public static function name(array $step): string
     {
         return implode(' ', $step['pool']).' '.json_encode($step['intention'], \JSON_THROW_ON_ERROR);
     }

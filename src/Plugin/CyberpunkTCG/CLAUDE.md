@@ -150,6 +150,7 @@ de la mise en place à la victoire.
 - **Les plays sont indexés par leurs cartes** dans `Resources/Plays/index.json`, tiré de la bibliothèque seule (`Playbook/PlayIndex`) : d'une carte vers ses pools, d'un pool vers ses plays. La commande ci-dessus l'écrit ; `ARGS=--index` l'écrit seul, sans base.
   `Playbook/PlayPools` dit, pour des cartes données, les pools complets et ceux à qui il en manque, nommées — [l'index](document/playbook/README.md#index-des-plays).
 - **Le parcours d'un siège**, la suite des plays nommés qu'il a joués dans une partie, a son contrat, au format `3.6` d'une synthèse ; rien ne le compte encore — [le contrat](document/playbook/README.md#parcours).
+- **La suite d'un BREAK**, le nouveau plan ouvert et l'ancien rejoint, a son contrat, au format `3.7` ; rien ne le compte encore — [le contrat](document/playbook/README.md#suite-break).
 - **Un livre d'essai est publié**, dix listes et 800 parties : `make cyberpunk-playbook-tables` écrit ses tables des seuls fichiers du livre (`Playbook/Tables/BookPage`, `document/playbook/book.md`), et un test est rouge
   tant qu'un livre redérivé n'a pas les siennes — [ce qu'il ne permet pas de dire](document/playbook/README.md#limites-du-livre).
 - **Le livre se lit par l'API** (`Playbook/CyberpunkPlaybook`, `PlaybookInterface` du Core) : `GET /api/cyberpunk_tcg/playbooks/{liste}`, une signature et une position à la fois, et `/plays/{id}`, un play à travers les listes, désigné par l'empreinte de ses cartes et de ses liens (`Playbook/PlayAddress`).
