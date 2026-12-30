@@ -9,8 +9,10 @@ use App\Core\Deck\Playbook\PlaybookRefused;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 
 /**
- * The book as its files hold it (cyberpunk E17/4.2), read one file at a time and never served when a playbook was not
- * derived from the library beside it. It reads neither the database nor the engine.
+ * The book as its files hold it (cyberpunk E17/4.2), read one file at a time and never served when a playbook or the
+ * index of the plays was not derived from the library beside it. It reads neither the database nor the engine.
+ *
+ * @phpstan-import-type Index from PlayIndex
  */
 final readonly class BookReader
 {
@@ -31,6 +33,27 @@ final readonly class BookReader
             PlaybookRefusal::NoBook,
             \sprintf('Aucun livre n\'est écrit : %s l\'écrit, depuis des campagnes stockées.', self::DERIVE),
         );
+    }
+
+    /**
+     * @return Index what {@see PlayPools} answers from
+     *
+     * @throws PlaybookRefused no book is written, or its index is not there, cannot be read or is of another library
+     */
+    public function index(): array
+    {
+        $library = $this->library()['fingerprint'];
+        /** @var Index|null $index */
+        $index = $this->read(BookFiles::INDEX, PlayIndex::FORMAT);
+        if (null === $index || $library !== $index['library']) {
+            throw new PlaybookRefused(PlaybookRefusal::InconsistentBook, \sprintf(
+                '%s %s : `make cyberpunk-playbook-derive ARGS=--index` l\'écrit de cette bibliothèque, sans campagne.',
+                BookFiles::INDEX,
+                null === $index ? 'n\'est pas écrit' : 'ne sort pas de la bibliothèque écrite',
+            ));
+        }
+
+        return $index;
     }
 
     /**

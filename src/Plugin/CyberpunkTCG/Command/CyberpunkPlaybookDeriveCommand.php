@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Command;
 
+use App\Core\Deck\Playbook\PlaybookRefused;
 use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
 use App\Plugin\CyberpunkTCG\Playbook\StoredBook;
+use App\Plugin\CyberpunkTCG\Playbook\WrittenIndex;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 use App\Plugin\CyberpunkTCG\Simulation\PlaybookSeries\SeriesPlan;
 use App\Repository\GameRepository;
@@ -21,13 +23,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * `php bin/console cyberpunk:playbook:derive` — cyberpunk E17/4.1: writes the library of the plays and the playbook
- * of each list from the finished campaigns of a scenario ({@see StoredBook}); `document/playbook/README.md#deriver`.
- * It plays nothing and reads no engine.
+ * `php bin/console cyberpunk:playbook:derive` — cyberpunk E17/4.1: writes the library of the plays, its index and the
+ * playbook of each list from the finished campaigns of a scenario ({@see StoredBook});
+ * `document/playbook/README.md#deriver`. It plays nothing and reads no engine.
  *
  * - everything is derived before anything is written: an error leaves the files as they were;
  * - a playbook no campaign studies any more is removed: it would cite a library that is gone;
- * - **`--deck`** derives the library and that playbook alone, and names the others when they no longer go with it;
+ * - **`--deck`** derives the library, its index and that playbook alone, and names the others when they no longer go
+ *   with it;
+ * - **`--index`** writes the index alone, from the library on the disk ({@see WrittenIndex}): no database is read;
  * - **`--dry-run`** says what it would write; **`--check`** does too, and exits `1` when a tracked file differs, is
  *   missing or is one too many.
  */
@@ -44,6 +48,7 @@ final class CyberpunkPlaybookDeriveCommand extends Command
         private readonly SimulationCampaignRepository $campaigns,
         private readonly CyberpunkCampaignLists $lists,
         private readonly StoredBook $book,
+        private readonly WrittenIndex $index,
         private readonly BookFiles $files,
     ) {
         parent::__construct();
@@ -53,7 +58,8 @@ final class CyberpunkPlaybookDeriveCommand extends Command
     {
         $this
             ->addOption('scenario', null, InputOption::VALUE_REQUIRED, 'Its campaigns; by default, those of the series')
-            ->addOption('deck', null, InputOption::VALUE_REQUIRED, 'The library, and the playbook of this list only')
+            ->addOption('deck', null, InputOption::VALUE_REQUIRED, 'The library, its index, and this playbook only')
+            ->addOption('index', null, InputOption::VALUE_NONE, 'The index alone, from the library: no database')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Say what would be written, and write nothing')
             ->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; fail when a tracked file differs');
     }
@@ -61,11 +67,17 @@ final class CyberpunkPlaybookDeriveCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $scenario = $input->getOption('scenario') ?? SeriesPlan::scenarioOf(\count($this->lists->tracked()));
+        $alone = true === $input->getOption('index');
         $deck = $input->getOption('deck');
+        if ($alone && (null !== $deck || null !== $input->getOption('scenario'))) {
+            $io->error('`--index` ne lit aucune campagne : il va sans `--deck` ni `--scenario`.');
+
+            return Command::INVALID;
+        }
+        $scenario = $input->getOption('scenario') ?? SeriesPlan::scenarioOf(\count($this->lists->tracked()));
         try {
-            $texts = $this->book->of($this->game($scenario), $scenario, $deck);
-        } catch (\InvalidArgumentException $refused) {
+            $texts = $alone ? $this->index->texts() : $this->book->of($this->game($scenario), $scenario, $deck);
+        } catch (\InvalidArgumentException|PlaybookRefused $refused) {
             $io->error([
                 $refused->getMessage(),
                 'Rien n\'est écrit. Que faire, erreur par erreur : document/playbook/README.md#erreurs.',
@@ -73,11 +85,22 @@ final class CyberpunkPlaybookDeriveCommand extends Command
 
             return Command::FAILURE;
         }
-        // One playbook alone says nothing of the others.
-        $gone = null === $deck ? array_diff($this->files->playbooks(), array_keys($texts)) : [];
+        // One playbook alone says nothing of the others, nor does the index.
+        $gone = null === $deck && !$alone ? array_diff($this->files->playbooks(), array_keys($texts)) : [];
         $texts += array_fill_keys($gone, null);
+        $io->writeln($alone ? 'Depuis '.BookFiles::LIBRARY : \sprintf('Scénario %s', $scenario));
+
+        return $this->settled($io, $input, $texts);
+    }
+
+    /**
+     * Shows the files, then checks or writes them.
+     *
+     * @param non-empty-array<string, string|null> $texts by file; `null` for one to remove
+     */
+    private function settled(SymfonyStyle $io, InputInterface $input, array $texts): int
+    {
         $states = $this->states($texts);
-        $io->writeln(\sprintf('Scénario %s', $scenario));
         $io->table(['Fichier', 'Taille', 'Sur le disque'], array_map(static fn (string $file): array => [
             $file,
             null === $texts[$file] ? '—' : \sprintf('%d Ko', (int) ceil(\strlen($texts[$file]) / 1000)),
@@ -85,7 +108,7 @@ final class CyberpunkPlaybookDeriveCommand extends Command
         ], array_keys($texts)));
         $differing = array_filter($states, static fn (string $state): bool => self::KEPT !== $state);
         if (true === $input->getOption('check')) {
-            return self::checked($io, \count($differing));
+            return self::checked($io, \count($differing), !isset($texts[BookFiles::LIBRARY]));
         }
         if (true !== $input->getOption('dry-run')) {
             foreach (array_keys($differing) as $file) {
@@ -100,7 +123,9 @@ final class CyberpunkPlaybookDeriveCommand extends Command
             ),
             default => \sprintf('%d fichier(s) changés.', \count($differing)),
         });
-        $this->warn($io, $texts);
+        if (isset($texts[BookFiles::LIBRARY])) {
+            $this->warn($io, $texts);
+        }
 
         return Command::SUCCESS;
     }
@@ -126,19 +151,21 @@ final class CyberpunkPlaybookDeriveCommand extends Command
         return $states;
     }
 
-    private static function checked(SymfonyStyle $io, int $differing): int
+    private static function checked(SymfonyStyle $io, int $differing, bool $alone): int
     {
+        $source = $alone ? 'la bibliothèque écrite donne' : 'les campagnes en base donnent';
         if (0 === $differing) {
-            $io->success('Les fichiers suivis sont ceux que ces campagnes donnent.');
+            $io->success(\sprintf('Les fichiers suivis sont ceux que %s.', $source));
 
             return Command::SUCCESS;
         }
         $io->error([
             \sprintf(
-                '%d fichier(s) ne sont pas ce que les campagnes en base donnent, le tableau dit lesquels.',
+                '%d fichier(s) ne sont pas ce que %s, le tableau dit lesquels.',
                 $differing,
+                $source,
             ),
-            'Rien n\'est écrit. `make cyberpunk-playbook-derive` les récrit.',
+            'Rien n\'est écrit. `make cyberpunk-playbook-derive'.($alone ? ' ARGS=--index' : '').'` les récrit.',
         ]);
 
         return Command::FAILURE;

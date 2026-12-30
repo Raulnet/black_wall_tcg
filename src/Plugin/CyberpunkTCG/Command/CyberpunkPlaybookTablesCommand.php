@@ -17,7 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console cyberpunk:playbook:tables` — cyberpunk E17/5.1: rewrites `document/playbook/book.md` from the
- * library and the playbooks `cyberpunk:playbook:derive` wrote. It reads neither the database nor the engine.
+ * library, its index and the playbooks `cyberpunk:playbook:derive` wrote. It reads neither the database nor the engine.
  *
  * `--check` writes nothing and fails when the tracked page is not what these files give.
  */
@@ -44,6 +44,7 @@ final class CyberpunkPlaybookTablesCommand extends Command
         $io = new SymfonyStyle($input, $output);
         try {
             $library = $this->book->library();
+            $index = $this->book->index();
             $playbooks = iterator_to_array($this->book->playbooks($library), false);
         } catch (PlaybookRefused $refused) {
             $io->error($refused->getMessage());
@@ -55,7 +56,7 @@ final class CyberpunkPlaybookTablesCommand extends Command
 
             return Command::FAILURE;
         }
-        $page = (new BookPage($library, $playbooks))->page();
+        $page = (new BookPage($library, $playbooks, $index))->page();
         if ($page === $this->files->text(self::PAGE)) {
             $io->success('La page est celle que le livre donne.');
 

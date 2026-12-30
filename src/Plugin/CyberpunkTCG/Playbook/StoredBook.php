@@ -8,8 +8,8 @@ use App\Core\Game\Entity\Game;
 
 /**
  * The whole book from the campaigns stored under a scenario (cyberpunk E17/4.1,
- * `document/playbook/README.md#deriver`): the library, then the playbook of every list one of its campaigns studied.
- * The plays set aside are read once, for both.
+ * `document/playbook/README.md#deriver`): the library and the index of its plays, then the playbook of every list
+ * one of its campaigns studied. The plays set aside are read once, for both.
  *
  * It writes nothing and gives everything at once: a list that cannot be derived leaves no book half written.
  */
@@ -24,9 +24,9 @@ final readonly class StoredBook
     }
 
     /**
-     * @param string|null $only the library, and the playbook of this list alone
+     * @param string|null $only the library, its index, and the playbook of this list alone
      *
-     * @return non-empty-array<string, string> the texts, by file, the library first
+     * @return non-empty-array<string, string> the texts, by file, the library first, then its index
      *
      * @throws \InvalidArgumentException {@see DiscardedPlaysFile::read()}, {@see PlayLibrary::of()},
      *                                   {@see StoredDeckPlaybooks::of()}, or a list no campaign studied
@@ -45,7 +45,10 @@ final readonly class StoredBook
                 implode(', ', $studied),
             ));
         }
-        $texts = [BookFiles::LIBRARY => PlayLibrary::text($library)];
+        $texts = [
+            BookFiles::LIBRARY => PlayLibrary::text($library),
+            BookFiles::INDEX => PlayIndex::text(PlayIndex::of($library)),
+        ];
         foreach (null === $only ? $studied : [$only] as $list) {
             $playbook = $this->playbooks->of($game, $scenario, $list, $library, $discarded);
             $texts[BookFiles::playbook($list)] = DeckPlaybook::text($playbook);

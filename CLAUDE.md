@@ -265,8 +265,8 @@ make cyberpunk-search-study-tables                                # its tables f
 # The campaigns the playbook is made of (E17/4.3, src/Plugin/CyberpunkTCG/document/study/playbook/README.md): the ten lists, mcts on both sides, one
 # campaign per list; one seed played, 800 games, a trial. --seeds= is required, the volume is chosen by who launches it: 1 is an hour; stopped, it resumes
 make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing names the plays of the library, once derived
-# The book, the library of the plays and one playbook per list, derived from those stored campaigns (E17/4.1, src/Plugin/CyberpunkTCG/document/playbook/README.md); a trial book is tracked
-make cyberpunk-playbook-derive                                    # ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…"; make cyberpunk-playbook-derive-check is its guard, campaigns in the database
+# The book, the library of the plays, its index by cards and one playbook per list, derived from those stored campaigns (E17/4.1, src/Plugin/CyberpunkTCG/document/playbook/README.md); a trial book is tracked
+make cyberpunk-playbook-derive                                    # ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…"; ARGS=--index: the index alone, from the library, no database; make cyberpunk-playbook-derive-check is its guard, campaigns in the database
 make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=bbg"  # a playbook as tables, read from the files
 make cyberpunk-playbook-tables                                    # the tables of the whole book, document/playbook/book.md, from its files alone: after each derivation; make cyberpunk-playbook-tables-check is its guard
 # Every state of the 100 measured games and of the fixture points, with their facts, exported by the engine,

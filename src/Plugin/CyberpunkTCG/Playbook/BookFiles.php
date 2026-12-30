@@ -8,11 +8,14 @@ use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 
 /**
  * The derived files of the book on the disk (cyberpunk E17/4.1, `document/playbook/README.md#fichiers`): the library,
- * and one playbook beside each deck list. It knows where they are and what is in them, never how they are derived.
+ * the index of its plays, and one playbook beside each deck list. It knows where they are and what is in them,
+ * never how they are derived.
  */
 final readonly class BookFiles
 {
     public const string LIBRARY = 'src/Plugin/CyberpunkTCG/Resources/Plays/library.json';
+
+    public const string INDEX = 'src/Plugin/CyberpunkTCG/Resources/Plays/index.json';
 
     private const string DECKS = 'src/Plugin/CyberpunkTCG/Resources/Decks/';
 

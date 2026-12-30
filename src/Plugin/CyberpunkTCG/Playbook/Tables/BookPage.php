@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Playbook\Tables;
 
+use App\Plugin\CyberpunkTCG\Playbook\PlayIndex;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 use App\Plugin\CyberpunkTCG\Simulation\Values\Study\Markdown;
 
 /**
- * `document/playbook/book.md`: what the tracked book holds (cyberpunk E17/5.1). Every number is read from the library
- * and the playbooks, neither from the database nor from the engine, and none says whether a deck is strong.
+ * `document/playbook/book.md`: what the tracked book holds (cyberpunk E17/5.1). Every number is read from the library,
+ * its index and the playbooks, neither from the database nor from the engine, and none says whether a deck is strong.
+ *
+ * @phpstan-import-type Index from PlayIndex
  */
 final readonly class BookPage
 {
@@ -19,8 +22,9 @@ final readonly class BookPage
     /**
      * @param array<string, mixed>       $library
      * @param list<array<string, mixed>> $playbooks derived from it, in the order of the files
+     * @param Index                      $index     of its plays
      */
-    public function __construct(private array $library, private array $playbooks)
+    public function __construct(private array $library, private array $playbooks, private array $index)
     {
     }
 
@@ -33,6 +37,7 @@ final readonly class BookPage
             .'décision de jeu. Ce que ces nombres ne disent pas : [ses limites]('.self::README.'#limites-du-livre).',
             '<a id="campagnes"></a>'."\n".'## Les campagnes dont il sort', $this->campaigns(),
             '<a id="listes"></a>'."\n".'## Les plays et les débuts de chaque liste', $this->lists(),
+            '<a id="index"></a>'."\n".'## Les plays rangés par leurs cartes', $this->index(),
             '<a id="issues"></a>'."\n".'## La ligne tenue, le DRIFT et le BREAK', $this->issues(),
             '<a id="contres"></a>'."\n".'## Les contres les plus joués', $this->replies(),
             '<a id="counters"></a>'."\n".'## Les counters d\'une seule carte', $this->counters(),
@@ -110,6 +115,13 @@ final readonly class BookPage
             .'donc compter pour deux listes. Contre un adversaire et à une position, une liste a %d parties au plus.',
             $most,
         )."\n\n".$this->weights();
+    }
+
+    private function index(): string
+    {
+        return '[L\'index]('.self::README.'#index-des-plays) mène d\'une carte à ses pools de cartes, et d\'un pool '
+            .'à ses plays. Un play est sous un pool et un seul ; ceux qui sont écartés pour tous les decks n\'y sont pas.'
+            ."\n\n".IndexTable::of($this->index);
     }
 
     /** How many games are behind the weight of a chain, somebody having played it. */
