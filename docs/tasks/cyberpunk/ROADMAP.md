@@ -1,6 +1,6 @@
 # Cyberpunk TCG — feuille de route
 
-**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 cadrée le 2026-12-27, E18 cadrée le 2026-12-28, E19 et E20 décrites le 2026-12-27 et non cadrées, E19 à cadrer avant E10
+**Chantier :** `cyberpunk` · **Statut :** écrite le 2026-12-08, E0 → E6 fermées, E7 à une task de sa fermeture, E8 fermée le 2026-12-13, E9 en cours (paliers A et B cadrés), E10 décrite et non cadrée, E11 fermée le 2026-12-23, E12 fermée le 2026-12-24, E13 fermée le 2026-12-23, E17 cadrée le 2026-12-27, E18 cadrée le 2026-12-28, E19 et E20 décrites le 2026-12-27 et non cadrées, E19 à cadrer avant E10, E21 décrite le 2026-12-30 et non cadrée
 ([ADR 0661](../../adr/0661-cyberpunk-et-one-piece-recoivent-une-ia-cyberpunk-commence-par-son-moteur-et-le-demarrage-d-une-partie.md)) ·
 **Source :** demande Raulnet du 2026-12-08 (« *il va donc falloir prévoir une IA aussi pour cyberpunk et OnePiece* »,
 « *en premier il faut le moteur et démarer une partie* »), [`.agent/plugin.md`](../../../.agent/plugin.md)
@@ -36,6 +36,7 @@ tasks avec Raulnet **au moment de la démarrer**, jamais avant.
 | **E18** | [Plans de jeu et mulligan](E18-plans-de-jeu-et-mulligan/README.md) | donner à un deck ses plans de jeu, des suites de plays dans le temps, et répondre pour toute main de départ s'il faut la garder | cadrée le 2026-12-28 (quatorze fiches — ADR 0924, ADR 0925, ADR 0930), 0/14 |
 | **E19** | [Siège à plan](#e19) | faire jouer son livre à un siège, mulligan compris, et le mesurer contre la recherche | décrite le 2026-12-27 (ADR 0926), non cadrée |
 | **E20** | [Boucle de découverte](#e20) | rejouer découverte et livres jusqu'à ce que plus rien ne bouge | décrite le 2026-12-27 (ADR 0926), non cadrée |
+| **E21** | [Découverte des KPI](#e21) | trouver seul des KPI que personne n'a définis, les garder en base et les lister, pour qu'ils soient ensuite définis à la main | décrite le 2026-12-30 (ADR 0955), non cadrée |
 
 **L'ordre est celui de Raulnet** (2026-12-08) : le moteur d'abord, et dans le moteur, le démarrage d'une partie
 d'abord. L'IA est le but ; elle est la dernière parce qu'elle décide dans une partie que le moteur doit savoir jouer.
@@ -149,6 +150,24 @@ c'est dans Cyberpunk qu'ils se construisent ([ADR 0923](../../adr/0923-riftbound
   partie par la recherche et la compare à celle que le plan a jouée.
 - **Ce qu'elle attend** : le siège à plan (E19). Elle ne dépend pas d'E10.
 - **⚖️ qui y tombent** : le nombre d'itérations et le volume de chacune, que Raulnet lance.
+
+<a id="e21"></a>
+### E21 — Découverte des KPI (décrite, non cadrée)
+
+- **Objectif** : le système trouve de lui-même des KPI que personne n'a définis et que rien ne mesure ; chacun est
+  stocké en base avec son analyse et son index, sous un nom par défaut, et listé dans une vue, puis défini à la main par
+  une étude, une task et un ADR
+  ([ADR 0955](../../adr/0955-un-kpi-se-decouvre-par-le-moteur-se-stocke-en-base-sous-un-nom-par-defaut-puis-se-definit-par-une-etude-une-task-et-un-adr.md)).
+- **Critère de sortie proposé** : une campagne remonte ses KPI candidats, chacun avec de quoi le refaire ; le même
+  candidat retrouvé par une autre campagne retombe sur la même ligne ; une vue les liste, sous `/games` ou sous les
+  simulations ; un KPI intégré ne remonte plus comme nouveau ; le nombre d'Units ou les vols possibles (ADR 0952), que
+  l'on connaît déjà, sont retrouvés sans être demandés, ce qui prouve que l'écoute entend.
+- **Ce qu'elle attend** : le siège `mcts` (E15) et les relevés d'E17, livrés. Elle ne dépend ni d'E19 ni d'E10.
+- **Sa méthode n'est pas décidée** : [l'étude](../../etude/notes/2026-12-30-la-decouverte-des-kpi.md) en propose une,
+  l'écoute des préférences de la recherche sur des capteurs tirés de l'état, à trancher au cadrage.
+- **⚖️ qui y tombent** : la méthode et [les questions ouvertes de l'étude](../../etude/notes/2026-12-30-la-decouverte-des-kpi.md#questions) ;
+  la clef qui fait qu'un KPI est le même d'une campagne à l'autre ; la table, au plugin ou au Core ; le partage avec
+  E20, qui mesure le tempo (ADR 0954) ; le budget de tirages et le volume des campagnes, que Raulnet lance.
 
 <a id="sans-etape"></a>
 ### Ce qui n'a pas d'étape

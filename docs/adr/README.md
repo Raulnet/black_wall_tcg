@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**878 ADR.**
+**879 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -884,3 +884,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0952](0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md) | 2026-12-29 | acceptée ; applique l'[ADR 0948](0948-une-chaine-peut-n-avoir-pour-but-que-la-power-ou-le-nombre-d-units-le-nombre-d-units-est-un-kpi-a-part-de-la-power.md) | Le nombre d'Units et les vols possibles se relèvent à côté de la value, qui ne change pas |
 | [0953](0953-les-douze-lectures-du-releve-des-units-et-des-vols-possibles-sont-validees.md) | 2026-12-30 | acceptée ; précise l'[ADR 0952](0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md) | Les douze lectures du relevé des Units et des vols possibles sont validées |
 | [0954](0954-une-unit-de-power-0-posee-en-leurre-est-un-counter-qui-prend-du-tempo-le-tempo-est-un-kpi-mesure-contre-le-plan-de-jeu-par-le-moteur-de-decouverte.md) | 2026-12-30 | acceptée ; complète l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) et précise la lecture 5 de l'[ADR 0946](0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md) | Une Unit de Power 0 posée en leurre est un counter qui prend du tempo ; le tempo est un KPI mesuré contre le plan de jeu, par le moteur de découverte |
+| [0955](0955-un-kpi-se-decouvre-par-le-moteur-se-stocke-en-base-sous-un-nom-par-defaut-puis-se-definit-par-une-etude-une-task-et-un-adr.md) | 2026-12-30 | acceptée ; complète l'[ADR 0951](0951-un-play-se-decouvre-par-le-moteur-de-decouverte-par-un-play-relatif-en-jeu-ou-par-une-partie-d-un-humain.md) | Un KPI se découvre par le moteur, se stocke en base sous un nom par défaut, puis se définit par une étude, une task et un ADR |
