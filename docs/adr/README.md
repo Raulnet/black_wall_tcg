@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**886 ADR.**
+**887 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -892,3 +892,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0960](0960-les-huit-lectures-de-la-commande-qui-derive-le-livre-sont-validees.md) | 2026-12-30 | acceptée | Les huit lectures de la commande qui dérive le livre sont validées |
 | [0961](0961-les-neuf-lectures-de-l-api-du-livre-sont-validees-le-livre-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-30 | acceptée | Les neuf lectures de l'API du livre sont validées ; le livre d'un jeu est un contrat optionnel du Core |
 | [0962](0962-les-sept-lectures-du-premier-livre-publie-sont-validees.md) | 2026-12-30 | acceptée | Les sept lectures du premier livre publié sont validées |
+| [0963](0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md) | 2026-12-30 | acceptée ; précise l'[ADR 0930](0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md) et en remplace les points 12 et 16 | Les plays sont indexés par leurs cartes, le parcours relève tous les plays, et un plan hors de portée est une croyance de plan |
