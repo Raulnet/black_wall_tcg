@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**885 ADR.**
+**886 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -891,3 +891,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0959](0959-les-sept-lectures-d-un-play-ecarte-sont-validees.md) | 2026-12-30 | acceptée | Les sept lectures d'un play écarté sont validées |
 | [0960](0960-les-huit-lectures-de-la-commande-qui-derive-le-livre-sont-validees.md) | 2026-12-30 | acceptée | Les huit lectures de la commande qui dérive le livre sont validées |
 | [0961](0961-les-neuf-lectures-de-l-api-du-livre-sont-validees-le-livre-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-30 | acceptée | Les neuf lectures de l'API du livre sont validées ; le livre d'un jeu est un contrat optionnel du Core |
+| [0962](0962-les-sept-lectures-du-premier-livre-publie-sont-validees.md) | 2026-12-30 | acceptée | Les sept lectures du premier livre publié sont validées |
