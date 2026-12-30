@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**893 ADR.**
+**894 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -899,3 +899,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0967](0967-les-dix-lectures-du-contrat-du-parcours-sont-validees-un-counter-d-une-seule-carte-peut-etre-nomme-a-une-campagne.md) | 2026-12-30 | acceptée | Les dix lectures du contrat du parcours sont validées, un counter d'une seule carte peut être nommé à une campagne |
 | [0968](0968-les-dix-lectures-du-contrat-de-la-suite-d-un-break-sont-validees.md) | 2026-12-30 | acceptée | Les dix lectures du contrat de la suite d'un BREAK sont validées |
 | [0969](0969-les-douze-lectures-du-contrat-d-un-plan-de-jeu-sont-validees.md) | 2026-12-30 | acceptée | Les douze lectures du contrat d'un plan de jeu sont validées |
+| [0970](0970-les-quatorze-lectures-du-contrat-de-la-main-sont-validees-une-legend-face-cachee-compte-sur-le-board-et-la-main-ultime-peut-etre-plus-courte-que-six.md) | 2026-12-30 | acceptée | Les quatorze lectures du contrat de la main sont validées, une Legend face cachée compte sur le board et la main ultime peut être plus courte que six |
