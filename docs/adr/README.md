@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**894 ADR.**
+**895 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -900,3 +900,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0968](0968-les-dix-lectures-du-contrat-de-la-suite-d-un-break-sont-validees.md) | 2026-12-30 | acceptée | Les dix lectures du contrat de la suite d'un BREAK sont validées |
 | [0969](0969-les-douze-lectures-du-contrat-d-un-plan-de-jeu-sont-validees.md) | 2026-12-30 | acceptée | Les douze lectures du contrat d'un plan de jeu sont validées |
 | [0970](0970-les-quatorze-lectures-du-contrat-de-la-main-sont-validees-une-legend-face-cachee-compte-sur-le-board-et-la-main-ultime-peut-etre-plus-courte-que-six.md) | 2026-12-30 | acceptée | Les quatorze lectures du contrat de la main sont validées, une Legend face cachée compte sur le board et la main ultime peut être plus courte que six |
+| [0971](0971-les-dix-lectures-du-contrat-de-ce-qu-une-chaine-rapporte-sont-validees-un-gain-se-compte-au-dessus-de-ce-que-la-regle-donne.md) | 2026-12-31 | acceptée | Les dix lectures du contrat de ce qu'une chaîne rapporte sont validées, un gain se compte au-dessus de ce que la règle donne |
