@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**879 ADR.**
+**885 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -885,3 +885,9 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0953](0953-les-douze-lectures-du-releve-des-units-et-des-vols-possibles-sont-validees.md) | 2026-12-30 | acceptée ; précise l'[ADR 0952](0952-le-nombre-d-units-et-les-vols-possibles-se-relevent-a-cote-de-la-value-qui-ne-change-pas.md) | Les douze lectures du relevé des Units et des vols possibles sont validées |
 | [0954](0954-une-unit-de-power-0-posee-en-leurre-est-un-counter-qui-prend-du-tempo-le-tempo-est-un-kpi-mesure-contre-le-plan-de-jeu-par-le-moteur-de-decouverte.md) | 2026-12-30 | acceptée ; complète l'[ADR 0945](0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md) et précise la lecture 5 de l'[ADR 0946](0946-les-seize-lectures-du-contrat-d-un-counter-sont-validees.md) | Une Unit de Power 0 posée en leurre est un counter qui prend du tempo ; le tempo est un KPI mesuré contre le plan de jeu, par le moteur de découverte |
 | [0955](0955-un-kpi-se-decouvre-par-le-moteur-se-stocke-en-base-sous-un-nom-par-defaut-puis-se-definit-par-une-etude-une-task-et-un-adr.md) | 2026-12-30 | acceptée ; complète l'[ADR 0951](0951-un-play-se-decouvre-par-le-moteur-de-decouverte-par-un-play-relatif-en-jeu-ou-par-une-partie-d-un-humain.md) | Un KPI se découvre par le moteur, se stocke en base sous un nom par défaut, puis se définit par une étude, une task et un ADR |
+| [0956](0956-les-huit-lectures-des-campagnes-d-e17-sont-validees-leurs-volumes-servent-aux-tests.md) | 2026-12-30 | acceptée | Les huit lectures des campagnes d'E17 sont validées ; leurs volumes servent aux tests |
+| [0957](0957-les-dix-lectures-de-la-bibliotheque-des-plays-derivee-sont-validees.md) | 2026-12-30 | acceptée | Les dix lectures de la bibliothèque des plays dérivée sont validées |
+| [0958](0958-les-quatorze-lectures-du-playbook-d-un-deck-derive-sont-validees-un-counter-ne-se-limite-pas-a-un-vol-de-gig.md) | 2026-12-30 | acceptée | Les quatorze lectures du playbook d'un deck dérivé sont validées ; un counter ne se limite pas à un vol de Gig |
+| [0959](0959-les-sept-lectures-d-un-play-ecarte-sont-validees.md) | 2026-12-30 | acceptée | Les sept lectures d'un play écarté sont validées |
+| [0960](0960-les-huit-lectures-de-la-commande-qui-derive-le-livre-sont-validees.md) | 2026-12-30 | acceptée | Les huit lectures de la commande qui dérive le livre sont validées |
+| [0961](0961-les-neuf-lectures-de-l-api-du-livre-sont-validees-le-livre-d-un-jeu-est-un-contrat-optionnel-du-core.md) | 2026-12-30 | acceptée | Les neuf lectures de l'API du livre sont validées ; le livre d'un jeu est un contrat optionnel du Core |
