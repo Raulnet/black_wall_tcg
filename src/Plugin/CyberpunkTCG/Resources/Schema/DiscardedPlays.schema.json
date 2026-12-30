@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cyberpunk_tcg/discarded-plays.schema.json",
+  "title": "Cyberpunk TCG — les plays écartés",
+  "description": "Le fichier suivi, tenu à la main, des plays écartés du livre et de leur motif. Le document : `document/playbook/README.md#ecarter`.",
+  "$comment": "Version 1.0 (cyberpunk E17/3.3). Une carte que rien ne lie, une liste qui n'existe pas ou n'a pas accès au play, un play écarté deux fois pour la même liste sont tenus par `Playbook/DiscardedPlaysFile` ; un play que la bibliothèque n'a pas, par `Playbook/DiscardedPlays` : un schéma ne sait pas les tenir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "discarded"
+  ],
+  "properties": {
+    "format": {
+      "description": "La version du fichier.",
+      "const": "1.0"
+    },
+    "title": {
+      "description": "Ce qu'est le fichier, pour qui l'ouvre ; rien ne le lit.",
+      "type": "string"
+    },
+    "discarded": {
+      "description": "Les écarts, dans l'ordre qu'on veut.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Discarded"
+      }
+    }
+  },
+  "$defs": {
+    "Discarded": {
+      "description": "Un play écarté : lui seul, ni ses suites ni ses voisins.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "links",
+        "lists",
+        "reason"
+      ],
+      "properties": {
+        "cards": {
+          "description": "Ses cartes, recopiées de sa ligne de la bibliothèque.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "links": {
+          "description": "Tous ses liens, recopiés de la même ligne ; vide pour un counter d'une seule carte. Leur ordre ne compte pas.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          }
+        },
+        "lists": {
+          "description": "Pour qui il est écarté : `\"all\"`, tous les decks, ou les noms des listes. Toujours écrit : un oubli n'écarte pas pour tous.",
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "description": "Le nom d'un fichier de liste sous `Resources/Decks/`, sans son extension.",
+                "type": "string",
+                "pattern": "^(community\\/)?[a-z0-9]+([_-][a-z0-9]+)*$"
+              }
+            }
+          ]
+        },
+        "reason": {
+          "description": "Pourquoi, en une phrase.",
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "Link": {
+      "description": "Un lien, comme dans la bibliothèque : la carte qui agit, l'autre, par leur rang dans `cards`, et comment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "form"
+      ],
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "form": {
+          "enum": [
+            "equipped",
+            "played",
+            "targeted",
+            "triggered"
+          ]
+        }
+      }
+    }
+  }
+}

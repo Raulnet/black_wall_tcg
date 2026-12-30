@@ -38,14 +38,14 @@ de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mes
 - **Deux graines différentes jouent d'autres parties, qui s'additionnent.** À la même graine, ce seraient les mêmes, et [elles ne s'additionnent pas](../../engine/combos.md#additionner).
 - **La commande refuse donc une graine déjà jouée** sous une autre configuration ou d'autres limites, avant de jouer quoi que ce soit : un autre volume prend une autre `--seed=`.
 - **Une liste ne reçoit que les plays auxquels elle a [accès](../../engine/combos.md#acces)**, dans l'ordre de la bibliothèque. Une liste qui n'en a aucun n'a pas de campagne.
-- **Le livre a grandi depuis une seconde passe** : la suivante prend une autre graine, `--seed=2001`.
+- **Le livre a grandi depuis une seconde passe, ou [un play y a été écarté pour tous](../../playbook/README.md#ecarter)** : ses tranches ne sont plus les mêmes, et la suivante prend une autre graine, `--seed=2001`. Écarter pendant une seconde passe empêche de la reprendre.
 
 <a id="a-brancher"></a>
 ### Ce qui manque à la seconde passe
 
 `Resources/Plays/library.json` n'existe pas : la commande le dit et sort non nul. [Le service](../../playbook/README.md#derivee) qui en rend le contenu existe, liens compris ;
 [E17/4.1](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) écrira le fichier, que [`BookPlays`](../../../Simulation/PlaybookSeries/BookPlays.php) lira sans autre changement : essayé sur un livre dérivé de dix campagnes courtes, il a nommé ses plays et
-les douze campagnes se sont jouées. Un play écarté et un counter d'une seule carte ne sont pas nommés.
+les douze campagnes se sont jouées. Un play écarté pour tous les decks et un counter d'une seule carte ne sont pas nommés.
 
 <a id="jouer"></a>
 ## La jouer, la reprendre

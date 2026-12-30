@@ -36,10 +36,7 @@ final readonly class NamedPlays
     public static function names(array $configuration): array
     {
         return array_map(static function (array $play): string {
-            /** @var list<array{from: int, to: int, form: string}> $links */
-            $links = $play['links'];
-            usort($links, static fn (array $one, array $other): int => ComboLinks::order($one) <=> ComboLinks::order($other));
-            $play['links'] = $links;
+            $play['links'] = ComboLinks::sorted($play['links']);
 
             return ComboLinks::name($play);
         }, array_values($configuration[self::KEY] ?? []));

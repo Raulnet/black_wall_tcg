@@ -8,6 +8,7 @@ use App\Core\Game\Entity\Game;
 use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Plugin\CyberpunkTCG\Deck\CyberpunkDeckListParser;
 use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
 use App\Plugin\CyberpunkTCG\Playbook\IndexedCampaign;
 use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Service\DeckHarvest\CyberpunkListDomains;
@@ -57,7 +58,7 @@ final class ShortCampaign
      */
     public static function playbook(array $campaigns, string $list = self::STUDIED, array $discarded = []): array
     {
-        return self::derive($campaigns, (new PlayLibrary())->of($campaigns), $list, $discarded);
+        return self::derive($campaigns, (new PlayLibrary())->of($campaigns, DiscardedPlays::none()), $list, $discarded);
     }
 
     /**

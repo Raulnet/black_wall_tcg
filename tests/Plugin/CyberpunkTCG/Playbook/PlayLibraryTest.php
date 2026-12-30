@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
 use App\Plugin\CyberpunkTCG\Playbook\LibraryCampaign;
 use App\Plugin\CyberpunkTCG\Playbook\LibraryGuard;
 use App\Plugin\CyberpunkTCG\Playbook\LibraryPlays;
@@ -56,7 +57,7 @@ final class PlayLibraryTest extends TestCase
     public function test_its_schemas_take_what_it_derives(): void
     {
         $library = Syntheses::document('playbook/library-example.json');
-        $linked = (new PlayLibrary())->of([self::one()]);
+        $linked = (new PlayLibrary())->of([self::one()], DiscardedPlays::none());
 
         foreach ([$library, $linked] as $of) {
             self::assertSame([], self::refused($of, 'PlayLibrary'));
@@ -71,12 +72,12 @@ final class PlayLibraryTest extends TestCase
     {
         $reordered = static fn (SimulationCampaign $campaign): SimulationCampaign => $campaign
             ->setSynthesis(self::reversed($campaign->getSynthesis() ?? []));
-        $first = PlayLibrary::text((new PlayLibrary())->of([self::one(), self::one(2)]));
+        $first = PlayLibrary::text((new PlayLibrary())->of([self::one(), self::one(2)], DiscardedPlays::none()));
 
-        self::assertSame($first, PlayLibrary::text((new PlayLibrary())->of([self::one(), self::one(2)])));
+        self::assertSame($first, PlayLibrary::text((new PlayLibrary())->of([self::one(), self::one(2)], DiscardedPlays::none())));
         self::assertSame(
             $first,
-            PlayLibrary::text((new PlayLibrary())->of([$reordered(self::one()), $reordered(self::one(2))])),
+            PlayLibrary::text((new PlayLibrary())->of([$reordered(self::one()), $reordered(self::one(2))], DiscardedPlays::none())),
             'whatever the order a base gives the keys in',
         );
         self::assertSame(
@@ -99,7 +100,7 @@ final class PlayLibraryTest extends TestCase
         $library = (new PlayLibrary())->of([
             self::one(scenario: 'first'),
             self::one(change: ['synthesis' => ['combos', 'starts']], scenario: 'second'),
-        ]);
+        ], DiscardedPlays::none());
         self::assertSame(['first'], array_column($library['campaigns'], 'scenario'));
         self::assertCount(1, $library['plays'][0]['provenance']['weighedBy']);
     }
@@ -112,7 +113,7 @@ final class PlayLibraryTest extends TestCase
         $campaign->setSynthesis(['format' => $format] + ($campaign->getSynthesis() ?? []));
 
         try {
-            (new PlayLibrary())->of([self::one(), $campaign]);
+            (new PlayLibrary())->of([self::one(), $campaign], DiscardedPlays::none());
             self::fail('It entered.');
         } catch (\InvalidArgumentException $refused) {
             self::assertStringContainsString('(yyr_river, graine 31)', $refused->getMessage());
@@ -136,14 +137,14 @@ final class PlayLibraryTest extends TestCase
     {
         $this->expectExceptionMessage('Aucune campagne finie');
 
-        (new PlayLibrary())->of([]);
+        (new PlayLibrary())->of([], DiscardedPlays::none());
     }
 
     /** What the engine writes of a campaign that names plays: the one nobody played is not in the library. */
     public function test_a_named_play_nobody_played_does_not_enter(): void
     {
         $synthesis = CombosVector::named()['synthesis'];
-        $library = (new PlayLibrary())->of([Syntheses::campaign($synthesis)]);
+        $library = (new PlayLibrary())->of([Syntheses::campaign($synthesis)], DiscardedPlays::none());
         $cards = array_merge(...array_column($library['plays'], 'cards'));
 
         self::assertContains('zetatech-faceplate', $cards);

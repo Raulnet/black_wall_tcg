@@ -9,6 +9,7 @@ use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
 use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Playbook\StoredDeckPlaybooks;
 use App\Plugin\CyberpunkTCG\Playbook\StoredLibraryCampaigns;
@@ -51,7 +52,7 @@ final class StoredDeckPlaybooksTest extends KernelTestCase
         $this->store(true);
 
         $playbooks = $this->playbooks();
-        $playbook = $playbooks->of($this->game, self::SCENARIO, ShortCampaign::STUDIED, $this->library());
+        $playbook = $playbooks->of($this->game, self::SCENARIO, ShortCampaign::STUDIED, $this->library(), DiscardedPlays::none());
 
         // The library cites the scenario, and only that is not the one of the example.
         $example = ShortCampaign::playbook([ShortCampaign::played(scenario: self::SCENARIO)]);
@@ -64,7 +65,28 @@ final class StoredDeckPlaybooksTest extends KernelTestCase
 
         $this->expectExceptionMessageMatches('/^L\'index de la campagne \d+ n\'est pas ce que sa synthèse donne/');
         $playbooks = $this->playbooks();
-        $playbooks->of($this->game, self::SCENARIO, ShortCampaign::STUDIED, $this->library());
+        $playbooks->of($this->game, self::SCENARIO, ShortCampaign::STUDIED, $this->library(), DiscardedPlays::none());
+    }
+
+    /** The library says who is set aside for every deck: one derived before the file changed would keep the play. */
+    public function testALibraryDerivedWithOtherPlaysSetAsideIsRefused(): void
+    {
+        $this->store(true);
+        $library = $this->library();
+        $entry = ['cards' => $library['plays'][0]['cards'], 'links' => $library['plays'][0]['links'], 'reason' => 'pour le test'];
+        $of = fn (DiscardedPlays $discarded): array => $this->playbooks()->of(
+            $this->game,
+            self::SCENARIO,
+            ShortCampaign::STUDIED,
+            $library,
+            $discarded,
+        );
+
+        $here = DiscardedPlays::of([$entry + ['lists' => [ShortCampaign::STUDIED]]]);
+        self::assertSame([$entry], $of($here)['discarded']);
+        self::assertSame([], $of(DiscardedPlays::of([$entry + ['lists' => ['yyr']]]))['discarded']);
+        $this->expectExceptionMessage('La bibliothèque n\'a pas été dérivée avec ces plays écartés');
+        $of(DiscardedPlays::of([$entry + ['lists' => DiscardedPlays::EVERY_DECK]]));
     }
 
     private function store(bool $indexed): void
@@ -84,7 +106,7 @@ final class StoredDeckPlaybooksTest extends KernelTestCase
     /** @return array<string, mixed> */
     private function library(): array
     {
-        return (new PlayLibrary())->of($this->campaigns()->ofScenario($this->game, self::SCENARIO));
+        return (new PlayLibrary())->of($this->campaigns()->ofScenario($this->game, self::SCENARIO), DiscardedPlays::none());
     }
 
     /** Nothing asks them of the container yet: the command is E17/4.1. */
