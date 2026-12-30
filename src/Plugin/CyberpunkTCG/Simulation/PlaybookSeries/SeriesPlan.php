@@ -75,7 +75,13 @@ final readonly class SeriesPlan
      */
     public function scenario(): string
     {
-        return \sprintf('playbook-%d-lists', \count($this->decks));
+        return self::scenarioOf(\count($this->decks));
+    }
+
+    /** The one of a series of that many lists: what the book is derived from, without asking the engine. */
+    public static function scenarioOf(int $lists): string
+    {
+        return \sprintf('playbook-%d-lists', $lists);
     }
 
     /**

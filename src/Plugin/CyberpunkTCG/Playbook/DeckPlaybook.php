@@ -131,7 +131,9 @@ final readonly class DeckPlaybook
             $refusal = self::refusal($indexed->campaign);
             $id = null === $refusal ? LibraryCampaign::cited($indexed->campaign)['id'] : null;
             if (null === $id || !\in_array($id, $cited, true)) {
-                throw new \InvalidArgumentException($refusal ?? \sprintf('La bibliothèque ne cite pas la campagne `%s`.', $id));
+                throw new \InvalidArgumentException(null !== $refusal
+                    ? $refusal.LibraryCampaign::WAY_OUT
+                    : \sprintf('La bibliothèque ne cite pas la campagne `%s`.', $id));
             }
             $read[] = $id;
             $studied = $this->lists->deck($indexed->campaign->getConfiguration())['signature'];

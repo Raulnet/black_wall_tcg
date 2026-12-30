@@ -119,6 +119,12 @@ final readonly class CyberpunkCampaignLists
         );
     }
 
+    /** @return list<string> those a study plays, `community/` left out */
+    public function tracked(): array
+    {
+        return array_values(array_filter($this->names(), static fn (string $name): bool => !str_contains($name, '/')));
+    }
+
     /**
      * @return array{name: string, list: string, signature: string}
      *

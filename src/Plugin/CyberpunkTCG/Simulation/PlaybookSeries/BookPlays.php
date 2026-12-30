@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Simulation\PlaybookSeries;
 
+use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
 
 /**
@@ -11,9 +12,9 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
  * (`document/playbook/README.md#bibliotheque`), that a list has access to ({@see DeckAccess}), in the order of the library.
  *
  * <a id="a-brancher"></a>
- * **The library is not written yet.** {@see \App\Plugin\CyberpunkTCG\Playbook\PlayLibrary} derives it and E17/4.1 writes its
- * file; until then {@see all()} refuses, and says so. A play is named with all its links (ADR 0950), which the library says
- * since `1.2`: a chain that has none, of an older library, is refused.
+ * **`cyberpunk:playbook:derive` writes the library** (E17/4.1); without it {@see all()} refuses, and says so. A play is
+ * named with all its links (ADR 0950), which the library says since `1.2`: a chain that has none, of an older library, is
+ * refused.
  *
  * Left out: a play discarded for every deck, and a counter of a single card, which cannot be named.
  *
@@ -21,8 +22,6 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
  */
 final readonly class BookPlays
 {
-    private const string LIBRARY = '/src/Plugin/CyberpunkTCG/Resources/Plays/library.json';
-
     public function __construct(private string $projectDir, private DeckAccess $access)
     {
     }
@@ -34,11 +33,11 @@ final readonly class BookPlays
      */
     public function all(): array
     {
-        $file = $this->projectDir.self::LIBRARY;
+        $file = $this->projectDir.'/'.BookFiles::LIBRARY;
         if (!is_file($file)) {
             throw new \InvalidArgumentException(
-                'La bibliothèque des plays n\'existe pas encore (Resources/Plays/library.json) : la seconde passe attend '
-                .'la fiche E17/4.1, qui l\'écrit.',
+                'La bibliothèque des plays n\'existe pas encore (Resources/Plays/library.json) : la seconde passe en '
+                .'nomme les plays. `make cyberpunk-playbook-derive` l\'écrit depuis la première.',
             );
         }
         /** @var array{plays: list<array<string, mixed>>} $library */

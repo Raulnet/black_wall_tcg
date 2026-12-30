@@ -264,7 +264,10 @@ make cyberpunk-search-study-play ARGS=--dry-run                   # what is left
 make cyberpunk-search-study-tables                                # its tables from the stored campaigns (ARGS=--check); cyberpunk-search-study-replay replays ONE, as long as it took
 # The campaigns the playbook is made of (E17/4.3, src/Plugin/CyberpunkTCG/document/study/playbook/README.md): the ten lists, mcts on both sides, one
 # campaign per list, NOT PLAYED YET. --seeds= is required, the volume is chosen by who launches it: 1 is over an hour; stopped, it resumes
-make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing waits for the library of plays
+make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing names the plays of the library, once derived
+# The book, the library of the plays and one playbook per list, derived from those stored campaigns (E17/4.1, src/Plugin/CyberpunkTCG/document/playbook/README.md); none published yet
+make cyberpunk-playbook-derive                                    # ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…"; make cyberpunk-playbook-derive-check is its guard, campaigns in the database
+make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=bbg"  # a playbook as tables, read from the files
 # Every state of the 100 measured games and of the fixture points, with their facts, exported by the engine,
 # one JSON per line into the gitignored `var/cyberpunk/state-corpus/`
 make cyberpunk-state-export                                       # the six checks below run it first
