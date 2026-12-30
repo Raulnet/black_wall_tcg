@@ -7,7 +7,7 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent ; **aucun livre n'est encore publié**.
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
@@ -183,7 +183,7 @@ position : la ligne, les parties, les victoires, la value, et les issues, tenue,
 <a id="bibliotheque"></a>
 ## La bibliothèque : un seul fichier
 
-Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. [La commande](#deriver) l'écrit. **Il n'est pas encore au dépôt** : le premier est l'objet d'[E17/5.1](../../../../../docs/tasks/cyberpunk/E17-playbook/5.1-le-premier-livre-publie.md).
+Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. [La commande](#deriver) l'écrit. Le premier est [publié](#livre).
 
 | Clef | Ce qu'elle porte |
 |---|---|
@@ -249,14 +249,14 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 
 - **Un seul fichier suffit** : une dizaine de Mo demanderait environ quinze mille plays. Au-delà, l'unité à couper est l'arbre, un fichier par première carte. Il y a 44 arbres, et le plus gros, *River Ward*, a 249 plays.
 - **Les liens en font 13 %**, `otherLinks` 1 % ; 105 plays sur 1 291 en ont.
-- **À 200 tirages, rien n'est mesuré** : les chaînes peuvent être plus nombreuses.
+- **À 200 tirages**, [le livre publié](#livre), dix campagnes d'une graine et 800 parties, a 996 plays et 0,54 Mo, soit 541 octets par play : 60 % de plays de plus qu'à 5 tirages, au même volume.
 - **La dériver** de ces 32 campagnes prend une seconde, et PHP monte à 105 Mo.
 
 <a id="playbook"></a>
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. [La commande](#deriver) les écrit ; aucun n'est encore au dépôt.
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. [La commande](#deriver) les écrit.
 
 | Clef | Ce qu'elle porte |
 |---|---|
@@ -314,7 +314,7 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 Il n'a pas de `games` à lui : `{"answer": "weighed", "counters": […]}`, une ligne [par forme et par cibles](../engine/counters.md#identite), chacune avec ses `campaigns`, ses parties, `taken`, `value`, `unitsRemoved` et `stealsRemoved`. **La même partie peut être dans deux lignes** : la carte y a défendu puis attaqué, et leurs parties ne
 s'additionnent pas. Une forme qu'aucune campagne n'a écrite n'y est pas : inconnue, pas nulle.
 
-**`taken` et `stealsRemoved` sont côte à côte, et rien ne choisit entre les deux.** Lequel classe un counter est [une question ouverte](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md#deux-classements).
+**`taken` classe un counter, `stealsRemoved` reste écrit à côté** ([ADR 0958](../../../../../docs/adr/0958-les-quatorze-lectures-du-playbook-d-un-deck-derive-sont-validees-un-counter-ne-se-limite-pas-a-un-vol-de-gig.md)). Le fichier, lui, garde l'ordre de la bibliothèque.
 
 <a id="debut"></a>
 ### Un début, sa ligne et ses issues
@@ -399,7 +399,8 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
-- **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes. À 200 tirages, rien n'est mesuré.
+- **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
+- **À 200 tirages**, les dix playbooks [publiés](#livre) pèsent 3,4 Mo : 0,12 pour le plus petit, 0,58 pour le plus gros.
 
 <a id="deriver"></a>
 <a id="fichiers"></a>
@@ -418,7 +419,8 @@ make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non n
 - **Tout est dérivé avant d'écrire** : une erreur laisse les fichiers comme ils étaient. Rejouée sur les mêmes campagnes, elle ne change aucun fichier.
 - **Un playbook qu'aucune campagne n'étudie plus est supprimé**, et le tableau le dit « en trop » : la bibliothèque qu'il cite n'existe plus.
 - **`--deck=` redérive aussi la bibliothèque.** Si elle change, les autres playbooks ne vont plus avec elle : la commande les nomme, et les laisse.
-- **`--check` demande les campagnes en base** : il n'est pas dans `make rules-check`. **Un fichier absent est une différence** : tant qu'aucun livre n'est publié, il sort non nul.
+- **`--check` demande les campagnes en base** : il n'est pas dans `make rules-check`. **Un fichier absent est une différence.**
+- **Après une dérivation, `make cyberpunk-playbook-tables`** réécrit [les tables du livre](#livre).
 
 <a id="erreurs"></a>
 ### Ce qui l'arrête, et que faire
@@ -438,6 +440,32 @@ make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non n
 ```bash
 docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_campaigns WHERE id = 12"
 ```
+
+<a id="livre"></a>
+## Le livre publié
+
+**[Ses tables](book.md)** : les plays et les débuts de chaque liste, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
+
+```bash
+make cyberpunk-playbook-tables          # réécrit book.md depuis les fichiers du livre
+make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page diffère
+```
+
+`cyberpunk:playbook:tables` ([`BookPage`](../../Playbook/Tables/BookPage.php)) ne lit que la bibliothèque et les playbooks : ni base, ni campagne, ni moteur. Une bibliothèque et un playbook qui ne sortent pas de la même dérivation l'arrêtent. Un test tient aussi la page : il est rouge tant qu'un livre redérivé n'a pas ses tables.
+
+<a id="limites-du-livre"></a>
+### Ce qu'il ne permet pas de dire
+
+**C'est un livre d'essai** ([ADR 0956](../../../../../docs/adr/0956-les-huit-lectures-des-campagnes-d-e17-sont-validees-leurs-volumes-servent-aux-tests.md)) : il montre que la chaîne passe des campagnes aux tables. Les vraies mesures viendront de simulations à volume.
+
+- **Quel deck est le plus fort.** Les victoires y sont écrites pour peser des plays, sur trop peu de parties pour classer des listes.
+- **Ce qu'une liste pioche d'habitude.** Toutes les campagnes ont une seule graine, la même : une campagne joue huit variantes d'une même graine contre chaque liste. Un play absent n'a peut-être jamais été pioché ([pourquoi](../study/playbook/README.md#courte)).
+- **Ce que vaut un play contre un adversaire.** Une campagne donne 4 parties par signature et par position, 8 quand la signature a deux listes. Une liste seule sous sa signature y ajoute les campagnes des autres, 16 parties au plus. Le play, lui, n'est souvent joué que dans une ou deux.
+- **Quelle ligne suivre.** Elle est la suite de plus grande value totale : une seule partie très forte la désigne. C'est pourquoi [Raulnet relit des lignes](../../../../../docs/tasks/cyberpunk/VALIDATION.md).
+- **Ce que le play a lui-même rapporté.** Sa value est [tout ce qui a changé pendant sa fenêtre](../engine/combos.md#chiffrer), des deux côtés : les autres cartes jouées ces tours-là y sont. Un play qui se finit tard dans une bonne partie paraît fort.
+- **Qu'un contre a causé un BREAK.** Il dit ce que l'adversaire a joué pendant ce temps, rien de plus.
+- **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) les pèserait.
+- **Quel plan jouer.** Un plan de jeu est l'objet d'E18.
 
 <a id="lire"></a>
 ## Lire le livre d'une liste

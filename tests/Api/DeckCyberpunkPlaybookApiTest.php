@@ -14,9 +14,9 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
- * Cyberpunk E17/4.2 — the book over HTTP. No book is tracked yet: each test derives its own from two short campaigns,
- * the real one of *yyr_river* and the same one declared as played by *yyr*, into a temporary directory the service
- * reads. No game is played, and the engine is never asked.
+ * Cyberpunk E17/4.2 — the book over HTTP. The tracked book moves with its campaigns: each test derives its own from two
+ * short ones, the real one of *yyr_river* and the same one declared as played by *yyr*, into a temporary directory the
+ * service reads. No game is played, and the engine is never asked.
  *
  * @phpstan-import-type Entry from DiscardedPlays
  */
@@ -169,7 +169,7 @@ final class DeckCyberpunkPlaybookApiTest extends WebTestCase
 
     public function test_what_cannot_be_served_is_named(): void
     {
-        // Nothing is written, as in the repository until E17/5.1.
+        // Nothing is written in this directory.
         $this->refuses(404, 'NO_PLAYBOOK', '/playbooks/yyr_river');
         $this->refuses(404, 'NO_BOOK', '/plays/0123456789ab');
 
