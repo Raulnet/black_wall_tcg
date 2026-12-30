@@ -778,8 +778,8 @@ Deux précautions, que l'exemple montre :
 <a id="exemple-issues"></a>
 #### L'exemple de la 1.1, sur les combos, à la main
 
-**Ses cartes sont liées sur le papier, pas par des faits**, et ses contres ne marquent aucun counter : il n'est au format d'aucune synthèse qu'une campagne rende. Il reste parce qu'il a été écrit à la main avant le compte, et que [l'exemple du playbook](../playbook/README.md) s'y appuie.
-**Il reste jusqu'à [la 3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)** *(proposé)*, qui fera changer d'appui à l'exemple du playbook ; [le contre des chaînes](#exemple-contre) a déjà le sien.
+**Ses cartes sont liées sur le papier, pas par des faits**, et ses contres ne marquent aucun counter : il n'est au format d'aucune synthèse qu'une campagne rende. Il reste parce qu'il a été écrit à la main avant le compte, et que [l'exemple des plays](../playbook/README.md#exemple) s'y appuie.
+**L'exemple du playbook ne s'y appuie plus** depuis [la 3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md) ; les plays de [`plays-example.json`](../playbook/plays-example.json), oui. [Le contre des chaînes](#exemple-contre) a déjà le sien.
 **Le moteur le retrouve, contre compris** : les deux mêmes parties, liées par les paires d'alors, rendent ses 25 lignes et le contre de leurs issues sans un écart (`StartsExampleTest`). Seules ses marques, que l'exemple n'a pas, sont mises à part.
 
 [`starts-example.json`](starts-example.json) porte les débuts des combos écrites dans [`combos-example.json`](combos-example.json), sur [les deux mêmes parties](#exemple) : 14 pour le deck étudié, dont 4 d'une carte, et 11 pour
@@ -960,8 +960,8 @@ make cyberpunk-combos-index ARGS=--check      # n'écrit rien, sort non nul s'il
 Une campagne dont la liste étudiée n'existe plus ne se dérive plus : la commande la nomme, laisse ses lignes et sort non nul.
 
 <a id="index-des-issues"></a>
-**Les [issues d'un début](#issues) n'ont pas de table** : elles sont comptées et se lisent de la synthèse, que [l'API](campaign.md#api-combos) sert avec les chaînes d'une position. La table attend la dérivation qui la lira ([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)). Proposé : les mêmes colonnes de
-situation, le début sous la même clef, et une ligne par issue. Pas ici : un début d'une seule carte n'est pas une chaîne, et un début a plusieurs issues.
+**Les [issues d'un début](#issues) n'ont pas de table** : elles sont comptées et se lisent de la synthèse, que [l'API](campaign.md#api-combos) sert avec les chaînes d'une position. [La dérivation d'un playbook](../playbook/README.md#playbook-derive) les y lit, campagne par campagne : relire 34 synthèses prend 1,3 à 2,4 s,
+donc aucune table n'est proposée.
 
 <a id="demander"></a>
 ## La demander

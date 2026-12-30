@@ -31,14 +31,35 @@ final class DeckAccess
      */
     public function missing(array $cards, string $list): array
     {
+        $held = $this->slugs($list, [CyberpunkDeckSection::Legends, CyberpunkDeckSection::Main]);
+
+        return array_values(array_unique(array_diff($cards, $held)));
+    }
+
+    /** @return list<string> the Legends of a deck list, in the order of their bytes */
+    public function legends(string $list): array
+    {
+        $legends = $this->slugs($list, [CyberpunkDeckSection::Legends]);
+        sort($legends, \SORT_STRING);
+
+        return $legends;
+    }
+
+    /**
+     * @param list<CyberpunkDeckSection> $sections
+     *
+     * @return list<string> without a card the corpus does not know
+     */
+    private function slugs(string $list, array $sections): array
+    {
         $this->corpus ??= TrackedPrintedCorpus::fromFile(self::CORPUS);
-        $held = [];
+        $slugs = [];
         foreach ($this->parser->parse($list)->lines as $line) {
-            if (CyberpunkDeckSection::Sideboard !== $line->section) {
-                $held[] = $this->corpus->named($line->displayName())?->slug;
+            if (\in_array($line->section, $sections, true)) {
+                $slugs[] = $this->corpus->named($line->displayName())?->slug;
             }
         }
 
-        return array_values(array_unique(array_diff($cards, $held)));
+        return array_values(array_filter($slugs, is_string(...)));
     }
 }

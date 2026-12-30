@@ -230,7 +230,7 @@ final class LibraryPlays
      *
      * @return list<Link>
      */
-    private static function links(array $links): array
+    public static function links(array $links): array
     {
         return array_map(
             static fn (array $link): array => ['from' => $link['from'], 'to' => $link['to'], 'form' => $link['form']],
