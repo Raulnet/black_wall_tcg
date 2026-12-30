@@ -142,9 +142,11 @@ de la mise en place à la victoire.
 - **Un play a son contrat**, une suite de cartes liées et ses dérives, sans aucun poids, avec sa catégorie, chaîne, counter ou les deux, et la bibliothèque qui les porte tous le sien (`Play.schema.json`, `PlayLibrary.schema.json`).
   Le playbook d'une liste en porte le poids, par signature adverse et par position (`Playbook.schema.json`) — [le contrat](document/playbook/README.md).
 - **La bibliothèque se dérive des campagnes stockées d'un scénario** (`Playbook/PlayLibrary`, `Playbook/StoredLibraryCampaigns`) : un play y est nommé par ses cartes et ses liens, une campagne que `mcts` n'a pas jouée des deux côtés est refusée,
-  et `Playbook/LibraryGuard` tient ce que les schémas ne disent pas. Aucune commande n'écrit encore `Resources/Plays/library.json` — [comment](document/playbook/README.md#derivee).
+  et `Playbook/LibraryGuard` tient ce que les schémas ne disent pas — [comment](document/playbook/README.md#derivee).
 - **Le playbook d'une liste se dérive de la bibliothèque et des campagnes qu'elle cite** (`Playbook/DeckPlaybook`, `Playbook/StoredDeckPlaybooks`) : le poids de chaque play lu de l'index, la ligne de chaque début, tenue, DRIFT ou BREAK, et leur contre ;
-  deux campagnes qui ne s'additionnent pas arrêtent tout, l'écart nommé, et `Playbook/PlaybookGuard` tient ce que le schéma ne dit pas. Aucune commande ne l'écrit encore — [comment](document/playbook/README.md#playbook-derive).
+  deux campagnes qui ne s'additionnent pas arrêtent tout, l'écart nommé, et `Playbook/PlaybookGuard` tient ce que le schéma ne dit pas — [comment](document/playbook/README.md#playbook-derive).
+- **`cyberpunk:playbook:derive` écrit le livre**, `Resources/Plays/library.json` et `Resources/Decks/{liste}.playbook.json`, depuis les campagnes finies d'un scénario (`Playbook/StoredBook`) : `make cyberpunk-playbook-derive`, `ARGS=--dry-run`, `ARGS="--deck=yyr"`,
+  et `make cyberpunk-playbook-derive-check`, sa garde, qui demande les campagnes en base. `make cyberpunk-playbook-show DECK=yyr_river` montre les plays d'une liste, leur ligne et leur poids. **Aucun livre n'est encore publié** — [comment](document/playbook/README.md#deriver).
 - **Un play s'écarte à la main**, pour tous les decks ou pour des listes, dans `Resources/Plays/discarded.json`, par ses cartes, ses liens et un motif : il reste dans la bibliothèque et sort des playbooks. Une faute, ou un play que la bibliothèque n'a pas,
   arrête la dérivation (`Playbook/DiscardedPlaysFile`, `Playbook/DiscardedPlays`) — [comment](document/playbook/README.md#ecarter).
 - **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
@@ -167,7 +169,7 @@ de la mise en place à la victoire.
 - **L'étude de la recherche** joue les dix listes sous trois scénarios, `mcts` contre `mcts`, `baseline` contre `mcts`, `mcts` contre `baseline`, au volume de
   `native_config.json` (`Simulation/SearchStudy/`, `cyberpunk:search:study`). Elle est prête et **pas encore jouée** : ses tables ne portent que trois parties d'essai — [l'étude](document/study/search/README.md).
 - **Les campagnes dont sortira le playbook** jouent les dix listes, `mcts` des deux côtés, au nombre de graines qu'on lui donne (`Simulation/PlaybookSeries/`,
-  `cyberpunk:playbook:series`, `make cyberpunk-playbook-series`). La première passe est prête et **pas encore jouée** ; la seconde, qui nomme les plays du livre, attend que la bibliothèque soit écrite —
+  `cyberpunk:playbook:series`, `make cyberpunk-playbook-series`). La première passe découvre ; la seconde nomme les plays du livre, une fois celui-ci dérivé —
   [la série et son coût](document/study/playbook/README.md).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une

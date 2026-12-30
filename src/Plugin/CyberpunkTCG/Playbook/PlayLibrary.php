@@ -41,7 +41,7 @@ final class PlayLibrary
         foreach ($campaigns as $campaign) {
             $refusal = LibraryCampaign::refusal($campaign);
             if (null !== $refusal) {
-                throw new \InvalidArgumentException($refusal);
+                throw new \InvalidArgumentException($refusal.LibraryCampaign::WAY_OUT);
             }
             $of = LibraryCampaign::cited($campaign);
             // Two campaigns of the same games are one: the first stored is the one cited.

@@ -7,7 +7,7 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Un service le dérive](#derivee) des campagnes stockées ; **le fichier n'est pas encore écrit**. [Un autre](#playbook-derive) dérive le playbook d'une liste.
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre ; **aucun livre n'est encore publié**.
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
@@ -134,11 +134,11 @@ Un BREAK n'a pas de clef : c'est une partie où plus rien n'a suivi le début. I
 }
 ```
 
-1. **`cards` et `links` se copient-collent** depuis la ligne du play dans la bibliothèque, où ces deux clefs sont les premières : un play est nommé par [les deux](#identite), et rien n'est à retaper. L'ordre des liens ne compte pas.
+1. **`cards` et `links` se copient-collent** depuis la ligne du play dans la bibliothèque, que [la table](#lire) donne, où ces deux clefs sont les premières : un play est nommé par [les deux](#identite), et rien n'est à retaper. L'ordre des liens ne compte pas.
 2. **`lists` dit pour qui**, et s'écrit toujours : `"all"`, tous les decks, ou des listes, `["yyr_river", "yyr"]`. L'écart va alors dans [la bibliothèque](#cycle) ou dans [le playbook de chaque liste](#ecart-local).
 3. **`reason` dit pourquoi**, recopié là où va l'écart.
 
-Puis le livre se redérive. **Retirer l'écart fait revenir le play**, à l'octet près, sur les mêmes campagnes.
+Puis [le livre se redérive](#deriver). **Retirer l'écart fait revenir le play**, à l'octet près, sur les mêmes campagnes.
 
 **Une erreur arrête tout, et le message nomme chacune de celles qu'il voit** : passée sous silence, elle laisserait au livre un play que son auteur croit écarté.
 
@@ -183,7 +183,7 @@ position : la ligne, les parties, les victoires, la value, et les issues, tenue,
 <a id="bibliotheque"></a>
 ## La bibliothèque : un seul fichier
 
-Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. **Il n'existe pas encore** : [le service](#derivee) rend son contenu, la commande d'[E17/4.1](../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) l'écrira.
+Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. [La commande](#deriver) l'écrit. **Il n'est pas encore au dépôt** : le premier est l'objet d'[E17/5.1](../../../../../docs/tasks/cyberpunk/E17-playbook/5.1-le-premier-livre-publie.md).
 
 | Clef | Ce qu'elle porte |
 |---|---|
@@ -256,7 +256,7 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. **Aucun n'existe encore** : [le service](#playbook-derive) rend son contenu, la commande d'[E17/4.1](../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) l'écrira.
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. [La commande](#deriver) les écrit ; aucun n'est encore au dépôt.
 
 | Clef | Ce qu'elle porte |
 |---|---|
@@ -400,6 +400,68 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes. À 200 tirages, rien n'est mesuré.
+
+<a id="deriver"></a>
+<a id="fichiers"></a>
+## Écrire le livre
+
+```bash
+make cyberpunk-playbook-derive ARGS=--dry-run        # ce qui changerait, sans rien écrire
+make cyberpunk-playbook-derive                       # écrit la bibliothèque et tous les playbooks
+make cyberpunk-playbook-derive ARGS="--deck=yyr"     # la bibliothèque et ce seul playbook
+make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non nul si un fichier suivi diffère
+```
+
+`cyberpunk:playbook:derive` ([`StoredBook`](../../Playbook/StoredBook.php)) lit les campagnes finies d'un [scénario](../engine/campaign.md#scenario) : `playbook-10-lists`, celui de [la série](../study/playbook/README.md), ou celui que `--scenario=` nomme. Elle ne joue rien et n'interroge pas le moteur.
+
+- **Un playbook par liste qu'une campagne étudie.** Une liste qui n'y est qu'adversaire n'en a pas.
+- **Tout est dérivé avant d'écrire** : une erreur laisse les fichiers comme ils étaient. Rejouée sur les mêmes campagnes, elle ne change aucun fichier.
+- **Un playbook qu'aucune campagne n'étudie plus est supprimé**, et le tableau le dit « en trop » : la bibliothèque qu'il cite n'existe plus.
+- **`--deck=` redérive aussi la bibliothèque.** Si elle change, les autres playbooks ne vont plus avec elle : la commande les nomme, et les laisse.
+- **`--check` demande les campagnes en base** : il n'est pas dans `make rules-check`. **Un fichier absent est une différence** : tant qu'aucun livre n'est publié, il sort non nul.
+
+<a id="erreurs"></a>
+### Ce qui l'arrête, et que faire
+
+| Le message | Que faire |
+|---|---|
+| aucune campagne finie sous le scénario | jouer [la série](../study/playbook/README.md#jouer), ou nommer un des scénarios cités par `--scenario=` |
+| une campagne n'entre pas dans la bibliothèque, ou ne pèse aucun play | dériver d'un autre scénario, ou [supprimer cette campagne](#supprimer) |
+| deux campagnes ne s'additionnent pas, ou n'ont pas la même échelle | pareil : le livre est fait de l'une ou de l'autre |
+| l'index d'une campagne n'est pas ce que sa synthèse donne | `make cyberpunk-combos-index` |
+| des plays écartés ne sont pas dans la bibliothèque, ou leur fichier ne se lit pas | corriger [`discarded.json`](#ecarter) |
+| aucune campagne n'étudie la liste | jouer la sienne, `make cyberpunk-playbook-series ARGS="--seeds=1 --deck=…"` |
+
+<a id="supprimer"></a>
+**Supprimer une campagne** se fait en base, par son numéro, que `make cyberpunk-campaign-list` donne ; ses lignes d'index partent avec elle, et rien ne la rend que la rejouer :
+
+```bash
+docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_campaigns WHERE id = 12"
+```
+
+<a id="lire"></a>
+## Lire le livre d'une liste
+
+```bash
+make cyberpunk-playbook-show DECK=yyr_river
+make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=bbg --position=first"
+```
+
+Une table par signature adverse et par position, lue des fichiers, sans base ([`BookTable`](../../Playbook/BookTable.php)). Un extrait, d'une campagne d'essai :
+
+```text
+  Play                                 Liens           Parties   Victoires   Value   Par partie   Ligne   Issues                             library.json
+  viktor-vektor-sit-down-and-relax                     8         7           —       —                    tenue 4, DRIFT 3, BREAK 1, fin 0
+    → mantis-blades                    1>0:equipped    2         2           10      5,0                                                     l. 565
+    → satori-sword-of-saburo           1>0:equipped    4         3           25      6,3          ◆                                          l. 578
+```
+
+- **Les plays sont dans [leur arbre](#arbre)** : une carte décalée suit celle du dessus. Une première carte seule est un début, pas un play : elle n'a ni value, ni ligne dans `library.json`.
+- **`◆` marque la carte que [la ligne](#debut) de ce début joue ensuite** ; de `◆` en `◆`, on lit la ligne entière. `Issues` compte ce que chaque début est devenu.
+- **`Liens`** sont ceux de la dernière carte avec les précédentes, par rang compté de 0 : `1>0:equipped`, la carte 1 est posée sur la carte 0. Deux lignes de même carte sont deux plays.
+- **`library.json`** dit la ligne du fichier d'où copier `cards` et `links` pour [écarter ce play](#ecarter).
+- **[Les counters d'une seule carte](#pese-counter)** ont leur table, une ligne par forme ; `Pris` et `Vols retirés` y sont côte à côte, dans l'ordre de la bibliothèque : rien ne les classe.
+- **Ce qui n'est pas montré est compté** sous chaque table : les plays que personne n'a joués, et [ceux dont personne n'a écrit la ligne](#reponses). Le contre et les Units ne sont que dans le fichier.
 
 <a id="riftbound"></a>
 ## Pour qui connaît le Play de Riftbound

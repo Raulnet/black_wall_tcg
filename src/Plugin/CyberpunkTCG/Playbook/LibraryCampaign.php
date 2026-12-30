@@ -29,6 +29,9 @@ final class LibraryCampaign
     /** What a fingerprint of the library is taken on (`document/playbook/README.md#bibliotheque`). */
     public const int COMPACT = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR;
 
+    /** What to do of a campaign that may not enter, said wherever one stops a derivation. */
+    public const string WAY_OUT = ' Dériver d\'un autre scénario (`--scenario=`), ou supprimer cette campagne de la base.';
+
     private const int LENGTH = 12;
 
     /**

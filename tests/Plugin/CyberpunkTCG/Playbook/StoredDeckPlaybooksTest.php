@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 use App\Core\Game\Entity\Game;
-use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
@@ -14,8 +13,6 @@ use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Playbook\StoredDeckPlaybooks;
 use App\Plugin\CyberpunkTCG\Playbook\StoredLibraryCampaigns;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboIndex;
-use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
-use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -109,22 +106,14 @@ final class StoredDeckPlaybooksTest extends KernelTestCase
         return (new PlayLibrary())->of($this->campaigns()->ofScenario($this->game, self::SCENARIO), DiscardedPlays::none());
     }
 
-    /** Nothing asks them of the container yet: the command is E17/4.1. */
     private function playbooks(): StoredDeckPlaybooks
     {
-        return new StoredDeckPlaybooks(
-            $this->campaigns(),
-            $this->service(ComboIndex::class),
-            new DeckPlaybook($this->service(CyberpunkCampaignLists::class), $this->service(DeckAccess::class)),
-        );
+        return $this->service(StoredDeckPlaybooks::class);
     }
 
     private function campaigns(): StoredLibraryCampaigns
     {
-        return new StoredLibraryCampaigns(
-            $this->manager->getRepository(SimulationCampaign::class),
-            $this->manager,
-        );
+        return $this->service(StoredLibraryCampaigns::class);
     }
 
     /**

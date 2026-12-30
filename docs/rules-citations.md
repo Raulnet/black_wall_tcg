@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 832 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 385 |
+| Candidats que la grammaire ne classe pas | 22 388 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 286 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 301 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 484 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 15 106 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 10 455 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 190 | une date `AAAA-MM-JJ` |
+| millier | 15 107 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 10 457 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 10 191 | une date `AAAA-MM-JJ` |
 | unite | 633 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
@@ -5047,7 +5047,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
-| 200 | 482 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
+| 200 | 484 | `.agent/routing.md` — pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a… |
 | 422 | 406 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 339 | `CLAUDE.md` — # output is `src/Plugin/CyberpunkTCG/document/engine/measure.md`, then its 100 whole games; the… |
 | 155 | 337 | `docs/tasks/cyberpunk/E11-moteur-rust/3.26-les-remplacements.md` — action of the `order_replacements`… |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 532 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 534 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 534 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 541 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 541 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 541 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 543 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 535 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 537 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 537 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 544 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 544 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 544 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 546 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

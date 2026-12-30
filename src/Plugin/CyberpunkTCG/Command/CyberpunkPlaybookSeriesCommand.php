@@ -92,7 +92,7 @@ final class CyberpunkPlaybookSeriesCommand extends Command
         try {
             $plan = SeriesPlan::of(
                 $this->engine->machine(self::SETTINGS),
-                $this->studied(),
+                $this->lists->tracked(),
                 (int) $input->getOption('seeds'),
             );
             $left = $this->left($plan, $this->asked($input, $plan));
@@ -146,15 +146,6 @@ final class CyberpunkPlaybookSeriesCommand extends Command
             !is_numeric($timeout) || (float) $timeout <= 0 => '--timeout : un nombre de secondes.',
             default => null,
         };
-    }
-
-    /** @return list<string> the tracked lists, those of the community left out */
-    private function studied(): array
-    {
-        return array_values(array_filter(
-            $this->lists->names(),
-            static fn (string $name): bool => !str_contains($name, '/'),
-        ));
     }
 
     /**
