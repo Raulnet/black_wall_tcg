@@ -1283,13 +1283,7 @@ Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent ave
 **Un million de parties demandaient environ 3 Go** au format `2.0`, par extrapolation ; le total compte, pas sa répartition en signatures. Dans PHP, c'est [la taille de la synthèse](speed.md#taille-combos) qui borne, et elle suit les signatures.
 
 <a id="a-venir"></a>
-## Ce qui reste à cadrer : lire une combo à travers les decks
+## Lire une chaîne à travers les decks
 
-« Quels decks ont accès à cette combo, lesquels l'ont jouée, avec quel résultat » est une lecture de plusieurs campagnes, pas une part de la synthèse. C'est une fiche à venir. Elle
-demandera :
-
-- **les listes suivies**, pour [l'accès](#acces) ;
-- **les campagnes choisies**, par exemple celles d'un [scénario](campaign.md#scenario), et [ce qui y est pareil](#additionner) : [l'index](#index) tient le second point ;
-- **quel deck a joué** : la part `deck` le nomme par la configuration ; la part `opponent` ne le nomme que si une seule liste porte la signature adverse. Sinon, seuls les rangs en
-  exemple le disent ;
-- **trois réponses à garder distinctes** pour un deck : n'y a pas accès, y a accès et aucune ligne écrite, l'a jouée tant de fois.
+« Quels decks y ont accès, lesquels l'ont jouée, avec quel résultat » est une lecture de plusieurs campagnes, pas une part de la synthèse. [L'API du livre](../playbook/README.md#a-travers) la sert pour les chaînes
+qui sont au livre : une entrée par liste, avec ses Legends et l'une de quatre réponses, pesée, aucune ligne écrite, écartée, pas d'accès.

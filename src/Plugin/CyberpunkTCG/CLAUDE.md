@@ -147,6 +147,8 @@ de la mise en place à la victoire.
   deux campagnes qui ne s'additionnent pas arrêtent tout, l'écart nommé, et `Playbook/PlaybookGuard` tient ce que le schéma ne dit pas — [comment](document/playbook/README.md#playbook-derive).
 - **`cyberpunk:playbook:derive` écrit le livre**, `Resources/Plays/library.json` et `Resources/Decks/{liste}.playbook.json`, depuis les campagnes finies d'un scénario (`Playbook/StoredBook`) : `make cyberpunk-playbook-derive`, `ARGS=--dry-run`, `ARGS="--deck=yyr"`,
   et `make cyberpunk-playbook-derive-check`, sa garde, qui demande les campagnes en base. `make cyberpunk-playbook-show DECK=yyr_river` montre les plays d'une liste, leur ligne et leur poids. **Aucun livre n'est encore publié** — [comment](document/playbook/README.md#deriver).
+- **Le livre se lit par l'API** (`Playbook/CyberpunkPlaybook`, `PlaybookInterface` du Core) : `GET /api/cyberpunk_tcg/playbooks/{liste}`, une signature et une position à la fois, et `/plays/{id}`, un play à travers les listes, désigné par l'empreinte de ses cartes et de ses liens (`Playbook/PlayAddress`).
+  Un playbook qui ne sort pas de la bibliothèque écrite est refusé — [les routes](document/playbook/README.md#api).
 - **Un play s'écarte à la main**, pour tous les decks ou pour des listes, dans `Resources/Plays/discarded.json`, par ses cartes, ses liens et un motif : il reste dans la bibliothèque et sort des playbooks. Une faute, ou un play que la bibliothèque n'a pas,
   arrête la dérivation (`Playbook/DiscardedPlaysFile`, `Playbook/DiscardedPlays`) — [comment](document/playbook/README.md#ecarter).
 - **Les values d'un deck sont déclarées** dans `Resources/Values/values.json` (schéma `Values.schema.json`) : ressources, défauts de
