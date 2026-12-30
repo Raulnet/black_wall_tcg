@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**891 ADR.**
+**892 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -897,3 +897,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0965](0965-les-quatre-lectures-de-l-index-des-plays-derive-sont-validees.md) | 2026-12-30 | acceptée | Les quatre lectures de l'index des plays dérivé sont validées |
 | [0966](0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md) | 2026-12-30 | acceptée | Ce qu'une chaîne rapporte se relève en huit sommes, et une étiquette pour l'humain dit ce qu'elle apporte et ce qu'elle coûte |
 | [0967](0967-les-dix-lectures-du-contrat-du-parcours-sont-validees-un-counter-d-une-seule-carte-peut-etre-nomme-a-une-campagne.md) | 2026-12-30 | acceptée | Les dix lectures du contrat du parcours sont validées, un counter d'une seule carte peut être nommé à une campagne |
+| [0968](0968-les-dix-lectures-du-contrat-de-la-suite-d-un-break-sont-validees.md) | 2026-12-30 | acceptée | Les dix lectures du contrat de la suite d'un BREAK sont validées |
