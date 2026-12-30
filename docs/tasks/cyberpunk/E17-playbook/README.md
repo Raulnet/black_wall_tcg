@@ -49,7 +49,7 @@ Vingt-deux tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-
 
 **Ordre de lancement** : 1.1 ; 1.2 ; 1.3 ; 2.3 ; 2.5 ; 2.6 ; 2.7 ; 1.4 ; 2.8 ; 2.1 ; 1.5 ; 2.9 ; 2.2 ; 2.4 ; 2.10 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les trois contrats ne touchent aucun code et se relisent avant d'ouvrir la vague 2. La 4.3 passe dès que les relevés existent : c'est elle qui donne à Raulnet les commandes à lancer, et la 5.1 attend ses campagnes. Les fiches 3.1 à 4.2 se développent sur une campagne courte, sans attendre.
 
-**Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume des campagnes (4.3), qu'il lance lui-même, courtes pour le moment (ADR 0930) ; la relecture du premier livre (5.1).
+**Ce qui attend Raulnet en route** : la relecture des lectures du contrat des issues (1.1) ; le volume d'une vraie mesure (4.3), la première série étant un essai (ADR 0956) ; [la relecture du premier livre](../VALIDATION.md) et [ses lectures](5.1-le-premier-livre-publie.md#lectures) (5.1).
 
 ## Vagues
 
@@ -76,7 +76,9 @@ Vingt-deux tasks : quatorze cadrées le 2026-12-27, la 2.5 et la 2.6 le 2026-12-
 
 **Décidé par Raulnet le 2026-12-29** ([ADR 0945](../../../adr/0945-un-counter-stoppe-ou-reduit-un-kpi-de-l-adversaire-il-defend-attaque-ou-controle-et-un-play-relatif-reste-hors-du-livre.md)) : un counter stoppe ou réduit un KPI de l'adversaire ; il défend, attaque ou contrôle ; un play relatif reste hors du livre.
 
-**Restent ouvertes** : [le volume des campagnes et les sept autres lectures de la 4.3](4.3-les-campagnes-d-e17.md#lectures) ; [les dix lectures de la 3.1](3.1-la-bibliotheque-des-plays-derivee.md#lectures) ; [les quatorze lectures de la 3.2](3.2-le-playbook-d-un-deck-derive.md#lectures), dont le classement d'un counter ; [les sept lectures de la 3.3](3.3-un-play-ecarte.md#lectures) ; [les huit lectures de la 4.1](4.1-la-commande-qui-derive-le-livre.md#lectures) ; [les neuf lectures de la 4.2](4.2-l-api-du-livre.md#lectures).
+**Validées par Raulnet le 2026-12-30**, les cinquante-six lectures des fiches 4.3, 3.1, 3.2, 3.3, 4.1 et 4.2 : [ADR 0956](../../../adr/0956-les-huit-lectures-des-campagnes-d-e17-sont-validees-leurs-volumes-servent-aux-tests.md) à [ADR 0961](../../../adr/0961-les-neuf-lectures-de-l-api-du-livre-sont-validees-le-livre-d-un-jeu-est-un-contrat-optionnel-du-core.md). Les volumes joués servent aux tests ; un counter se classe par ce qu'il a pris, et ne se limite pas à un vol de Gig.
+
+**Restent ouvertes** : [les sept lectures de la 5.1](5.1-le-premier-livre-publie.md#lectures), et [la relecture des lignes](../VALIDATION.md).
 
 ## Hors périmètre
 

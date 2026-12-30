@@ -2,7 +2,7 @@
 
 <a id="serie"></a>
 
-> **La série n'est pas jouée.** Raulnet en choisit le volume et la lance. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
+> **Une première série est jouée**, le 2026-12-30 : la première passe, une graine par matchup, dix campagnes à la graine 31, 800 parties, en une heure. [Le livre publié](../../playbook/README.md#livre) en sort. **C'est un essai** : le volume d'une vraie mesure reste à choisir. La seconde passe n'est pas jouée. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
 
 Dix listes contre les dix, `mcts` des deux côtés : les [plays](../../playbook/README.md) sortent des [chaînes](../../engine/combos.md#chaine) que ces campagnes gardent. Née avec la fiche
 [cyberpunk E17/4.3](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.3-les-campagnes-d-e17.md), sur
@@ -78,7 +78,7 @@ make cyberpunk-campaign-launch ARGS="--replay=12 --timeout=14400"   # en rejoue 
 | 4 | 3 200 | 23 à 33 min | **4 h à 5 h 40** | 4,2 Mo | 42 Mo au plus *(extrapolé)* |
 | 8 | 6 400 | 46 à 66 min | **7 h 50 à 11 h 10** | 6,8 Mo | 68 Mo au plus *(extrapolé)* |
 
-- **Aucune durée n'est mesurée à 200 tirages.** La borne basse vient de [la mesure du budget](../../engine/search-budget.md#conditions) : 17,3 s par partie à huit à la fois quand un siège cherche, compté double. La haute est la plus grande de deux : la
+- **Une seule durée est mesurée à 200 tirages** : la série du 2026-12-30, une graine, a pris une heure, de 3 min 52 à 9 min 07 par campagne. Elle est un peu sous la fourchette de la table, qui reste celle d'avant. La borne basse vient de [la mesure du budget](../../engine/search-budget.md#conditions) : 17,3 s par partie à huit à la fois quand un siège cherche, compté double. La haute est la plus grande de deux : la
   seule campagne connue où les deux cherchaient, 6,2 s par partie ([E15/3.3](../../../../../../docs/tasks/cyberpunk/E15-siege-mcts/3.3-les-combos-comptees.md#mesures)), et les tours de huit fils, chacun prenant une liste adverse et ses huit variantes d'un bloc.
 - **La limite, 100 ou 200, ne coûte rien à ces volumes, et ne change presque rien** : à quatre graines, sur les mêmes parties de `yyr`, 100 garde 291 chaînes différentes et 200 en garde 294, pour 12 Ko de plus. À une graine, aucune case n'a plus de 69
   lignes. *Mesuré à 5 tirages* : à 200, les chaînes peuvent être plus nombreuses.
