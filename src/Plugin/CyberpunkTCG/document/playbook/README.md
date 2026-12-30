@@ -9,10 +9,11 @@ Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-c
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
 l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque, son index et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
 
-- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.1` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Rien ne le compte encore.
+- **[Un plan de jeu](#plan)**, la suite des plays qu'une liste vise dans le temps, est une part de son playbook, avec [son exemple](#exemple-plan). Rien ne le dérive encore.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -547,11 +548,11 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. [La commande](#deriver) les écrit.
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.1`. [La commande](#deriver) les écrit.
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `2.0` |
+| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts` |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
 | `deck` | la liste, sa propre signature et ses trois Legends |
 | `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
@@ -560,14 +561,18 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 | `plays` | [les plays](#pese) auxquels la liste a [accès](../engine/combos.md#acces), et leur poids |
 | `starts` | [les débuts](#debut) de ces plays, d'une à trois cartes : leur ligne et leurs issues |
 | `discarded` | [les plays écartés](#ecart-local) pour cette liste seule, avec leur motif |
+| `plans` | [les plans de jeu](#plan) ; depuis la `2.1`, absente quand personne ne les a dérivés |
 
 - **Un play et un début sont nommés comme dans la bibliothèque**, par `cards` et `links`. C'est tout ce qu'il en recopie, et des campagnes, l'`id` seul. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
 - **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
-- **Ce qui s'y ajoutera**, les plans de jeu et la main de départ (E18), sera une clef de plus, dans une version mineure.
+- **Ce qui s'y ajoutera**, la main de départ et ce qu'une chaîne rapporte (E18), sera à chaque fois une version mineure de plus.
 
 <a id="deux-zero"></a>
 **Pourquoi `2.0`, et non `1.1`** ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). En `1.0`, `cards` nommait un play à elle seule. Depuis [les liens réels](#identite), plusieurs plays ont les mêmes cartes :
 qui cherche un poids par ses cartes en trouverait un au hasard. La clef est restée, son sens a changé. Deux autres suivent : [un DRIFT](#debut) n'est plus « un par carte », et la value d'une ligne tenue a ses propres parties. Aucun fichier n'a jamais été écrit en `1.0`.
+
+<a id="deux-un"></a>
+**La `2.1` ne fait qu'ajouter** deux clefs facultatives, [`plans`](#plan) et, dans les issues d'un début, [`heldDrifts`](#drift-tenu). Ce qui lisait la `2.0` y trouve ses clefs au même sens, et les playbooks publiés restent valides tels quels. **Rien ne l'écrit encore** : c'est à [la 3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md).
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -625,6 +630,7 @@ s'additionnent pas. Une forme qu'aucune campagne n'a écrite n'y est pas : incon
 | `gameOver` | la partie s'est terminée avant | — |
 
 - **Leurs parties font celles du début**, leurs victoires aussi.
+- **Un DRIFT que la ligne a toujours suivi n'est pas dans `drifts`** : il est dans [`heldDrifts`](#drift-tenu).
 - **Un DRIFT s'écrit même quand il vaut plus que la ligne**, en moyenne : la ligne est la plus forte au total. Rien ne dit s'il a été subi ou choisi. Sa carte peut mener à une suite qui [n'est pas au livre](#derives).
 - **La carte de la ligne, liée autrement, est un DRIFT** : c'est [une autre branche](#autres-liens), donc un autre play. Deux DRIFT peuvent donc avoir la même carte, chacun avec ses `links` ; ils ne partagent aucune partie, et qui veut les réunir les additionne.
 - **`rivalTurn`**, sur un DRIFT, est sa part jouée [pendant le tour adverse](../engine/combos.md#noeud-adverse) ; absente, aucune. La ligne tenue n'en a pas : la synthèse ne le dit que de la première carte qui suit.
@@ -643,6 +649,26 @@ ligne plus souvent tenue qu'elle ne l'est.
 
 Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) dans l'intervalle en porte la marque, `counters`.
 
+<a id="drift-tenu"></a>
+#### Le DRIFT que la ligne a toujours suivi
+
+Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre était perdu avec lui** : 132 sur les 3 230 du premier livre.
+
+**Règle, depuis la `2.1` : ce DRIFT et son contre s'écrivent**, dans `heldDrifts`, à côté de `drifts`.
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `card`, `links` | la branche, nommée comme dans `drifts` |
+| `games`, `wins`, `value`, `rivalTurn` | ceux de la branche entière : les parties où elle a suivi la première |
+| `counter` | ce que l'adversaire a joué jusqu'à cette carte, sur ces mêmes parties |
+
+- **Ces parties sont déjà dans `held`.** Elles ne s'ajoutent pas aux issues, dont la somme ne change pas.
+- **Avec elle, les `games` de tous les contres d'un début font les parties du début** : ceux de la ligne tenue, des deux listes de DRIFT, du BREAK et de la fin de partie.
+- **Pourquoi pas dans `drifts`, à zéro partie** : la `2.0` y promet une partie au moins, et qui la lit divise par ce nombre.
+- **`[]` dit qu'il n'y en a aucun** ; la clef absente, que personne ne l'a écrite.
+
+**Ce que la dérivation devra changer, en 3.1** : `StartWeight::drift()` jette aujourd'hui cette branche, elle ira dans `heldDrifts` ; `PlaybookGuard` tiendra la somme ci-dessus ; la phrase de [la table des contres](book.md#contres) qui compte les perdus partira. Les campagnes stockées suffisent : leur synthèse porte déjà ce contre.
+
 <a id="playbook-derive"></a>
 <a id="manque"></a>
 ### Comment il se dérive
@@ -659,7 +685,7 @@ Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) d
 | le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, `rivalTurn` |
 | `break`, `gameOver` | `interrupted`, `gameOver` |
 
-Un DRIFT dont il ne reste aucune partie ne s'écrit pas.
+Un DRIFT dont il ne reste aucune partie n'est pas écrit aujourd'hui ; [il devra l'être](#drift-tenu), à part.
 
 <a id="deux-campagnes"></a>
 **Deux campagnes du même matchup s'additionnent** si [ce qui doit être pareil](../engine/combos.md#additionner) l'est.
@@ -692,6 +718,134 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
 - **À 200 tirages**, les dix playbooks [publiés](#livre) pèsent 3,4 Mo : 0,12 pour le plus petit, 0,58 pour le plus gros.
+
+<a id="plan"></a>
+## Un plan de jeu
+
+**Un plan de jeu est une suite de plays dans le temps** ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md)) : ce qu'une liste vise contre un adversaire, à une position, et à quel tour. Il est découvert, jamais écrit à la main : c'est [un parcours](#parcours) que des parties ont joué.
+
+**Rien ne le dérive encore.** Ceci en est le contrat, que [la 3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md) suivra : une clef facultative de plus, `plans`, au format [`2.1`](#deux-un) d'un playbook.
+
+| Clef de `plans` | Ce qu'elle porte |
+|---|---|
+| `named` | combien de plays étaient [nommés](#nommer-parcours), les mêmes dans toutes les campagnes citées |
+| `matchups` | une ligne par signature du playbook, sous `first` et `second` [une réponse](#plan-reponse) |
+| `generalist` | [le plan généraliste](#generaliste), sous `first` et `second` |
+
+<a id="plan-reponse"></a>
+### Ce qu'une position répond
+
+`{"answer": "unwritten"}`, sans aucun nombre : aucune campagne n'y a relevé de parcours. Sinon `weighed`, avec :
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `campaigns`, `games`, `wins` | les campagnes qui ont relevé les parcours, et leurs parties |
+| `none` | celles où aucun play nommé n'a été reconnu |
+| `plans` | [tous les plans](#combien-de-plans) écrits |
+| `others` | ce que [la coupe](#coupe-parcours) a laissé dehors, par nombre de pas : `length`, et la somme des parties, `games` |
+
+- **Seules comptent les campagnes dont la liste est le deck étudié** : [l'adversaire est lu avec les plays d'une autre](#coupe-parcours). Un play, lui, se pèse aussi du siège adverse : les parties d'un plan peuvent donc être moins nombreuses que celles de `matchups`.
+- **Un plan absent n'a jamais été joué** si `others` n'a pas de ligne de sa longueur ; sinon, on ne sait pas.
+
+<a id="ligne-plan"></a>
+### Ce que porte un plan
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `steps` | son nom : ses pas, chacun [un pool et une intention](#pas), avec `startTurn`, la somme des tours où il commence |
+| `signatures` | dans le généraliste seulement : les adversaires contre qui il est écrit |
+| `campaigns` | **sa provenance** : les campagnes qui ont écrit sa ligne. Ses nombres n'additionnent qu'elles |
+| `games`, `wins`, `value`, `gap` | ceux [du parcours](#ligne-parcours) ; pour une moyenne, on divise par `games`, `startTurn` aussi |
+| `examples` | trois parties au plus, campagne et rang, [à rejouer](../engine/campaign.md#le-rang) pour voir l'ordre des cartes |
+| `line` | [sa ligne](#plan-ligne), ou `null` |
+| `outcomes` | [ce qu'il est devenu](#plan-issues) |
+
+La graine, l'adversaire et le budget d'une campagne se lisent [dans la bibliothèque](#campagnes), par son `id`.
+
+**Un plan commence par un plan** : sans son dernier pas, il est écrit aussi. Un seul pas en est déjà un.
+
+<a id="plan-ligne"></a>
+### Sa ligne, et ses DRIFT mutuels
+
+**La ligne d'un plan est le plan écrit, plus long, qui commence par lui et dont la value totale est la plus grande** ; à égalité le plus court, puis l'ordre des pas. `null`, aucun ne va plus loin. Elle se suit de pas en pas, comme [celle d'un début](#debut).
+
+**Celle d'un début peut être ce début lui-même, celle d'un plan va toujours plus loin.** Un plan d'un pas est joué dans plus de parties que toutes ses suites : il aurait presque toujours la plus grande value, serait sa propre ligne, et n'aurait plus ni DRIFT ni BREAK.
+
+**Tous les pas qui ont suivi un même plan sont des DRIFT mutuels** ([ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md)). La ligne en désigne un, les autres sont dans `drifts`. Ceux d'un plan se lisent donc sur le plan qu'il prolonge.
+
+<a id="plan-issues"></a>
+### Ses issues
+
+| `outcomes` | Quand | Dans [le parcours](#issues-parcours) |
+|---|---|---|
+| `held` | le pas suivant de la ligne a commencé avant la fermeture de la fenêtre ; `null` sans ligne | `followed`, pour ce pas |
+| `drifts` | un autre pas l'a fait, une ligne par pas | les autres `followed` |
+| `break` | la fenêtre s'est fermée sans autre pas | `interrupted` |
+| `gameOver` | la partie s'est terminée avant | `gameOver` |
+
+**Leurs parties font celles du plan**, exactement : rien n'est approché ici.
+
+- **Un plan sans suite a aussi son BREAK** : le siège n'avait plus de plan. C'est l'inverse d'un play fini, qui n'en a pas.
+- **`after`, sous `break`, est [la suite d'un BREAK](#suite-break)**, avec les mêmes clefs et les mêmes comptes : le nouveau plan ouvert ou non, l'ancien rejoint ou non. Elle est absente sans BREAK, et dès qu'une des campagnes du plan ne l'a pas relevée.
+- **`onLine: true` y est la seule clef de plus**, ce que la synthèse ne pouvait pas savoir. Sur une ligne d'`opened`, ce nouveau plan est le pas suivant de la ligne, venu trop tard : pour le plan, un retour sur sa ligne. Sur un retour `left`, `card` est une carte de ce pas ; cela ne prouve pas que le pas a été joué.
+- **Aucun contre** : un parcours ne relève pas ce que l'adversaire a joué. Il se lit sur les débuts des plays.
+
+<a id="combien-de-plans"></a>
+### Combien de plans, et dans quel ordre
+
+**Tous ceux que les campagnes ont écrits, de la plus grande value totale à la plus petite** ; à égalité le plus court, puis l'ordre des pas. Aucun nombre n'est choisi ici.
+
+**Ce sont deux questions différentes.** La campagne coupe [par parties jouées](#coupe-parcours) : un plan est ce qui revient. Le playbook range par value ce qu'elle a gardé. Un parcours rare qui rapporte beaucoup peut donc être coupé avant d'être rangé, et `others` le compte.
+
+- **Au volume du premier livre, rien ne serait coupé** : 4 parties par liste adverse et par position font environ 45 plans contre une signature de deux listes, sous une limite de 100.
+- **Un plan court passe souvent devant ses suites**, puisqu'il a leurs parties en plus. On prend un plan, puis on suit sa ligne ; l'ordre ne dit pas lequel est le plus complet.
+
+<a id="generaliste"></a>
+### Le plan généraliste
+
+**`generalist` est écrit comme les autres, tous adversaires confondus**, à la même position. C'est le plan contre un adversaire dont la signature n'a pas les siens ; celui à suivre par défaut est le premier.
+
+- **Il additionne les lignes des matchups**, puis sa ligne et ses issues se lisent sur la somme : le pas de la ligne contre un adversaire peut y être un DRIFT.
+- **Un plan coupé contre un adversaire manque à sa somme** : `signatures` dit lesquels y sont.
+
+<a id="plan-ecarts"></a>
+### Un play écarté, et un plan
+
+**Un play écarté ne retire aucun plan** : le plan dit ce qui a été joué, et son pas est un pool, qui a souvent d'autres plays. Un pas peut donc nommer un pool que l'index n'a plus, jusqu'à ce qu'une série soit jouée sans ce play.
+
+<a id="plan-garde"></a>
+### Ce que le schéma ne tient pas
+
+À la garde de la 3.1 : les sommes, l'ordre, la présence du plan que chacun prolonge, une ligne qui part de lui, `signatures` au seul généraliste, `card` au seul `left`, et des campagnes que la bibliothèque cite.
+
+<a id="taille-plan"></a>
+### Sa taille, calculée
+
+Un plan de l'exemple pèse 668 à 2 107 octets, 1 188 en moyenne. Au volume du premier livre, 40 parties par position pour une liste, et 5,6 pas par partie au plus, cela ferait 450 plans dans les matchups et autant au plus dans le généraliste : **1,1 Mo au plus par liste**, quand un playbook en pèse 0,12 à 0,58. C'est un majorant : deux parties qui commencent pareil partagent leurs lignes. Rien n'est mesuré.
+
+<a id="exemple-plan"></a>
+### L'exemple
+
+[`plans-example.json`](plans-example.json) : six parties de *yyr_river* en premier, avec les quinze plays nommés de [l'exemple d'un BREAK](#exemple-suite), dont les quatre parties sont reprises. **Deux autres sont écrites à la main**, contre `rrg`, aux rangs 1001 et 1002 : elles montrent la forme, aucune règle n'y a été vérifiée. `PlansExampleTest` refait tout depuis les faits, et le pose dans [le playbook d'exemple](#exemple-playbook).
+
+La première campagne est réelle, l'`id` de la seconde, `000000000001`, est inventé. Les vraies parties sont de `baseline`, que la dérivation refuse : l'exemple ne dit rien du deck.
+
+Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
+
+| | contre `bbg` | contre `rrg` | généraliste |
+|---|---|---|---|
+| parties, victoires, value | 4, 3, +57 | 2, 1, 0 | 6, 4, +57 |
+| sa ligne | puis *Meredith*, *Zetatech* | puis *Dexter*, *Live with the Aftermath* | puis *Meredith*, *Zetatech* |
+| ligne tenue | 1, value +19 | 1, value +2 | 1, value +19 |
+| DRIFT | aucun | aucun | 1, *Dexter*, *Live with the Aftermath*, value +2 |
+| BREAK | 3 | 1 | 4 |
+| nouveau plan ensuite | *Dexter*, *Live with the Aftermath*, 1 fois | le même, 1 fois, **`onLine`** | le même, 2 fois |
+| ancien plan rejoint | 2 fois, une de chaque façon | jamais | 2 fois |
+
+- **La ligne change avec l'adversaire**, et le même pas est une ligne tenue contre `rrg`, un DRIFT dans le généraliste.
+- **Le même pas venu trop tard est un nouveau plan contre `bbg`, un retour sur la ligne contre `rrg`.**
+- **Les plans contre `bbg`, dans l'ordre** : +57, +19 (*Meredith* ensuite), −9 (*Dexter* ensuite).
+- **`start`, à la fin du fichier**, est le début *River Ward*, second contre `rrg`, de [la campagne courte](#exemple-playbook) : le même que dans le playbook d'exemple, avec [`heldDrifts`](#drift-tenu) en plus. *Adrenaline Converter* l'a suivi, sans que l'adversaire ait rien joué, puis *Satori* a tenu la ligne.
 
 <a id="deriver"></a>
 <a id="fichiers"></a>
@@ -760,7 +914,7 @@ make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page
 - **Ce que le play a lui-même rapporté.** Sa value est [tout ce qui a changé pendant sa fenêtre](../engine/combos.md#chiffrer), des deux côtés : les autres cartes jouées ces tours-là y sont. Un play qui se finit tard dans une bonne partie paraît fort.
 - **Qu'un contre a causé un BREAK.** Il dit ce que l'adversaire a joué pendant ce temps, rien de plus.
 - **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) les pèserait.
-- **Quel plan jouer.** Un plan de jeu est l'objet d'E18.
+- **Quel plan jouer.** [Un plan de jeu](#plan) a son contrat, et aucun n'est encore dérivé.
 
 <a id="lire"></a>
 ## Lire le livre d'une liste

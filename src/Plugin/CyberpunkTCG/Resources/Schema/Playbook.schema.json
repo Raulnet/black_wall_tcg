@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/playbook.schema.json",
   "title": "Cyberpunk TCG — le playbook d'une liste",
   "description": "Ce que pèsent les plays pour une liste, par signature adverse et par position : le fichier suivi `Resources/Decks/{slug}.playbook.json`. Le document : `document/playbook/README.md#playbook`.",
-  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
+  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). La 2.1 (cyberpunk E18/1.3, ADR 0924, 0929, 0930, 0963 et 0967) ajoute deux clefs facultatives, `plans` et, dans les issues d'un début, `heldDrifts` ; aucune clef de la 2.0 ne change, et rien n'écrit la 2.1 avant E18/3.1. L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,8 +19,11 @@
   ],
   "properties": {
     "format": {
-      "description": "La version du fichier.",
-      "const": "2.0"
+      "description": "La version du fichier : `2.1` quand il porte `plans` ou `heldDrifts`, ce que rien n'écrit encore ; `2.0` sans eux.",
+      "enum": [
+        "2.0",
+        "2.1"
+      ]
     },
     "fingerprint": {
       "description": "SHA-256 de toutes les autres clefs, dans l'ordre de ce schéma, en JSON compact.",
@@ -153,6 +156,10 @@
           }
         }
       }
+    },
+    "plans": {
+      "description": "Depuis la 2.1 : les plans de jeu de la liste. Absente, personne ne les a dérivés ; ce n'est pas « aucun plan ». Le sens : `document/playbook/README.md#plan`.",
+      "$ref": "#/$defs/Plans"
     }
   },
   "$defs": {
@@ -782,6 +789,14 @@
             }
           }
         },
+        "heldDrifts": {
+          "description": "Depuis la 2.1 : les DRIFT que la ligne a toujours suivis, donc absents de `drifts`, dans le même ordre ; `[]`, aucun. Absente, personne ne les a écrits. Leurs parties sont déjà dans `held` et ne s'y ajoutent pas.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/HeldDrift"
+          }
+        },
         "break": {
           "description": "Le BREAK : la fenêtre s'est fermée sans aucune carte liée, la partie continuant.",
           "$ref": "#/$defs/Ending"
@@ -1117,6 +1132,849 @@
         "stealsRemoved": {
           "description": "Les vols qu'elles pouvaient faire ; absente de même. Aucun classement ne le lit, ni `taken`.",
           "$ref": "#/$defs/Value"
+        }
+      }
+    },
+    "HeldDrift": {
+      "description": "Un DRIFT après lequel la ligne a été tenue dans toutes ses parties : cette carte a suivi la première, puis celle de la ligne est venue dans la fenêtre.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "links",
+        "games",
+        "wins",
+        "value",
+        "counter"
+      ],
+      "properties": {
+        "card": {
+          "description": "La carte qui a suivi la première.",
+          "$ref": "#/$defs/Card"
+        },
+        "links": {
+          "description": "Ce qui la lie au début ; son rang est le nombre de cartes du début.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "minItems": 1
+        },
+        "games": {
+          "description": "Les parties où elle a suivi la première ; la ligne y a été tenue ensuite, chaque fois.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value du début et de cette carte dans ces parties, et non celle de la ligne.",
+          "$ref": "#/$defs/Value"
+        },
+        "rivalTurn": {
+          "description": "Celles de ces parties où elle a été jouée pendant le tour adverse ; absente, aucune.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "games",
+            "wins",
+            "value"
+          ],
+          "properties": {
+            "games": {
+              "description": "Les parties.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "wins": {
+              "description": "Celles que la liste a gagnées.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "value": {
+              "description": "Leur value.",
+              "$ref": "#/$defs/Value"
+            }
+          }
+        },
+        "counter": {
+          "description": "Le contre de ces parties, jusqu'à cette carte.",
+          "$ref": "#/$defs/Counter"
+        }
+      }
+    },
+    "Plans": {
+      "description": "Les plans de jeu : la suite des plays que la liste vise dans le temps, tirée du parcours de ses parties.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "named",
+        "matchups",
+        "generalist"
+      ],
+      "properties": {
+        "named": {
+          "description": "Combien de plays étaient nommés, les mêmes dans toutes les campagnes citées ici : un play qui ne l'était pas n'est dans aucun plan.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "matchups": {
+          "description": "Une ligne par signature du `matchups` du fichier, dans le même ordre.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "description": "Les plans contre une signature.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "signature",
+              "first",
+              "second"
+            ],
+            "properties": {
+              "signature": {
+                "description": "La signature d'en face.",
+                "$ref": "#/$defs/Signature"
+              },
+              "first": {
+                "description": "Quand cette liste joue première.",
+                "$ref": "#/$defs/PlansAnswer"
+              },
+              "second": {
+                "description": "Quand elle joue seconde.",
+                "$ref": "#/$defs/PlansAnswer"
+              }
+            }
+          }
+        },
+        "generalist": {
+          "description": "Le plan généraliste : les mêmes lignes, tous adversaires confondus. C'est le plan contre un adversaire dont la signature n'a pas les siens.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first",
+            "second"
+          ],
+          "properties": {
+            "first": {
+              "description": "Quand cette liste joue première.",
+              "$ref": "#/$defs/PlansAnswer"
+            },
+            "second": {
+              "description": "Quand elle joue seconde.",
+              "$ref": "#/$defs/PlansAnswer"
+            }
+          }
+        }
+      }
+    },
+    "PlansAnswer": {
+      "description": "L'une de deux réponses, jamais mêlées.",
+      "anyOf": [
+        {
+          "description": "Aucune campagne n'y a relevé de parcours : rien n'est connu. Aucun nombre n'est admis ici.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer"
+          ],
+          "properties": {
+            "answer": {
+              "const": "unwritten"
+            }
+          }
+        },
+        {
+          "description": "Des parcours ont été relevés, tant de parties.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "campaigns",
+            "games",
+            "wins",
+            "none",
+            "plans",
+            "others"
+          ],
+          "properties": {
+            "answer": {
+              "const": "weighed"
+            },
+            "campaigns": {
+              "description": "Celles qui y ont relevé les parcours de cette liste, dans l'ordre de la bibliothèque : celles dont elle est le deck étudié.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Campaign"
+              }
+            },
+            "games": {
+              "description": "Leurs parties.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "wins": {
+              "description": "Celles que la liste a gagnées.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "none": {
+              "description": "Celles où aucun play nommé n'a été reconnu.",
+              "$ref": "#/$defs/Games"
+            },
+            "plans": {
+              "description": "Tous les plans qu'une campagne a écrits, de la plus grande value totale à la plus petite ; à égalité le plus court, puis l'ordre des pas. `[]`, aucun play nommé n'a été reconnu, dans aucune partie.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Plan"
+              }
+            },
+            "others": {
+              "description": "Ce que la coupe d'une campagne a laissé dehors, une ligne par nombre de pas, croissant ; `[]`, tout est écrit.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "description": "Des parcours joués qu'une campagne n'a pas écrits.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "length",
+                  "games"
+                ],
+                "properties": {
+                  "length": {
+                    "description": "Leur nombre de pas.",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "games": {
+                    "description": "La somme des parties de chacun.",
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Step": {
+      "description": "Un pas : un pool de l'index des plays et une intention.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        }
+      }
+    },
+    "PlanStep": {
+      "description": "Un pas d'un plan, et quand il commence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention",
+        "startTurn"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        },
+        "startTurn": {
+          "description": "Le tour propre où sa première carte est jouée ; `total` divisé par les `games` du plan est le tour moyen.",
+          "$ref": "#/$defs/Measure"
+        }
+      }
+    },
+    "Plan": {
+      "description": "Un plan de jeu : les parties dont le parcours commence par ses pas. `games` est la somme des parties de ses issues.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "campaigns",
+        "games",
+        "wins",
+        "value",
+        "gap",
+        "examples",
+        "line",
+        "outcomes"
+      ],
+      "properties": {
+        "steps": {
+          "description": "Ses pas, dans l'ordre où ils commencent : son seul nom. Deux pas ne sont jamais le même pool avec la même intention.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PlanStep"
+          }
+        },
+        "signatures": {
+          "description": "Dans le plan généraliste, et seulement là : les signatures contre lesquelles il est écrit, dans l'ordre des octets. Ses nombres n'additionnent qu'elles.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Signature"
+          }
+        },
+        "campaigns": {
+          "description": "Sa provenance : les campagnes qui ont écrit sa ligne, dans le même ordre ; ses nombres n'additionnent qu'elles.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Campaign"
+          }
+        },
+        "games": {
+          "description": "Les parties.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour où le premier pas commence au dernier tour d'un de ses pas.",
+          "$ref": "#/$defs/Value"
+        },
+        "gap": {
+          "description": "Les tours entre ces deux-là.",
+          "$ref": "#/$defs/Measure"
+        },
+        "examples": {
+          "description": "Des parties à rejouer pour voir l'ordre des cartes, trois au plus : les premières, campagne par campagne.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "campaign",
+              "rank"
+            ],
+            "properties": {
+              "campaign": {
+                "$ref": "#/$defs/Campaign"
+              },
+              "rank": {
+                "description": "Son rang dans cette campagne.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "line": {
+          "description": "Sa ligne : parmi les plans écrits ici qui commencent par lui et vont plus loin, celui dont la value totale est la plus grande ; à égalité le plus court, puis l'ordre des pas. `null`, aucun ne va plus loin.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Step"
+              }
+            }
+          ]
+        },
+        "outcomes": {
+          "$ref": "#/$defs/PlanOutcomes"
+        }
+      }
+    },
+    "PlanOutcomes": {
+      "description": "Ce que le plan est devenu : une seule issue par partie.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "held",
+        "drifts",
+        "break",
+        "gameOver"
+      ],
+      "properties": {
+        "held": {
+          "description": "La ligne est tenue : son pas suivant a commencé avant que la fenêtre du dernier pas se ferme. `null` quand `line` l'est.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "games",
+                "wins",
+                "value"
+              ],
+              "properties": {
+                "games": {
+                  "description": "Les parties ; 0, ce pas n'est jamais venu que trop tard.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "wins": {
+                  "description": "Celles que la liste a gagnées.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "Celle du plan et de ce pas.",
+                  "$ref": "#/$defs/Value"
+                }
+              }
+            }
+          ]
+        },
+        "drifts": {
+          "description": "Les DRIFT mutuels : un par autre pas qui a suivi avant cette fermeture, dans l'ordre de `pool`, puis d'`intention` ; `[]`, aucun.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "description": "Un DRIFT : ce n'est pas un échec, et rien ne dit s'il a été subi ou choisi.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pool",
+              "intention",
+              "games",
+              "wins",
+              "value"
+            ],
+            "properties": {
+              "pool": {
+                "$ref": "#/$defs/Pool"
+              },
+              "intention": {
+                "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/Intention"
+                  }
+                ]
+              },
+              "games": {
+                "description": "Les parties.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "wins": {
+                "description": "Celles que la liste a gagnées.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "value": {
+                "description": "Celle du plan et de ce pas ; sa moyenne peut dépasser celle de la ligne.",
+                "$ref": "#/$defs/Value"
+              }
+            }
+          }
+        },
+        "break": {
+          "description": "Le BREAK : la fenêtre s'est fermée sans qu'un pas commence, la partie continuant.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "games",
+            "wins"
+          ],
+          "properties": {
+            "games": {
+              "description": "Les parties.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "wins": {
+              "description": "Celles que la liste a gagnées.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "after": {
+              "description": "Ce qui a suivi. Absente quand il n'y a aucun BREAK, ou quand une des campagnes du plan ne l'a pas relevé.",
+              "$ref": "#/$defs/After"
+            }
+          }
+        },
+        "gameOver": {
+          "description": "La partie s'est terminée avant : ni un DRIFT ni un BREAK.",
+          "$ref": "#/$defs/Games"
+        }
+      }
+    },
+    "After": {
+      "description": "La suite d'un BREAK, jusqu'à la fin de la partie : deux faits, dont chacun fait à lui seul les parties interrompues. Le sens : `document/playbook/README.md#suite-break`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opened",
+        "notOpened",
+        "rejoined",
+        "notRejoined"
+      ],
+      "properties": {
+        "opened": {
+          "description": "Le nouveau plan : une ligne par premier pas nouveau commencé après la fermeture de la fenêtre, dans l'ordre de `pool`, puis d'`intention`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OpenedStep"
+          }
+        },
+        "notOpened": {
+          "description": "Les parties où aucun pas nouveau n'a commencé avant leur fin.",
+          "$ref": "#/$defs/Games"
+        },
+        "rejoined": {
+          "description": "L'ancien plan rejoint, à son premier retour : `start` d'abord, puis `left` dans l'ordre de `card`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rejoined"
+          }
+        },
+        "notRejoined": {
+          "description": "Les parties où il ne l'a pas été avant leur fin.",
+          "$ref": "#/$defs/Games"
+        }
+      }
+    },
+    "OpenedStep": {
+      "description": "Les parties où un même pas a été le nouveau plan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "intention",
+        "games",
+        "wins",
+        "value",
+        "gaps"
+      ],
+      "properties": {
+        "pool": {
+          "$ref": "#/$defs/Pool"
+        },
+        "intention": {
+          "description": "Son intention, recopiée de l'index des plays ; `null` quand la bibliothèque n'en dit rien.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Intention"
+            }
+          ]
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour qui suit le BREAK au dernier tour de ce pas.",
+          "$ref": "#/$defs/Value"
+        },
+        "gaps": {
+          "description": "Par écart, croissant, en tours propres du BREAK à la première carte du pas.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BreakGap"
+          }
+        },
+        "onLine": {
+          "description": "Ce pas est le suivant de la ligne, venu trop tard : pour le plan, un retour sur sa ligne. Absente, non.",
+          "const": true
+        }
+      }
+    },
+    "Rejoined": {
+      "description": "Les parties où l'ancien plan a été rejoint de la même façon.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "games",
+        "wins",
+        "value",
+        "gaps",
+        "afterOpened",
+        "bridge"
+      ],
+      "properties": {
+        "from": {
+          "description": "`start` : rejoué depuis sa première carte. `left` : repris là où la ligne a été quittée.",
+          "enum": [
+            "start",
+            "left"
+          ]
+        },
+        "card": {
+          "description": "Avec `left`, et seulement alors : la carte qui reprend la ligne.",
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "description": "La value, en points, du tour qui suit le BREAK au dernier tour du retour, pont compris.",
+          "$ref": "#/$defs/Value"
+        },
+        "gaps": {
+          "description": "Par écart, croissant, en tours propres du BREAK à la première carte du retour.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BreakGap"
+          }
+        },
+        "afterOpened": {
+          "description": "Celles de ces parties où le nouveau plan avait commencé avant ce retour, dans l'ordre de jeu.",
+          "$ref": "#/$defs/Games"
+        },
+        "bridge": {
+          "$ref": "#/$defs/Bridge"
+        },
+        "onLine": {
+          "description": "Avec `left`, et seulement alors : `card` est une carte du pas suivant de la ligne. Absente, non.",
+          "const": true
+        }
+      }
+    },
+    "BreakGap": {
+      "description": "Les parties d'un même écart.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turns",
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "turns": {
+          "description": "1 : au tour qui suit le BREAK. Aucun maximum.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "games": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Bridge": {
+      "description": "Le pont : ce que la liste a joué entre le BREAK et la première carte du retour.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "none",
+        "cards"
+      ],
+      "properties": {
+        "none": {
+          "description": "Les parties où il n'a rien joué entre les deux.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Toutes ses cartes, une ligne chacune, dans l'ordre de `card`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BridgeCard"
+          }
+        }
+      }
+    },
+    "BridgeCard": {
+      "description": "Une carte du pont.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "games"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "games": {
+          "description": "Les parties où elle y est, une fois ou plusieurs.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Games": {
+      "description": "Des parties d'un siège.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "games",
+        "wins"
+      ],
+      "properties": {
+        "games": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "inWins"
+      ],
+      "properties": {
+        "total": {
+          "description": "La somme sur les parties du plan.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inWins": {
+          "description": "La part de cette somme faite dans les parties gagnées.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Pool": {
+      "description": "Un pool de cartes : chacune une fois, dans l'ordre des octets, qui ne dit pas l'ordre de jeu. Ces cartes sont son seul nom.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    },
+    "Intention": {
+      "description": "Sa catégorie, et pour un counter ce que ses cartes ont pris à l'adversaire. Aucun nombre : combien est un poids.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories"
+      ],
+      "properties": {
+        "categories": {
+          "description": "Chaîne, counter, ou les deux, dans cet ordre.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "chain",
+              "counter"
+            ]
+          }
+        },
+        "counters": {
+          "description": "Avec la catégorie counter et jamais sans elle : une ligne par forme et par cibles.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form",
+              "targets"
+            ],
+            "properties": {
+              "form": {
+                "description": "Défendre, attaquer ou contrôler.",
+                "enum": [
+                  "defend",
+                  "attack",
+                  "control"
+                ]
+              },
+              "targets": {
+                "description": "Ce qui est réduit, dans l'ordre de l'énumération.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "chain",
+                    "power",
+                    "gigs",
+                    "eddies",
+                    "cards",
+                    "tempo"
+                  ]
+                }
+              }
+            }
+          }
         }
       }
     }
