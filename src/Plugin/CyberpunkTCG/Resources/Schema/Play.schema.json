@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/play.schema.json",
   "title": "Cyberpunk TCG — un play de la bibliothèque",
   "description": "Ce qu'est un play, par ses cartes, sans aucun poids : ce qu'il vaut est dans le playbook de chaque liste. Le document : `document/playbook/README.md`.",
-  "$comment": "Versions 1.0 (cyberpunk E17/1.2, ADR 0927 à 0929 et 0931) et 1.1 (E17/1.5, ADR 0941 et 0945). Sa version est le `format` de la bibliothèque qui le porte (`PlayLibrary.schema.json`). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). Que `start` soit `cards` sans sa dernière carte, ce que `drifts` doit contenir, qu'un play d'une seule carte soit un counter et rien d'autre, sans début ni dérive, et que `counters` aille avec sa catégorie, le document le dit : un schéma ne sait pas le tenir.",
+  "$comment": "Versions 1.0 (cyberpunk E17/1.2, ADR 0927 à 0929 et 0931), 1.1 (E17/1.5, ADR 0941 et 0945) et 1.2 (E17/3.1, ADR 0936 et 0950), qui ajoute `links` et `otherLinks`. Sa version est le `format` de la bibliothèque qui le porte (`PlayLibrary.schema.json`). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). Que `start` soit `cards` sans sa dernière carte, ce que `drifts` doit contenir, qu'un play d'une seule carte soit un counter et rien d'autre, sans début ni dérive, que `counters` aille avec sa catégorie, et que `links` soit écrit depuis la 1.2, le document le dit et `Playbook/LibraryGuard` le tient : un schéma ne sait pas.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -26,6 +26,14 @@
         "$ref": "#/$defs/Card"
       }
     },
+    "links": {
+      "description": "Depuis la 1.2, où tout play l'écrit : tous les liens réels entre ses cartes. Avec `cards`, son identité, celle d'une ligne de synthèse ; sans eux, une campagne ne peut pas le nommer. Vide pour un counter d'une seule carte.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/Link"
+      }
+    },
     "start": {
       "description": "Son début : ses cartes sans la dernière. Le premier de tous est sa première carte, seule. Vide pour un play d'une seule carte, qui n'en a pas.",
       "type": "array",
@@ -40,6 +48,20 @@
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/Card"
+      }
+    },
+    "otherLinks": {
+      "description": "Depuis la 1.2 : les autres liens par lesquels sa dernière carte, la même, a suivi le même début. Chacun est une autre branche, donc une dérive, que `drifts` ne dit pas. Absente, aucune n'est connue.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/Link"
+        }
       }
     },
     "categories": {
@@ -174,6 +196,39 @@
       "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Link": {
+      "description": "Un lien réel : la carte `from` a agi sur la carte `to`. `from` peut être jouée avant ou après `to`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "form"
+      ],
+      "properties": {
+        "from": {
+          "description": "Le rang dans `cards`, compté de 0, de la carte qui a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "to": {
+          "description": "Le rang de celle sur qui elle a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "form": {
+          "description": "`equipped`, posée sur elle ; `played`, jouée ou appelée par son effet ; `targeted`, touchée par son effet ; `triggered`, dont elle a déclenché une capacité.",
+          "enum": [
+            "equipped",
+            "played",
+            "targeted",
+            "triggered"
+          ]
+        }
+      }
     },
     "Campaign": {
       "description": "Une campagne de la bibliothèque, par son `id`.",

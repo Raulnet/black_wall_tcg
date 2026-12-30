@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **The example of the library of plays** (cyberpunk E17/1.2, `document/playbook/README.md`): nothing derives a play yet,
- * so `plays-example.json` is held to its two schemas, to what no schema says, and to the two examples it is drawn from.
+ * **The example of the library of plays, at `1.0`** (cyberpunk E17/1.2, `document/playbook/README.md`), written by hand:
+ * `plays-example.json` is held to its two schemas, to what no schema says, and to the two examples it is drawn from.
  */
 final class PlaysExampleTest extends TestCase
 {

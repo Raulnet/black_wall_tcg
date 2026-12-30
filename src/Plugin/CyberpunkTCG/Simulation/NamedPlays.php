@@ -85,7 +85,7 @@ final readonly class NamedPlays
      *
      * @param array{cards: list<string>, links: list<array{from: int, to: int, form: string}>} $play
      */
-    private static function fault(array $play): ?string
+    public static function fault(array $play): ?string
     {
         $last = \count($play['cards']) - 1;
         $places = array_map(ComboLinks::order(...), $play['links']);

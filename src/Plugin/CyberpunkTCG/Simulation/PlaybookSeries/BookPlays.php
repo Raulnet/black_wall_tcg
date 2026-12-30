@@ -11,9 +11,9 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
  * (`document/playbook/README.md#bibliotheque`), that a list has access to ({@see DeckAccess}), in the order of the library.
  *
  * <a id="a-brancher"></a>
- * **The library does not exist yet.** E17/3.1 derives it and E17/4.1 writes it; until then {@see all()} refuses, and says so.
- * **Its contract does not hold the links of a play either** (`Play.schema.json` 1.1), and a play is named with all of them
- * (ADR 0950): this reads `links` beside `cards`, in the form of a synthesis, and refuses a chain that has none.
+ * **The library is not written yet.** {@see \App\Plugin\CyberpunkTCG\Playbook\PlayLibrary} derives it and E17/4.1 writes its
+ * file; until then {@see all()} refuses, and says so. A play is named with all its links (ADR 0950), which the library says
+ * since `1.2`: a chain that has none, of an older library, is refused.
  *
  * Left out: a play discarded for every deck, and a counter of a single card, which cannot be named.
  *
@@ -38,7 +38,7 @@ final readonly class BookPlays
         if (!is_file($file)) {
             throw new \InvalidArgumentException(
                 'La bibliothèque des plays n\'existe pas encore (Resources/Plays/library.json) : la seconde passe attend '
-                .'les fiches E17/3.1, qui la dérive, et E17/4.1, qui l\'écrit.',
+                .'la fiche E17/4.1, qui l\'écrit.',
             );
         }
         /** @var array{plays: list<array<string, mixed>>} $library */

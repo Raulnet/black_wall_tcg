@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/play-library.schema.json",
   "title": "Cyberpunk TCG — la bibliothèque des plays",
   "description": "Le fichier suivi de tous les plays, et les campagnes dont ils sortent. Un play y est un objet que `Play.schema.json` décrit. Le document : `document/playbook/README.md#bibliotheque`.",
-  "$comment": "Versions 1.0 (cyberpunk E17/1.2) et 1.1 (E17/1.5), qui ajoute la catégorie de ses plays. L'ordre, l'empreinte, l'`id` des campagnes et la présence des débuts sont dits par le document : un schéma ne sait pas les tenir.",
+  "$comment": "Versions 1.0 (cyberpunk E17/1.2), 1.1 (E17/1.5), qui ajoute la catégorie de ses plays, et 1.2 (E17/3.1), leurs liens. L'ordre, l'empreinte, l'`id` des campagnes et la présence des débuts sont dits par le document et tenus par `Playbook/LibraryGuard` : un schéma ne sait pas les tenir.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,8 @@
       "description": "La version de la bibliothèque et des plays qu'elle porte.",
       "enum": [
         "1.0",
-        "1.1"
+        "1.1",
+        "1.2"
       ]
     },
     "fingerprint": {
@@ -35,7 +36,7 @@
       }
     },
     "plays": {
-      "description": "Les plays, dans l'ordre de `cards`, le plus court d'abord quand l'un commence l'autre. Chacun tient à `Play.schema.json`.",
+      "description": "Les plays, dans l'ordre de `cards`, le plus court d'abord quand l'un commence l'autre, puis de `links`. Chacun tient à `Play.schema.json`.",
       "type": "array",
       "uniqueItems": true,
       "items": {

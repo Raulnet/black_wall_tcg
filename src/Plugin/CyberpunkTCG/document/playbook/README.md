@@ -7,12 +7,11 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). **Rien ne l'écrit encore** : la dérivation est
-[E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Un service le dérive](#derivee) des campagnes stockées ; **le fichier n'est pas encore écrit**.
 
-- **Les schémas**, en version `1.1` pour un play et sa bibliothèque, `1.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `1.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
-- **Les exemples** : [`plays-example.json`](plays-example.json), et [deux playbooks](#exemple-playbook) qui en sortent.
+- **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0`, et [deux playbooks](#exemple-playbook) qui en sortent ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines).
 
 <a id="porte"></a>
 ## Ce qu'un play porte
@@ -20,8 +19,10 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 | Clef | Ce qu'elle dit |
 |---|---|
 | `cards` | [son identité](#identite) : ses cartes, dans l'ordre de jeu |
+| `links` | l'autre moitié de son identité : tous les liens réels entre elles ; depuis la `1.2`, où tout play l'écrit |
 | `start` | [son début](#arbre) : les mêmes sans la dernière |
 | `drifts` | [ses dérives](#derives) : les autres cartes qui ont suivi ce début |
+| `otherLinks` | [les autres liens](#autres-liens) par lesquels sa dernière carte a suivi ce début ; depuis la `1.2`, absente quand il n'y en a aucun |
 | `categories`, `counters` | [sa catégorie](#categorie), et ce que ses cartes prennent à l'adversaire ; depuis la `1.1`, facultatives |
 | `lifecycle` | [où il en est](#cycle) : découvert, ou écarté avec son motif |
 | `provenance` | [les campagnes](#provenance) dont il sort |
@@ -30,12 +31,13 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 Les autres sont requises, et aucune de plus n'est admise.
 
 <a id="identite"></a>
-### Son identité : ses cartes
+### Son identité : ses cartes et leurs liens
 
-**Un play est nommé par ses cartes, dans l'ordre où elles se jouent, et par rien d'autre** : ni numéro, ni titre, ni deck. C'est [l'identité d'une combo](../engine/combos.md#graphe), et un play en est toujours une ; une suite
-[hors du graphe](../engine/combos.md#hors-graphe) n'en est pas un. `River Ward → Mantis Blades` et `Mantis Blades → River Ward` sont deux plays.
+**Un play est nommé par ses cartes, dans l'ordre où elles se jouent, et par tous leurs liens, et par rien d'autre** : ni numéro, ni titre, ni deck. C'est [l'identité d'une chaîne](../engine/combos.md#identite), et `links` a la forme d'une ligne de
+synthèse : une campagne [le nomme](../engine/combos.md#nommer) sans rien traduire. `River Ward → Mantis Blades` et `Mantis Blades → River Ward` sont deux plays. `River Ward → Zetatech` où *Zetatech* s'équipe, et le même où elle est jouée grâce à
+*River Ward*, aussi.
 
-**Un play sortira des [chaînes](../engine/combos.md#chaine)**, dont l'identité porte aussi [leurs liens](../engine/combos.md#identite) : ce contrat, écrit sur les combos, est à reprendre par [E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
+**Avant la `1.2`**, un play venait d'une combo, liée sur le papier, et ses cartes suffisaient. Il ne dit aucun lien et ne peut pas être nommé à une campagne.
 
 **Quels decks y ont accès** se demande aux listes, [comme pour une combo](../engine/combos.md#acces) : un exemplaire de chaque carte suffit, et rien n'est stocké.
 
@@ -52,8 +54,9 @@ Les autres sont requises, et aucune de plus n'est admise.
 | `MaxTac Suppression Team` | `["counter"]` | `[{"form": "control", "targets": ["tempo"]}]` |
 
 - **Un play d'une seule carte est un counter, et rien d'autre** : ses `categories` sont `["counter"]`, son `start` et ses `drifts` sont vides, il n'est dans aucun arbre.
-- **`counters` va avec sa catégorie** : l'une sans l'autre est une erreur. Le schéma ne sait tenir aucune de ces deux règles : c'est à la garde d'[E17/3.1](../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md).
-- **Un play sans `categories` est une chaîne**, écrite avant la `1.1`. Il ne dit pas s'il est aussi un counter.
+- **`counters` va avec sa catégorie** : l'une sans l'autre est une erreur. Le schéma ne sait tenir aucune de ces deux règles : [la garde](#garde) les tient.
+- **Un play sans `categories` est une chaîne**, écrite avant la `1.1`, ou qu'aucune campagne n'a jouée en comptant [les counters](../engine/counters.md#demander). Il ne dit pas s'il est aussi un counter.
+- **Un counter d'une seule carte est un seul play**, quoi qu'elle ait fait : `counters` porte chaque forme et ses cibles, dans l'ordre d'une synthèse.
 - **[Un play relatif](../engine/counters.md#relatif) n'est pas ici** : ce qu'un siège joue de mieux sur le moment, hors de son livre, est à E19.
 
 **Le playbook reste en `1.0`** : il n'admet pas encore de play d'une seule carte, ni le poids d'un counter. C'est à [E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md) de l'ajouter.
@@ -93,7 +96,9 @@ branche désignée, pas une branche d'une autre nature.
 - **Elles se lisent aux deux endroits d'une synthèse** : les suites écrites de même début, et les cartes de [`followed`](../engine/combos.md#ligne-issue). Aucun des deux ne suffit. *Zetatech* n'est jamais **la première** à suivre
   *River Ward*, donc `followed` ne la nomme pas ; *Trust No One* suit *Alt Cunningham*, mais cette suite n'est pas écrite.
 - **Une dérive n'est donc pas toujours un play** : `Alt Cunningham → Trust No One` a été vu et n'est pas au livre. Le play qu'elle nomme se cherche, il peut manquer.
-- **`[]` dit qu'aucune autre branche n'est connue**, pas qu'il n'y en a aucune.
+- **`[]` dit qu'aucune autre carte n'est connue**, pas qu'il n'y en a aucune.
+- <a id="autres-liens"></a>**La même carte, liée autrement, est aussi une autre branche** ([ADR 0936](../../../../../docs/adr/0936-une-chaine-est-une-suite-de-cartes-qui-ont-reellement-agi-l-une-sur-l-autre-sa-premiere-carte-est-la-racine-d-un-arbre-dont-elle-suit-une-branche.md)). `drifts`, qui nomme des cartes, ne peut pas la dire : `otherLinks` porte, pour
+  chacune, les liens que cette carte y avait. Avec `start` et la carte, ils disent la suite entière.
 - **Un DRIFT n'est pas un échec** : il peut être subi, sur un contre, ou choisi, pour une meilleure value. Le play ne dit pas lequel, et rien ici ne le sait.
 
 Un BREAK n'a pas de clef : c'est une partie où plus rien n'a suivi le début. Il se compte, donc il va [avec les poids](#poids).
@@ -113,8 +118,10 @@ Un BREAK n'a pas de clef : c'est une partie où plus rien n'a suivi le début. I
 <a id="provenance"></a>
 ### Sa provenance
 
-- **`enteredBy`** : la campagne qui l'a fait entrer, la première, dans l'ordre de `campaigns`, à l'avoir gardé parmi ses combos.
-- **`weighedBy`** : celles qui ont écrit sa ligne, à l'un ou l'autre des deux sièges, celle qui l'a fait entrer comprise.
+- **`enteredBy`** : la campagne qui l'a fait entrer, la première, dans l'ordre de `campaigns`, à l'avoir gardé parmi ses chaînes ou ses counters d'une seule carte. Une chaîne écrite [parce qu'on l'avait nommée](../engine/combos.md#nommer) n'est pas gardée pour autant.
+- **`weighedBy`** : celles qui ont écrit sa ligne, à l'un ou l'autre des deux sièges, celle qui l'a fait entrer comprise. Une campagne à qui on l'a nommé en est, même sans l'avoir vu jouer.
+
+**Un play est découvert, jamais écrit à la main** ([ADR 0951](../../../../../docs/adr/0951-un-play-se-decouvre-par-le-moteur-de-decouverte-par-un-play-relatif-en-jeu-ou-par-une-partie-d-un-humain.md)). La seule source est aujourd'hui une campagne, et `enteredBy` la dit déjà. Une autre source ajoutera sa clef, en mineure.
 
 Un play cite une campagne par son `id`. **Sa graine, ses comportements et son budget sont écrits une fois**, [sur elle](#campagnes) : les recopier sur chaque play pèserait plus que les plays.
 
@@ -139,14 +146,14 @@ position : la ligne, les parties, les victoires, la value, et les issues, tenue,
 <a id="bibliotheque"></a>
 ## La bibliothèque : un seul fichier
 
-Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. **Il n'existe pas encore** : la commande d'[E17/4.1](../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) l'écrira.
+Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`, suivi par git. **Il n'existe pas encore** : [le service](#derivee) rend son contenu, la commande d'[E17/4.1](../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) l'écrira.
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `1.1`, la version du fichier et des plays qu'il porte ; `1.0`, celle de l'exemple, sans catégorie, reste valide |
+| `format` | `1.2`, la version du fichier et des plays qu'il porte ; `1.1`, sans liens, et `1.0`, sans catégorie non plus, restent valides |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de `{format, campaigns, plays}`, dans cet ordre |
 | `campaigns` | [les campagnes citées](#campagnes), dans l'ordre où elles ont été stockées |
-| `plays` | les plays, dans l'ordre de `cards`, carte par carte, par octets, le plus court d'abord quand l'un commence l'autre |
+| `plays` | les plays, dans l'ordre de `cards`, carte par carte, par octets, le plus court d'abord quand l'un commence l'autre ; à cartes égales, dans celui de `links` |
 
 - **Un play par ligne**, comme dans l'exemple : un diff montre les plays qui entrent, sortent ou changent.
 - **Une empreinte se prend sur le JSON compact**, sans espace, accents et barres obliques écrits tels quels, les clefs dans l'ordre de leur tableau dans ce document ou, pour un play, dans celui de [sa table](#porte).
@@ -173,27 +180,39 @@ Tous les plays sont dans `src/Plugin/CyberpunkTCG/Resources/Plays/library.json`,
 
 **Le schéma admet les trois comportements** ; c'est la dérivation qui refuse une campagne que `mcts` n'a pas jouée. L'exemple vient de deux parties de `baseline` : il montre la forme, pas un vrai livre.
 
+<a id="derivee"></a>
+### Comment elle se dérive
+
+[`PlayLibrary`](../../Playbook/PlayLibrary.php) prend des campagnes dans l'ordre où elles ont été stockées, [celles d'un scénario](../../Playbook/StoredLibraryCampaigns.php) une à une, et rend la bibliothèque. Elle ne lit que leurs synthèses : elle
+n'additionne et ne classe rien, donc [l'index](../engine/combos.md#index) ne lui sert pas.
+
+- **Entrent** les chaînes que chaque campagne garde, à l'un ou l'autre siège, et ses counters d'une seule carte. Aucune value minimale n'est choisie.
+- **Est refusée, avec son nom**, et arrête tout, une campagne que `mcts` n'a pas jouée des deux côtés, qui compte des combos et non des chaînes, ou qui n'a pas demandé `combos` et `starts` : sans `starts`, des dérives manqueraient sans que rien le
+  dise. Sans `counters`, elle entre, et ses chaînes n'ont pas de catégorie.
+- **Une campagne qui n'est pas finie** est passée sous silence.
+- **Les mêmes campagnes, dans le même ordre, donnent le même fichier**, à l'octet.
+
+<a id="garde"></a>
+### Sa garde
+
+[`LibraryGuard`](../../Playbook/LibraryGuard.php) tient ce que les schémas ne savent pas dire, et la dérivation s'arrête si elle trouve quelque chose : l'empreinte, l'`id` de chaque campagne, l'ordre, la présence de chaque début, ce que vaut un play d'une
+seule carte, les liens, qui doivent être ceux d'une chaîne, et des provenances toutes citées. Elle lit aussi une bibliothèque `1.0` ou `1.1`.
+
 <a id="taille"></a>
-### Sa taille, estimée
+### Sa taille, mesurée
 
-**Rien n'est mesuré : aucune bibliothèque n'existe.** Le nombre de plays vient de la campagne n° 12 de la base de développement (*yyr_river* contre *hanako_control_bbg*, `mcts` des deux côtés, 104 parties, limite 100, [sa coupe refaite hors ligne](../../../../../docs/tasks/cyberpunk/E17-playbook/2.5-la-coupe-des-combos-reprise.md#mesures)), leur poids des mêmes
-combos écrites dans cette forme.
+Les dix listes contre les dix, par [la commande de la série](../study/playbook/README.md#jouer), **à 5 tirages par décision au lieu de 200**, limite 100 :
 
-| Mesuré sur cette campagne | *yyr_river* | *hanako_control_bbg* |
-|---|---:|---:|
-| Combos écrites, première position puis seconde | 129, 139 | 133, 113 |
-| Différentes, sur les deux positions | 239 | 215 |
-| Octets par play, une campagne citée | 440 | 440 |
-| Octets par play, vingt campagnes citées | 744 | 744 |
+| Campagnes | Parties | Plays | Taille | Par play |
+|---|---:|---:|---:|---:|
+| dix, une graine | 800 | 622 | 0,34 Mo | 554 octets |
+| et douze de la seconde passe, une graine | 1 760 | 1 018 | 0,62 Mo | 612 octets |
+| et dix autres, deux graines | 3 360 | 1 291 | 0,82 Mo | 634 octets |
 
-| Pour dix listes, sept signatures, deux positions | Plays | Taille |
-|---|---:|---:|
-| au moins : chaque liste garde les mêmes combos contre toutes les signatures | 2 300 | 1 à 2 Mo |
-| au plus : aucune combo ne revient d'un matchup, d'une position ou d'une liste à l'autre | 19 000 | 9 à 14 Mo |
-
-- **L'écart est large parce qu'une seule campagne existe.** D'une position à l'autre, 12 à 14 % des combos se retrouvent. Une limite à 200 doublerait au plus.
-- **Les dérives sont un peu sous-comptées** : 2,2 à 2,4 par play, lues des seules suites écrites, puisque cette campagne n'a pas d'issues.
-- **Un seul fichier reste recommandé** : un par play en ferait des milliers, et un arbre s'y lirait en plusieurs ouvertures. Si la dérivation mesure plus d'une dizaine de Mo, l'unité à couper est l'arbre : un fichier par première carte.
+- **Un seul fichier suffit** : une dizaine de Mo demanderait environ quinze mille plays. Au-delà, l'unité à couper est l'arbre, un fichier par première carte. Il y a 44 arbres, et le plus gros, *River Ward*, a 249 plays.
+- **Les liens en font 13 %**, `otherLinks` 1 % ; 105 plays sur 1 291 en ont.
+- **À 200 tirages, rien n'est mesuré** : les chaînes peuvent être plus nombreuses.
+- **La dériver** de ces 32 campagnes prend une seconde, et PHP monte à 105 Mo.
 
 <a id="playbook"></a>
 ## Le playbook d'une liste
@@ -291,7 +310,7 @@ peut passer par lui** ; son début aussi, et sa carte peut y figurer dans un DRI
 <a id="taille-playbook"></a>
 ### Sa taille, estimée
 
-**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis [les mêmes comptes que la bibliothèque](#taille) et le poids des lignes de l'exemple : environ 0,6 Mo si les plays sont les mêmes contre toutes les
+**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis les 239 combos différentes d'une campagne d'avant les chaînes et le poids des lignes de l'exemple : environ 0,6 Mo si les plays sont les mêmes contre toutes les
 signatures et sans aucun contre ; de 5 à 7 Mo au plus, si aucun ne revient et si chaque contre est plein. **Le contre fait les trois quarts de ce plafond**, qu'une campagne courte n'approche pas. N'y sont pas les plays que d'autres
 listes ont découverts et auxquels celle-ci a accès. E17/3.2 le mesurera.
 
@@ -327,6 +346,14 @@ La logique est reprise, jamais le code : aucune classe, aucun schéma, aucun fic
 
 **Le motif de l'écart y est inventé** : personne n'a écarté `River Ward → Mantis Blades → Mantis Blades`. Tout le reste se relit dans `combos-example.json` et [`starts-example.json`](../engine/starts-example.json), ce que
 `PlaysExampleTest` fait.
+
+**Il reste en `1.0`** : ces deux arbres sont faits de combos, liées sur le papier, qu'une campagne ne compte plus et que [la dérivation](#derivee) refuse. `LibraryPlaysTest` les retrouve quand même, en lui donnant ces exemples comme des chaînes sans lien.
+
+<a id="exemple-chaines"></a>
+### La même campagne, en chaînes
+
+[`library-example.json`](library-example.json) est la bibliothèque `1.2` des mêmes deux parties, lue dans [`chains-example.json`](../engine/chains-example.json), [`chain-starts-example.json`](../engine/chain-starts-example.json) et
+[`counters-example.json`](../engine/counters-example.json) : neuf chaînes, toutes de l'arbre de *River Ward*, et cinq counters d'une seule carte. L'arbre d'*Alt Cunningham* n'y est pas : l'adversaire n'a aucune chaîne écrite. `PlayLibraryTest` la retrouve à l'octet.
 
 <a id="exemple-playbook"></a>
 ### Deux playbooks
