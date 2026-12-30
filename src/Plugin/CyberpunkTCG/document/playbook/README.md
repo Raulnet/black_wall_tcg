@@ -9,11 +9,12 @@ Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-c
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
 l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque, son index et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
 
-- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.1` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.2` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Rien ne le compte encore.
 - **[Un plan de jeu](#plan)**, la suite des plays qu'une liste vise dans le temps, est une part de son playbook, avec [son exemple](#exemple-plan). Rien ne le dérive encore.
+- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). Rien ne la dérive ni ne la calcule encore.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -548,11 +549,11 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.1`. [La commande](#deriver) les écrit.
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.2`. [La commande](#deriver) les écrit.
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts` |
+| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts`, [`2.2`](#deux-deux) avec `hands` |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
 | `deck` | la liste, sa propre signature et ses trois Legends |
 | `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
@@ -562,10 +563,11 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 | `starts` | [les débuts](#debut) de ces plays, d'une à trois cartes : leur ligne et leurs issues |
 | `discarded` | [les plays écartés](#ecart-local) pour cette liste seule, avec leur motif |
 | `plans` | [les plans de jeu](#plan) ; depuis la `2.1`, absente quand personne ne les a dérivés |
+| `hands` | [la main de départ](#main) ; depuis la `2.2`, absente quand personne ne l'a dérivée |
 
 - **Un play et un début sont nommés comme dans la bibliothèque**, par `cards` et `links`. C'est tout ce qu'il en recopie, et des campagnes, l'`id` seul. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
 - **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
-- **Ce qui s'y ajoutera**, la main de départ et ce qu'une chaîne rapporte (E18), sera à chaque fois une version mineure de plus.
+- **Ce qui s'y ajoutera**, ce qu'une chaîne rapporte (E18), sera une version mineure de plus.
 
 <a id="deux-zero"></a>
 **Pourquoi `2.0`, et non `1.1`** ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). En `1.0`, `cards` nommait un play à elle seule. Depuis [les liens réels](#identite), plusieurs plays ont les mêmes cartes :
@@ -573,6 +575,9 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 
 <a id="deux-un"></a>
 **La `2.1` ne fait qu'ajouter** deux clefs facultatives, [`plans`](#plan) et, dans les issues d'un début, [`heldDrifts`](#drift-tenu). Ce qui lisait la `2.0` y trouve ses clefs au même sens, et les playbooks publiés restent valides tels quels. **Rien ne l'écrit encore** : c'est à [la 3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md).
+
+<a id="deux-deux"></a>
+**La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. **Rien ne l'écrit encore** : c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -846,6 +851,208 @@ Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
 - **Le même pas venu trop tard est un nouveau plan contre `bbg`, un retour sur la ligne contre `rrg`.**
 - **Les plans contre `bbg`, dans l'ordre** : +57, +19 (*Meredith* ensuite), −9 (*Dexter* ensuite).
 - **`start`, à la fin du fichier**, est le début *River Ward*, second contre `rrg`, de [la campagne courte](#exemple-playbook) : le même que dans le playbook d'exemple, avec [`heldDrifts`](#drift-tenu) en plus. *Adrenaline Converter* l'a suivi, sans que l'adversaire ait rien joué, puis *Satori* a tenu la ligne.
+
+<a id="main"></a>
+## La main de départ, et le mulligan
+
+**Le livre écrit ce que pèse chaque carte dans une main, et ce que vaut une repioche ; garder ou changer se calcule** ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md)). Toute main a donc sa réponse, même jamais vue en partie, tant que ses cartes ont un poids.
+
+**Rien ne l'écrit ni ne la calcule encore.** Ceci en est le contrat : une clef facultative de plus, `hands`, au format [`2.2`](#deux-deux) d'un playbook, que [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md) dérivera ; et [une réponse](#main-reponse), que [la 2.3](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.3-le-calcul-du-mulligan.md) calculera.
+
+| Clef de `hands` | Ce qu'elle porte |
+|---|---|
+| `cards` | le main deck : chaque carte, ses exemplaires (`copies`), et `sellTag`, si elle porte un Sell Tag. Rien de cela ne dépend de l'adversaire |
+| `functional` | [la main fonctionnelle](#main-fonctionnelle), sous `first` et `second` |
+| `matchups` | une ligne par signature du playbook, sous `first` et `second` [une position](#main-position) |
+| `generalist` | la même chose, tous adversaires confondus |
+
+<a id="main-position"></a>
+### Ce qu'une position écrit
+
+`{"answer": "unwritten"}`, sans aucun nombre : aucune campagne n'y a relevé [la main de départ](../engine/synthesis.md#main). Sinon `weighed`, avec :
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `campaigns` | les campagnes d'où sortent ces nombres, où la liste est le deck étudié |
+| `kept` | les mains gardées : `hands`, combien de mains différentes ; `games` et `wins`, leurs parties |
+| `cards` | une ligne par carte : [son poids et ses faits](#main-poids) |
+| `redraw` | [la valeur d'une repioche](#main-repioche) |
+| `ultimate` | [la main ultime](#main-ultime) de chaque plan de cette position |
+
+<a id="main-poids"></a>
+### Le poids d'une carte, et ses trois faits
+
+**Le poids est ce que la présence de la carte change au taux de victoire, en points** : le taux des parties gardées avec elle, moins celui des parties gardées sans elle, au centième.
+
+```text
+weight = 100 × (wins / games − (kept.wins − wins) / (kept.games − games))
+```
+
+- **Un second exemplaire ne compte pas** : la synthèse dit qu'une carte est là, jamais combien de fois.
+- **`hands` est le vrai échantillon** : la même main sert contre chaque liste, donc beaucoup de parties peuvent ne montrer qu'une main ou deux.
+- **Aucun plancher** : un poids tiré d'une seule main s'écrit comme un autre, avec son échantillon à côté.
+
+<a id="main-sans-poids"></a>
+**`"weight": null` n'est pas zéro.** Il dit qu'aucune main gardée n'a porté la carte, ou que toutes l'ont portée : il n'y a rien à comparer. Zéro est un vrai poids, celui d'une carte qui ne change rien.
+
+| Fait | Où | Ce qu'il dit |
+|---|---|---|
+| **pièce de quel plan** | `plans` | le rang, compté de 0, des [plans](#ligne-plan) de la même position dont un pas a la carte. Vide aussi quand aucun plan n'y est écrit |
+| **pièce d'un autre play** | `otherPlay` | elle est dans un play de `plays` dont le pool n'est un pas d'aucun de ces plans |
+| **Sell Tag** | `sellTag`, dans `hands.cards` | elle peut se vendre pour un Eddie (règles 3.12.1 et 8.11) |
+
+**Aucune étiquette n'en est tirée** : le livre ne dit pas « carte lente » ni « carte morte ».
+
+<a id="main-repioche"></a>
+### La valeur d'une main, et celle d'une repioche
+
+- **Une main vaut la somme des poids de ses cartes**, chacune une fois. C'est un premier modèle : deux pièces d'un même play valent sans doute plus ensemble. [La 3.3](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) le confrontera à la mesure.
+- **Une repioche vaut la moyenne de cette somme sur toutes les mains de six cartes** de la liste. Le mulligan remet la main entière dans le deck avant de repiocher six cartes (règles 7.9.3.2 et 7.9.3.3) : la nouvelle main ne dépend pas de l'ancienne, et le calcul est exact.
+
+```text
+redraw = Σ weight × (1 − C(N − copies, 6) / C(N, 6))        # N : le main deck, 40 cartes ici
+```
+
+Pour 40 cartes, une carte est dans la main 39,4 % du temps en trois exemplaires, 28,1 % en deux, 15 % en un seul. **Tous les calculs partent des poids écrits**, au centième : ils se refont à la main.
+
+**Une seule carte de la liste sans poids, et `redraw` vaut `null`** : elle peut toujours être repiochée.
+
+<a id="main-ultime"></a>
+### La main ultime d'un plan
+
+**Ses pièces qui pèsent le plus, six au plus.** Les pièces sont les cartes de ses pas, chacune une fois. **Une Legend n'en est jamais une** : elle commence dans sa zone et ne passe pas par la main (règles 4.3 et 4.4).
+
+- **Un plan de moins de six pièces a une main ultime plus courte**, et les autres places sont libres. Celle d'un plan d'un pas tient souvent en une carte. La main ultime du plan entier se lit donc sur le plan au bout de sa [ligne](#plan-ligne).
+- **`chance` est la chance de les piocher toutes** en six cartes.
+- **Un plan de plus de six pièces dont une n'a pas de poids** a `cards` et `chance` à `null` : on ne sait pas lesquelles prendre.
+
+<a id="main-ouvre"></a>
+### Ouvrir un plan, et la main fonctionnelle
+
+**Une main ouvre un plan quand elle tient, avec le board, toutes les cartes du pool de son premier pas** ([ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)). Au mulligan, le board est celui des trois Legends de la liste. Tenir les cartes ne dit pas [qu'on peut les jouer](#pool-approche).
+
+<a id="main-fonctionnelle"></a>
+**Une main fonctionnelle ouvre [le plan généraliste](#generaliste) par défaut**, le premier de sa liste à cette position. `functional` en écrit le premier pas (`pool`) et la chance de le tenir ; `null` si aucun n'est écrit. Elle ne dépend pas de l'adversaire, donc elle n'est écrite qu'une fois.
+
+**Ultime et fonctionnelle décrivent une main, elles ne la jugent pas** : seules les deux valeurs disent de garder ou de changer.
+
+<a id="legend-cachee"></a>
+### Ce que permet une Legend face cachée
+
+Les trois Legends commencent face cachée, dans un ordre tiré au hasard (règles 4.3 et 7.7.1 à 7.7.3).
+
+| Tant qu'elle est face cachée | Règle |
+|---|---|
+| elle **paie 1 €$** | 5.7.2 |
+| elle **peut être appelée** : 1 €$ pour la retourner, une fois par tour, dans sa phase principale ou en réaction à une attaque | 11.14.1, 11.14.2 à 11.14.2.2 |
+| on **ne sait pas laquelle c'est** : son siège ne peut pas la regarder, et tout ce qu'elle imprime s'ignore, sauf qu'elle est une Legend | 5.7.4.1, 3.4.1 |
+| aucun **Gear** ne s'y pose | 4.10.1 |
+| son effet `{Spend Icon}` ne s'active pas | 5.7.6 |
+
+**Elle compte sur le board, parce qu'elle y est toujours** : aucune pioche ne l'apporte. **Mais un pas qui la nomme demande de l'avoir retournée**, et l'appel est un tirage : la première a une chance sur trois d'être la bonne, deux appels en ont deux, le troisième est sûr. La réponse nomme donc ces Legends dans `faceDown`, et **aucune de ses chances ne compte l'appel**.
+
+<a id="main-reponse"></a>
+### Ce que la fonction rend
+
+On lui donne une signature, une position, une main (`hand`), un board (`board`) et ses Legends face cachée (`faceDown`), et le tour, 0 au mulligan. Elle rend :
+
+| Clef | Ce qu'elle dit |
+|---|---|
+| `weights`, `plans` | d'où viennent les poids et d'où viennent les plans : la signature, ou `generalist` quand cette position y est `unwritten`. Les deux se choisissent à part |
+| `decision` | `keep` quand la main vaut au moins une repioche, `mulligan` quand elle vaut moins, `unmeasured` quand l'une des deux n'a pas de valeur |
+| `value`, `redraw` | les deux valeurs comparées, ou `null` |
+| `unweighed` | les cartes de la liste sans poids |
+| `functional` | la main est-elle fonctionnelle ? `null` si aucun plan généraliste n'est écrit |
+| `opened` | les plans ouverts, dans leur ordre. Chacun a son rang (`plan`), `ultimate` si la main tient sa main ultime, `faceDown`, et `missing` : chaque pièce qui manque, le tour où son pas commence, et la chance de l'avoir piochée alors |
+| `beliefs` | [les croyances de plan](#croyance) |
+
+**Un poids qui manque ne se remplace pas** : la fonction dit `unmeasured` et nomme la carte, sans compter zéro ni prendre le poids généraliste. Les plans, les croyances et leurs chances sont rendus quand même.
+
+<a id="croyance"></a>
+### Une croyance de plan
+
+**Un plan que la main n'ouvre pas, mais dont elle [approche](#pool-approche) le premier pas** : une carte de ce pool au moins est là, une au moins manque.
+
+- **Une croyance par premier pas**, et non par plan : `plans` donne le rang de tous ceux qui commencent ainsi. Il leur manque les mêmes cartes.
+- **`missing`** nomme ces cartes ; **`chance`** est celle de les avoir toutes piochées à `turn`.
+- **`turn` est le tour où ce pas commence en moyenne**, arrondi au tour entier d'avant, lu sur le plan d'un seul pas.
+- **On pioche une carte par tour, avant de jouer** (règle 8.6.4). Au tour T, un siège a donc pioché T cartes parmi les 34 que sa main laisse.
+
+```text
+une carte qui manque    chance = 1 − C(34 − copies, T) / C(34, T)
+```
+
+**Une croyance dont la chance est nulle n'est pas rendue** : il manque plus de cartes que de pioches, et le plan n'est plus rejoignable à temps. Aucun autre seuil, et aucun classement : elles sont dans l'ordre des plans.
+
+**Après un BREAK, c'est le même calcul**, avec la main et le board du moment. Trois choses manquent alors à l'entrée, que ce contrat ne fixe pas : les cartes déjà parties du deck, le retour là où la ligne a été quittée, et l'échéance, puisque le tour moyen du pas est passé.
+
+<a id="main-garde"></a>
+### Ce que le schéma ne tient pas
+
+À la garde de la 3.2 : les poids, la repioche et les chances recalculés ; les cartes, celles de la liste et dans le même ordre ; les rangs, ceux de plans écrits ; une main ultime par plan ; `functional`, le premier pas du premier plan généraliste.
+
+<a id="main-volume"></a>
+### Ce qu'il faut de parties, calculé
+
+**Avec une graine par matchup, le volume du livre d'essai, aucune carte n'a de poids** : [la graine fixe la main](../engine/campaign.md#la-graine), donc toutes les parties gardées ont la même, et rien ne se compare. Il faut au moins une main avec la carte et une sans.
+
+| Graines par matchup | 1 | 8 | 10 | 14 | 20 | 32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Chance que les 19 cartes de *yyr_river* aient toutes un poids | 0 | 7 % | 19 % | 48 % | 78 % | 97 % |
+
+Ce sont ses six cartes en un seul exemplaire qui décident. Avant cela, `redraw` vaut `null` et la réponse est `unmeasured`, dans le généraliste aussi : contre chaque adversaire, ce sont les mêmes mains. **C'est le minimum pour répondre, pas pour bien répondre** : un poids y tient encore sur une ou deux mains.
+
+**La taille** : une position de l'exemple pèse 3 Ko. Pour sept signatures et le généraliste, cela fait 50 Ko par liste, plus une main ultime par plan, 0,2 Mo au plus pour [les 900 plans](#taille-plan) du majorant.
+
+<a id="exemple-main"></a>
+### L'exemple
+
+[`hands-example.json`](hands-example.json) : *yyr_river* en second, contre `bbg` et `rrg`. **Ses plans et ses comptes sont écrits à la main**, campagnes comprises : ils montrent la forme et ne disent rien du deck. La liste, ses Sell Tags et les pools sont vrais. Le reste, poids, repioche, chances et réponses, est calculé, et `HandsExampleTest` le refait.
+
+Les six parties de [l'exemple d'un plan](#exemple-plan) ne pouvaient pas servir : aucun de ses plans n'a six pièces, et personne n'a relevé leurs mains. Trois de ses pools y reviennent, dans des plans plus longs :
+
+| Rang | Plan, avec le tour moyen de chaque pas | Parties |
+|---|---|---:|
+| 0 | *River Ward*, *Zetatech* (1,3) | 24 |
+| 1 | puis *Meredith*, *Zetatech* (2,8) | 10 |
+| 2 | puis *Dexter*, *Live with the Aftermath* (5) | 6 |
+| 3 | puis *6th Street Recruits*, *Satori* (7) | 4 |
+| 4 | *Dexter*, *Live with the Aftermath* (3) | 8 |
+| 5 | *6th Street Recruits*, *Adrenaline Converter*, *Satori* (1) | 4 |
+
+**Contre `bbg`**, 100 mains gardées, 400 parties, 200 victoires. Le plan de rang 3 a exactement six pièces :
+
+| Carte | Exemplaires | Parties, victoires | Poids | | Carte | Exemplaires | Parties, victoires | Poids |
+|---|---:|---:|---:|---|---|---:|---:|---:|
+| ***Zetatech*** | 3 | 160, 92 | +12,50 | | *Adrenaline Converter* | 3 | 160, 84 | +4,17 |
+| ***Meredith*** | 2 | 112, 64 | +9,92 | | *Bombus* | 2 | 112, 58 | +2,48 |
+| ***Live with the Aftermath*** | 3 | 160, 88 | +8,33 | | *Mantis Blades* | 3 | 160, 82 | +2,08 |
+| ***Dexter*** | 2 | 112, 62 | +7,44 | | *Mandibular Upgrade* | 3 | 160, 80 | 0 |
+| ***Satori*** | 3 | 160, 86 | +6,25 | | *Cyberpsychosis* | 2 | 112, 52 | −4,96 |
+| ***6th Street Recruits*** | 2 | 112, 60 | +4,96 | | *Johnny* | 3 | 160, 72 | −8,33 |
+| *Sketchy Ripper* | 1 | 60, 33 | +5,88 | | *Royce* | 1 | 60, 24 | −11,76 |
+| *Arasaka Radioport* | 1 | 60, 31 | +1,96 | | *Bootleg* | 3 | 160, 68 | −12,50 |
+| *Malfini* | 1 | 60, 27 | −5,88 | | *Heywood* | 1 | 60, 21 | −17,65 |
+| *Gorilla Arms* | 1 | 60, 26 | −7,84 | | | | | |
+
+*Zetatech*, par exemple : 92 / 160 − 108 / 240 = 57,5 % − 45 % = +12,50. **La repioche vaut 5,21** : les cartes en trois exemplaires y mettent 12,50 × 39,43 %, celles en deux 19,84 × 28,08 %, celles en un −35,29 × 15 %.
+
+**Les chances** : une main fonctionnelle, qui n'a besoin que de *Zetatech*, 39,4 % ; la main ultime du plan de rang 3, 0,0056 %, soit 216 mains sur 3 838 380.
+
+| Main | Valeur | Réponse | Plans ouverts | Croyances |
+|---|---:|---|---|---|
+| **ultime** : *Zetatech*, *Meredith*, *Live*, *Dexter*, *Satori*, *6th Street* | +49,40 | garder | 0 à 4, main ultime de chacun | rang 5 : *Adrenaline*, 8,8 % |
+| **cinq sur six** : *Heywood* à la place de *Satori* | +25,50 | garder | 0 à 4, sans la main ultime du rang 3 : *Satori* manque, 51,1 % au tour 7 | aucune |
+| **à changer** : *Zetatech*, deux *Bootleg*, *Johnny*, *Royce*, *Heywood* | −37,74 | changer | 0 à 3 | aucune |
+| **deux croyances** : *Dexter*, *Adrenaline*, *Bombus*, *Mantis*, *Mandibular*, *Cyberpsychosis* | +11,21 | garder | aucun | rangs 0 à 3 : *Zetatech*, 8,8 % au tour 1 ; rang 4 : *Live*, 24,9 % au tour 3 |
+| **la première, contre `rrg`** | +60,42 | non mesuré | les mêmes, lus du généraliste | la même |
+
+- **La sixième carte coûte 23,90 points** : *Satori* valait 6,25, *Heywood* en retire 17,65. Les cinq pièces suffisent encore.
+- **Ouvrir un plan ne suffit pas à garder** : la troisième main ouvre quatre plans, elle est fonctionnelle, et elle tient même la main ultime du plan de rang 0, qui n'a qu'une pièce. La quatrième n'ouvre rien et se garde.
+- **Le double *Bootleg* ne compte qu'une fois**, −12,50.
+- **Combien de croyances, pour la quatrième main** : six par plan, trois par premier pas, deux dont la chance n'est pas nulle. La troisième est le plan de rang 5 : il manque deux cartes, et une seule pioche vient avant le tour 1. Sans aucun tri, dans [l'index entier](#taille-index), cette main et ce board approchent 172 des 260 pools de la liste.
+- ***River Ward* est dans `faceDown`** partout où il sert : 8,8 % est la chance de piocher *Zetatech*, pas celle de jouer ce pas au tour 1.
+- **Contre `rrg`**, cinq mains gardées, aucune n'avait *Sketchy Ripper* : pas de poids, donc pas de repioche ni de réponse.
 
 <a id="deriver"></a>
 <a id="fichiers"></a>

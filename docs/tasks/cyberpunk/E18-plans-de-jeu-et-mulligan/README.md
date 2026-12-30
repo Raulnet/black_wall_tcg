@@ -63,7 +63,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq
 
 **Repris par Raulnet le 2026-12-30** ([ADR 0963](../../../adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le parcours relève tous les plays, counters compris ; les plays sont indexés par leurs cartes, d'une carte vers des pools de cartes et d'un pool vers ses plays ; une main ouvre un plan quand elle tient, avec le board, le pool de son premier pas ; une main insuffisante et un plan BREAK sont des croyances de plan, calculées par la fonction ; le relevé suit jusqu'à la fin de la partie, sans fenêtre. Pour le moment l'étape vérifie le fonctionnement de base : les mesures et les ajustements viendront plus tard.
 
-**Restent ouverts** : [les dix lectures de la 1.2](1.2-le-contrat-de-la-suite-d-un-break.md#lectures) et [les douze de la 1.3](1.3-le-contrat-d-un-plan-de-jeu.md#lectures), livrées le 2026-12-30. Les lectures de la 1.5, de la 2.4 et de la 1.1 sont tranchées (ADR 0964, 0965, 0967) ; ce qu'une chaîne rapporte est cadré (ADR 0966).
+**Restent ouvertes** : [les quatorze lectures de la 1.4](1.4-le-contrat-de-la-main.md#lectures), livrée le 2026-12-30. Celles de la 1.5, de la 2.4, de la 1.1, de la 1.2 et de la 1.3 sont tranchées (ADR 0964, 0965, 0967, 0968, 0969) ; ce qu'une chaîne rapporte est cadré (ADR 0966).
 
 ## Hors périmètre
 

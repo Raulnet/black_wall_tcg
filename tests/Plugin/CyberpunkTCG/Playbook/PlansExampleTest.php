@@ -30,8 +30,10 @@ final class PlansExampleTest extends TestCase
     public function testItOnlyAdds(): void
     {
         $schema = self::schema('Playbook');
-        self::assertSame(['2.0', '2.1'], $schema['properties']['format']['enum']);
-        self::assertSame([...$schema['required'], 'plans'], array_keys($schema['properties']));
+        // What a later version adds comes after.
+        self::assertSame(['2.0', '2.1'], \array_slice($schema['properties']['format']['enum'], 0, 2));
+        $names = array_keys($schema['properties']);
+        self::assertSame([...$schema['required'], 'plans'], \array_slice($names, 0, \count($schema['required']) + 1));
         self::assertNotContains('heldDrifts', $schema['$defs']['Outcomes']['required']);
 
         $book = self::book();

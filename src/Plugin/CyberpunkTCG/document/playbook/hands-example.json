@@ -1,0 +1,156 @@
+{
+  "plans": {
+    "named": 21,
+    "matchups": [
+      {"signature":"bbg",
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"weighed","campaigns":["000000000002"],"games":40,"wins":19,"none":{"games":4,"wins":1},
+          "plans":[
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":30,"inWins":15}}],"campaigns":["000000000002"],"games":24,"wins":13,"value":{"total":120,"inWins":84},"gap":{"total":31,"inWins":17},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":5},{"campaign":"000000000002","rank":20}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}}],"outcomes":{"held":{"games":10,"wins":6,"value":{"total":95,"inWins":70}},"drifts":[],"break":{"games":12,"wins":6},"gameOver":{"games":2,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":12,"inWins":7}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":28,"inWins":16}}],"campaigns":["000000000002"],"games":10,"wins":6,"value":{"total":95,"inWins":70},"gap":{"total":24,"inWins":14},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":20},{"campaign":"000000000002","rank":36}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]}}],"outcomes":{"held":{"games":6,"wins":4,"value":{"total":80,"inWins":62}},"drifts":[],"break":{"games":3,"wins":1},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":7,"inWins":5}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":16,"inWins":11}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":30,"inWins":20}}],"campaigns":["000000000002"],"games":6,"wins":4,"value":{"total":80,"inWins":62},"gap":{"total":26,"inWins":18},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":20},{"campaign":"000000000002","rank":52}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]}},{"pool":["6th-street-recruits","satori-sword-of-saburo"],"intention":{"categories":["chain"]}}],"outcomes":{"held":{"games":4,"wins":3,"value":{"total":64,"inWins":55}},"drifts":[],"break":{"games":1,"wins":0},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":5,"inWins":4}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":10,"inWins":8}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":20,"inWins":15}},{"pool":["6th-street-recruits","satori-sword-of-saburo"],"intention":{"categories":["chain"]},"startTurn":{"total":28,"inWins":21}}],"campaigns":["000000000002"],"games":4,"wins":3,"value":{"total":64,"inWins":55},"gap":{"total":24,"inWins":18},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":52},{"campaign":"000000000002","rank":84}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":2,"wins":1},"gameOver":{"games":2,"wins":2}}},
+            {"steps":[{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":24,"inWins":12}}],"campaigns":["000000000002"],"games":8,"wins":4,"value":{"total":30,"inWins":21},"gap":{"total":6,"inWins":3},"examples":[{"campaign":"000000000002","rank":6},{"campaign":"000000000002","rank":7},{"campaign":"000000000002","rank":22}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":7,"wins":3},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["6th-street-recruits","adrenaline-converter","satori-sword-of-saburo"],"intention":{"categories":["chain"]},"startTurn":{"total":4,"inWins":1}}],"campaigns":["000000000002"],"games":4,"wins":1,"value":{"total":8,"inWins":5},"gap":{"total":9,"inWins":2},"examples":[{"campaign":"000000000002","rank":21},{"campaign":"000000000002","rank":38},{"campaign":"000000000002","rank":39}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":3,"wins":0},"gameOver":{"games":1,"wins":1}}}
+          ],
+          "others":[]}},
+      {"signature":"rrg",
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"unwritten"}}
+    ],
+    "generalist": {
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"weighed","campaigns":["000000000002"],"games":40,"wins":19,"none":{"games":4,"wins":1},
+          "plans":[
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":30,"inWins":15}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":24,"wins":13,"value":{"total":120,"inWins":84},"gap":{"total":31,"inWins":17},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":5},{"campaign":"000000000002","rank":20}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}}],"outcomes":{"held":{"games":10,"wins":6,"value":{"total":95,"inWins":70}},"drifts":[],"break":{"games":12,"wins":6},"gameOver":{"games":2,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":12,"inWins":7}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":28,"inWins":16}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":10,"wins":6,"value":{"total":95,"inWins":70},"gap":{"total":24,"inWins":14},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":20},{"campaign":"000000000002","rank":36}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]}}],"outcomes":{"held":{"games":6,"wins":4,"value":{"total":80,"inWins":62}},"drifts":[],"break":{"games":3,"wins":1},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":7,"inWins":5}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":16,"inWins":11}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":30,"inWins":20}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":6,"wins":4,"value":{"total":80,"inWins":62},"gap":{"total":26,"inWins":18},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":20},{"campaign":"000000000002","rank":52}],"line":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]}},{"pool":["6th-street-recruits","satori-sword-of-saburo"],"intention":{"categories":["chain"]}}],"outcomes":{"held":{"games":4,"wins":3,"value":{"total":64,"inWins":55}},"drifts":[],"break":{"games":1,"wins":0},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"intention":{"categories":["chain"]},"startTurn":{"total":5,"inWins":4}},{"pool":["meredith-stout-stone-cold-corpo","zetatech-faceplate"],"intention":{"categories":["chain","counter"],"counters":[{"form":"defend","targets":["power","gigs"]}]},"startTurn":{"total":10,"inWins":8}},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":20,"inWins":15}},{"pool":["6th-street-recruits","satori-sword-of-saburo"],"intention":{"categories":["chain"]},"startTurn":{"total":28,"inWins":21}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":4,"wins":3,"value":{"total":64,"inWins":55},"gap":{"total":24,"inWins":18},"examples":[{"campaign":"000000000002","rank":4},{"campaign":"000000000002","rank":52},{"campaign":"000000000002","rank":84}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":2,"wins":1},"gameOver":{"games":2,"wins":2}}},
+            {"steps":[{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"intention":{"categories":["chain","counter"],"counters":[{"form":"attack","targets":["chain","power"]},{"form":"attack","targets":["power"]}]},"startTurn":{"total":24,"inWins":12}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":8,"wins":4,"value":{"total":30,"inWins":21},"gap":{"total":6,"inWins":3},"examples":[{"campaign":"000000000002","rank":6},{"campaign":"000000000002","rank":7},{"campaign":"000000000002","rank":22}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":7,"wins":3},"gameOver":{"games":1,"wins":1}}},
+            {"steps":[{"pool":["6th-street-recruits","adrenaline-converter","satori-sword-of-saburo"],"intention":{"categories":["chain"]},"startTurn":{"total":4,"inWins":1}}],"signatures":["bbg"],"campaigns":["000000000002"],"games":4,"wins":1,"value":{"total":8,"inWins":5},"gap":{"total":9,"inWins":2},"examples":[{"campaign":"000000000002","rank":21},{"campaign":"000000000002","rank":38},{"campaign":"000000000002","rank":39}],"line":null,"outcomes":{"held":null,"drifts":[],"break":{"games":3,"wins":0},"gameOver":{"games":1,"wins":1}}}
+          ],
+          "others":[]}}
+  },
+  "hands": {
+    "cards": [
+      {"card":"6th-street-recruits","copies":2,"sellTag":false},
+      {"card":"adrenaline-converter","copies":3,"sellTag":true},
+      {"card":"arasaka-emergency-radioport","copies":1,"sellTag":true},
+      {"card":"bootleg-black-sapphire-show","copies":3,"sellTag":true},
+      {"card":"cyberpsychosis","copies":2,"sellTag":true},
+      {"card":"dexter-deshawn-one-last-chance","copies":2,"sellTag":false},
+      {"card":"gorilla-arms","copies":1,"sellTag":true},
+      {"card":"heywood-ripperdoc","copies":1,"sellTag":false},
+      {"card":"johnny-silverhand-never-stop-fighting","copies":3,"sellTag":false},
+      {"card":"live-with-the-aftermath","copies":3,"sellTag":true},
+      {"card":"mandibular-upgrade","copies":3,"sellTag":true},
+      {"card":"mantis-blades","copies":3,"sellTag":true},
+      {"card":"meredith-stout-stone-cold-corpo","copies":2,"sellTag":false},
+      {"card":"offduty-malfini","copies":1,"sellTag":false},
+      {"card":"royce-don-t-call-me-simon","copies":1,"sellTag":false},
+      {"card":"satori-sword-of-saburo","copies":3,"sellTag":true},
+      {"card":"secondhand-bombus","copies":2,"sellTag":false},
+      {"card":"sketchy-ripper","copies":1,"sellTag":false},
+      {"card":"zetatech-faceplate","copies":3,"sellTag":true}
+    ],
+    "functional": {"first":null,"second":{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"chance":0.394332}},
+    "matchups": [
+      {"signature":"bbg",
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"weighed","campaigns":["000000000003"],"kept":{"hands":100,"games":400,"wins":200},"redraw":5.21,
+          "cards":[
+            {"card":"6th-street-recruits","hands":28,"games":112,"wins":60,"weight":4.96,"plans":[3,5],"otherPlay":false},
+            {"card":"adrenaline-converter","hands":40,"games":160,"wins":84,"weight":4.17,"plans":[5],"otherPlay":true},
+            {"card":"arasaka-emergency-radioport","hands":15,"games":60,"wins":31,"weight":1.96,"plans":[],"otherPlay":true},
+            {"card":"bootleg-black-sapphire-show","hands":40,"games":160,"wins":68,"weight":-12.5,"plans":[],"otherPlay":false},
+            {"card":"cyberpsychosis","hands":28,"games":112,"wins":52,"weight":-4.96,"plans":[],"otherPlay":false},
+            {"card":"dexter-deshawn-one-last-chance","hands":28,"games":112,"wins":62,"weight":7.44,"plans":[2,3,4],"otherPlay":false},
+            {"card":"gorilla-arms","hands":15,"games":60,"wins":26,"weight":-7.84,"plans":[],"otherPlay":false},
+            {"card":"heywood-ripperdoc","hands":15,"games":60,"wins":21,"weight":-17.65,"plans":[],"otherPlay":false},
+            {"card":"johnny-silverhand-never-stop-fighting","hands":40,"games":160,"wins":72,"weight":-8.33,"plans":[],"otherPlay":false},
+            {"card":"live-with-the-aftermath","hands":40,"games":160,"wins":88,"weight":8.33,"plans":[2,3,4],"otherPlay":false},
+            {"card":"mandibular-upgrade","hands":40,"games":160,"wins":80,"weight":0,"plans":[],"otherPlay":true},
+            {"card":"mantis-blades","hands":40,"games":160,"wins":82,"weight":2.08,"plans":[],"otherPlay":true},
+            {"card":"meredith-stout-stone-cold-corpo","hands":28,"games":112,"wins":64,"weight":9.92,"plans":[1,2,3],"otherPlay":false},
+            {"card":"offduty-malfini","hands":15,"games":60,"wins":27,"weight":-5.88,"plans":[],"otherPlay":false},
+            {"card":"royce-don-t-call-me-simon","hands":15,"games":60,"wins":24,"weight":-11.76,"plans":[],"otherPlay":false},
+            {"card":"satori-sword-of-saburo","hands":40,"games":160,"wins":86,"weight":6.25,"plans":[3,5],"otherPlay":true},
+            {"card":"secondhand-bombus","hands":28,"games":112,"wins":58,"weight":2.48,"plans":[],"otherPlay":false},
+            {"card":"sketchy-ripper","hands":15,"games":60,"wins":33,"weight":5.88,"plans":[],"otherPlay":true},
+            {"card":"zetatech-faceplate","hands":40,"games":160,"wins":92,"weight":12.5,"plans":[0,1,2,3],"otherPlay":true}
+          ],
+          "ultimate":[
+            {"plan":0,"cards":["zetatech-faceplate"],"chance":0.394332},
+            {"plan":1,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo"],"chance":0.097978},
+            {"plan":2,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo","live-with-the-aftermath","dexter-deshawn-one-last-chance"],"chance":0.004961},
+            {"plan":3,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo","live-with-the-aftermath","dexter-deshawn-one-last-chance","satori-sword-of-saburo","6th-street-recruits"],"chance":5.6e-05},
+            {"plan":4,"cards":["live-with-the-aftermath","dexter-deshawn-one-last-chance"],"chance":0.097978},
+            {"plan":5,"cards":["satori-sword-of-saburo","6th-street-recruits","adrenaline-converter"],"chance":0.029482}
+          ]}},
+      {"signature":"rrg",
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"weighed","campaigns":["000000000004"],"kept":{"hands":5,"games":20,"wins":8},"redraw":null,
+          "cards":[
+            {"card":"6th-street-recruits","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"adrenaline-converter","hands":2,"games":8,"wins":3,"weight":-4.17,"plans":[],"otherPlay":true},
+            {"card":"arasaka-emergency-radioport","hands":1,"games":4,"wins":2,"weight":12.5,"plans":[],"otherPlay":true},
+            {"card":"bootleg-black-sapphire-show","hands":2,"games":8,"wins":2,"weight":-25,"plans":[],"otherPlay":false},
+            {"card":"cyberpsychosis","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"dexter-deshawn-one-last-chance","hands":1,"games":4,"wins":2,"weight":12.5,"plans":[],"otherPlay":false},
+            {"card":"gorilla-arms","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"heywood-ripperdoc","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"johnny-silverhand-never-stop-fighting","hands":2,"games":8,"wins":2,"weight":-25,"plans":[],"otherPlay":false},
+            {"card":"live-with-the-aftermath","hands":2,"games":8,"wins":4,"weight":16.67,"plans":[],"otherPlay":false},
+            {"card":"mandibular-upgrade","hands":2,"games":8,"wins":3,"weight":-4.17,"plans":[],"otherPlay":true},
+            {"card":"mantis-blades","hands":2,"games":8,"wins":3,"weight":-4.17,"plans":[],"otherPlay":true},
+            {"card":"meredith-stout-stone-cold-corpo","hands":2,"games":8,"wins":5,"weight":37.5,"plans":[],"otherPlay":false},
+            {"card":"offduty-malfini","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"royce-don-t-call-me-simon","hands":1,"games":4,"wins":1,"weight":-18.75,"plans":[],"otherPlay":false},
+            {"card":"satori-sword-of-saburo","hands":2,"games":8,"wins":3,"weight":-4.17,"plans":[],"otherPlay":true},
+            {"card":"secondhand-bombus","hands":1,"games":4,"wins":2,"weight":12.5,"plans":[],"otherPlay":false},
+            {"card":"sketchy-ripper","hands":0,"games":0,"wins":0,"weight":null,"plans":[],"otherPlay":true},
+            {"card":"zetatech-faceplate","hands":2,"games":8,"wins":4,"weight":16.67,"plans":[],"otherPlay":true}
+          ],
+          "ultimate":[]}}
+    ],
+    "generalist": {
+        "first":{"answer":"unwritten"},
+        "second":{"answer":"weighed","campaigns":["000000000003","000000000004"],"kept":{"hands":105,"games":420,"wins":208},"redraw":4.41,
+          "cards":[
+            {"card":"6th-street-recruits","hands":29,"games":116,"wins":61,"weight":4.23,"plans":[3,5],"otherPlay":false},
+            {"card":"adrenaline-converter","hands":42,"games":168,"wins":87,"weight":3.77,"plans":[5],"otherPlay":true},
+            {"card":"arasaka-emergency-radioport","hands":16,"games":64,"wins":33,"weight":2.41,"plans":[],"otherPlay":true},
+            {"card":"bootleg-black-sapphire-show","hands":42,"games":168,"wins":70,"weight":-13.1,"plans":[],"otherPlay":false},
+            {"card":"cyberpsychosis","hands":29,"games":116,"wins":53,"weight":-5.3,"plans":[],"otherPlay":false},
+            {"card":"dexter-deshawn-one-last-chance","hands":29,"games":116,"wins":64,"weight":7.8,"plans":[2,3,4],"otherPlay":false},
+            {"card":"gorilla-arms","hands":16,"games":64,"wins":27,"weight":-8.66,"plans":[],"otherPlay":false},
+            {"card":"heywood-ripperdoc","hands":16,"games":64,"wins":22,"weight":-17.87,"plans":[],"otherPlay":false},
+            {"card":"johnny-silverhand-never-stop-fighting","hands":42,"games":168,"wins":74,"weight":-9.13,"plans":[],"otherPlay":false},
+            {"card":"live-with-the-aftermath","hands":42,"games":168,"wins":92,"weight":8.73,"plans":[2,3,4],"otherPlay":false},
+            {"card":"mandibular-upgrade","hands":42,"games":168,"wins":83,"weight":-0.2,"plans":[],"otherPlay":true},
+            {"card":"mantis-blades","hands":42,"games":168,"wins":85,"weight":1.79,"plans":[],"otherPlay":true},
+            {"card":"meredith-stout-stone-cold-corpo","hands":30,"games":120,"wins":69,"weight":11.17,"plans":[1,2,3],"otherPlay":false},
+            {"card":"offduty-malfini","hands":16,"games":64,"wins":28,"weight":-6.81,"plans":[],"otherPlay":false},
+            {"card":"royce-don-t-call-me-simon","hands":16,"games":64,"wins":25,"weight":-12.34,"plans":[],"otherPlay":false},
+            {"card":"satori-sword-of-saburo","hands":42,"games":168,"wins":89,"weight":5.75,"plans":[3,5],"otherPlay":true},
+            {"card":"secondhand-bombus","hands":29,"games":116,"wins":60,"weight":3.04,"plans":[],"otherPlay":false},
+            {"card":"sketchy-ripper","hands":15,"games":60,"wins":33,"weight":6.39,"plans":[],"otherPlay":true},
+            {"card":"zetatech-faceplate","hands":42,"games":168,"wins":96,"weight":12.7,"plans":[0,1,2,3],"otherPlay":true}
+          ],
+          "ultimate":[
+            {"plan":0,"cards":["zetatech-faceplate"],"chance":0.394332},
+            {"plan":1,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo"],"chance":0.097978},
+            {"plan":2,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo","live-with-the-aftermath","dexter-deshawn-one-last-chance"],"chance":0.004961},
+            {"plan":3,"cards":["zetatech-faceplate","meredith-stout-stone-cold-corpo","live-with-the-aftermath","dexter-deshawn-one-last-chance","satori-sword-of-saburo","6th-street-recruits"],"chance":5.6e-05},
+            {"plan":4,"cards":["live-with-the-aftermath","dexter-deshawn-one-last-chance"],"chance":0.097978},
+            {"plan":5,"cards":["satori-sword-of-saburo","6th-street-recruits","adrenaline-converter"],"chance":0.029482}
+          ]}}
+  },
+  "asked": [
+    {"case":"ultimate","signature":"bbg","position":"second","hand":["6th-street-recruits","dexter-deshawn-one-last-chance","live-with-the-aftermath","meredith-stout-stone-cold-corpo","satori-sword-of-saburo","zetatech-faceplate"],"board":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"faceDown":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"turn":0,"answer":{"weights":"bbg","plans":"bbg","decision":"keep","value":49.4,"redraw":5.21,"unweighed":[],"functional":true,"opened":[{"plan":0,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":1,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":2,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":3,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":4,"ultimate":true,"faceDown":[],"missing":[]}],"beliefs":[{"pool":["6th-street-recruits","adrenaline-converter","satori-sword-of-saburo"],"plans":[5],"faceDown":[],"missing":["adrenaline-converter"],"turn":1,"chance":0.088235}]}},
+    {"case":"five of six","signature":"bbg","position":"second","hand":["6th-street-recruits","dexter-deshawn-one-last-chance","heywood-ripperdoc","live-with-the-aftermath","meredith-stout-stone-cold-corpo","zetatech-faceplate"],"board":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"faceDown":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"turn":0,"answer":{"weights":"bbg","plans":"bbg","decision":"keep","value":25.5,"redraw":5.21,"unweighed":[],"functional":true,"opened":[{"plan":0,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":1,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":2,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":3,"ultimate":false,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[{"card":"satori-sword-of-saburo","turn":7,"chance":0.511197}]},{"plan":4,"ultimate":true,"faceDown":[],"missing":[]}],"beliefs":[]}},
+    {"case":"to change","signature":"bbg","position":"second","hand":["bootleg-black-sapphire-show","bootleg-black-sapphire-show","heywood-ripperdoc","johnny-silverhand-never-stop-fighting","royce-don-t-call-me-simon","zetatech-faceplate"],"board":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"faceDown":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"turn":0,"answer":{"weights":"bbg","plans":"bbg","decision":"mulligan","value":-37.74,"redraw":5.21,"unweighed":[],"functional":true,"opened":[{"plan":0,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":1,"ultimate":false,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[{"card":"meredith-stout-stone-cold-corpo","turn":2,"chance":0.115865}]},{"plan":2,"ultimate":false,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[{"card":"meredith-stout-stone-cold-corpo","turn":2,"chance":0.115865},{"card":"dexter-deshawn-one-last-chance","turn":5,"chance":0.276292},{"card":"live-with-the-aftermath","turn":5,"chance":0.389372}]},{"plan":3,"ultimate":false,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[{"card":"meredith-stout-stone-cold-corpo","turn":2,"chance":0.115865},{"card":"dexter-deshawn-one-last-chance","turn":5,"chance":0.276292},{"card":"live-with-the-aftermath","turn":5,"chance":0.389372},{"card":"6th-street-recruits","turn":7,"chance":0.374332},{"card":"satori-sword-of-saburo","turn":7,"chance":0.511197}]}],"beliefs":[]}},
+    {"case":"two beliefs","signature":"bbg","position":"second","hand":["adrenaline-converter","cyberpsychosis","dexter-deshawn-one-last-chance","mandibular-upgrade","mantis-blades","secondhand-bombus"],"board":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"faceDown":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"turn":0,"answer":{"weights":"bbg","plans":"bbg","decision":"keep","value":11.21,"redraw":5.21,"unweighed":[],"functional":false,"opened":[],"beliefs":[{"pool":["river-ward-detective-on-the-hunt","zetatech-faceplate"],"plans":[0,1,2,3],"faceDown":["river-ward-detective-on-the-hunt"],"missing":["zetatech-faceplate"],"turn":1,"chance":0.088235},{"pool":["dexter-deshawn-one-last-chance","live-with-the-aftermath"],"plans":[4],"faceDown":[],"missing":["live-with-the-aftermath"],"turn":3,"chance":0.24883}]}},
+    {"case":"unmeasured","signature":"rrg","position":"second","hand":["6th-street-recruits","dexter-deshawn-one-last-chance","live-with-the-aftermath","meredith-stout-stone-cold-corpo","satori-sword-of-saburo","zetatech-faceplate"],"board":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"faceDown":["adam-smasher-ender-of-legends","river-ward-detective-on-the-hunt","viktor-vektor-sit-down-and-relax"],"turn":0,"answer":{"weights":"rrg","plans":"generalist","decision":"unmeasured","value":60.42,"redraw":null,"unweighed":["sketchy-ripper"],"functional":true,"opened":[{"plan":0,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":1,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":2,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":3,"ultimate":true,"faceDown":["river-ward-detective-on-the-hunt"],"missing":[]},{"plan":4,"ultimate":true,"faceDown":[],"missing":[]}],"beliefs":[{"pool":["6th-street-recruits","adrenaline-converter","satori-sword-of-saburo"],"plans":[5],"faceDown":[],"missing":["adrenaline-converter"],"turn":1,"chance":0.088235}]}}
+  ]
+}

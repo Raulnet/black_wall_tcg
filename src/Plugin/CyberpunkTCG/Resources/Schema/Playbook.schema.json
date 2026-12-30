@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/playbook.schema.json",
   "title": "Cyberpunk TCG — le playbook d'une liste",
   "description": "Ce que pèsent les plays pour une liste, par signature adverse et par position : le fichier suivi `Resources/Decks/{slug}.playbook.json`. Le document : `document/playbook/README.md#playbook`.",
-  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). La 2.1 (cyberpunk E18/1.3, ADR 0924, 0929, 0930, 0963 et 0967) ajoute deux clefs facultatives, `plans` et, dans les issues d'un début, `heldDrifts` ; aucune clef de la 2.0 ne change, et rien n'écrit la 2.1 avant E18/3.1. L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
+  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). La 2.1 (cyberpunk E18/1.3, ADR 0924, 0929, 0930, 0963 et 0967) ajoute deux clefs facultatives, `plans` et, dans les issues d'un début, `heldDrifts` ; aucune clef de la 2.0 ne change, et rien n'écrit la 2.1 avant E18/3.1. La 2.2 (cyberpunk E18/1.4, ADR 0925, 0930 et 0963) ajoute une clef facultative, `hands` ; aucune clef de la 2.1 ne change, et rien ne l'écrit avant E18/3.2. L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,10 +19,11 @@
   ],
   "properties": {
     "format": {
-      "description": "La version du fichier : `2.1` quand il porte `plans` ou `heldDrifts`, ce que rien n'écrit encore ; `2.0` sans eux.",
+      "description": "La version du fichier : `2.2` quand il porte `hands`, `2.1` quand il porte `plans` ou `heldDrifts` sans `hands`, ce que rien n'écrit encore ; `2.0` sans eux.",
       "enum": [
         "2.0",
-        "2.1"
+        "2.1",
+        "2.2"
       ]
     },
     "fingerprint": {
@@ -160,6 +161,10 @@
     "plans": {
       "description": "Depuis la 2.1 : les plans de jeu de la liste. Absente, personne ne les a dérivés ; ce n'est pas « aucun plan ». Le sens : `document/playbook/README.md#plan`.",
       "$ref": "#/$defs/Plans"
+    },
+    "hands": {
+      "description": "Depuis la 2.2 : ce que pèse chaque carte dans la main de départ. Absente, personne ne l'a dérivé. Le sens : `document/playbook/README.md#main`.",
+      "$ref": "#/$defs/Hands"
     }
   },
   "$defs": {
@@ -1864,6 +1869,341 @@
           "minimum": 1
         }
       }
+    },
+    "Hands": {
+      "description": "La main de départ : le poids de chaque carte dans une main gardée, ses faits, et ce que vaut une repioche. Aucune réponse au mulligan n'est écrite ici : elle se calcule.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "functional",
+        "matchups",
+        "generalist"
+      ],
+      "properties": {
+        "cards": {
+          "description": "Le main deck, une ligne par carte, dans l'ordre des octets : ce qui ne dépend d'aucun adversaire. Une Legend n'y est jamais.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "description": "Une carte du main deck.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "card",
+              "copies",
+              "sellTag"
+            ],
+            "properties": {
+              "card": {
+                "$ref": "#/$defs/Card"
+              },
+              "copies": {
+                "description": "Ses exemplaires dans la liste ; leur somme est la taille du main deck.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "sellTag": {
+                "description": "Porte-t-elle un Sell Tag ?",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "functional": {
+          "description": "La main fonctionnelle : elle tient le premier pas du plan généraliste par défaut. Elle ne dépend pas de l'adversaire.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first",
+            "second"
+          ],
+          "properties": {
+            "first": {
+              "description": "Quand cette liste joue première.",
+              "$ref": "#/$defs/Functional"
+            },
+            "second": {
+              "description": "Quand elle joue seconde.",
+              "$ref": "#/$defs/Functional"
+            }
+          }
+        },
+        "matchups": {
+          "description": "Une ligne par signature du `matchups` du fichier, dans le même ordre.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "description": "Les mains contre une signature.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "signature",
+              "first",
+              "second"
+            ],
+            "properties": {
+              "signature": {
+                "description": "La signature d'en face.",
+                "$ref": "#/$defs/Signature"
+              },
+              "first": {
+                "description": "Quand cette liste joue première.",
+                "$ref": "#/$defs/HandsAnswer"
+              },
+              "second": {
+                "description": "Quand elle joue seconde.",
+                "$ref": "#/$defs/HandsAnswer"
+              }
+            }
+          }
+        },
+        "generalist": {
+          "description": "Les mêmes comptes, tous adversaires confondus.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first",
+            "second"
+          ],
+          "properties": {
+            "first": {
+              "description": "Quand cette liste joue première.",
+              "$ref": "#/$defs/HandsAnswer"
+            },
+            "second": {
+              "description": "Quand elle joue seconde.",
+              "$ref": "#/$defs/HandsAnswer"
+            }
+          }
+        }
+      }
+    },
+    "Functional": {
+      "description": "`null` quand aucun plan généraliste n'est écrit à cette position.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "description": "Le premier pas du premier plan de `plans.generalist` à cette position.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pool",
+            "chance"
+          ],
+          "properties": {
+            "pool": {
+              "$ref": "#/$defs/Pool"
+            },
+            "chance": {
+              "description": "La chance que six cartes piochées, avec les trois Legends de la liste, tiennent ce pool.",
+              "$ref": "#/$defs/Chance"
+            }
+          }
+        }
+      ]
+    },
+    "HandsAnswer": {
+      "description": "`unwritten`, sans aucun nombre : aucune campagne n'y a relevé la main de départ.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer"
+          ],
+          "properties": {
+            "answer": {
+              "const": "unwritten"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "campaigns",
+            "kept",
+            "redraw",
+            "cards",
+            "ultimate"
+          ],
+          "properties": {
+            "answer": {
+              "const": "weighed"
+            },
+            "campaigns": {
+              "description": "Les campagnes dont ces nombres sortent, où la liste est le deck étudié.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Campaign"
+              }
+            },
+            "kept": {
+              "description": "Les mains de départ gardées.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hands",
+                "games",
+                "wins"
+              ],
+              "properties": {
+                "hands": {
+                  "description": "Combien de mains exactes différentes : le vrai échantillon, puisque la même main sert contre chaque liste.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "games": {
+                  "description": "Leurs parties.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "wins": {
+                  "description": "Celles que la liste a gagnées.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "redraw": {
+              "description": "La valeur d'une repioche, en points de taux de victoire : la moyenne de la valeur d'une main sur toutes les mains de six cartes de la liste. `null` dès qu'une carte de la liste n'a pas de poids.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cards": {
+              "description": "Une ligne par carte de `hands.cards`, dans le même ordre.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/HandCard"
+              }
+            },
+            "ultimate": {
+              "description": "La main ultime de chaque plan de `plans` à cette signature et cette position, dans le même ordre ; vide quand aucun n'y est écrit.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Ultimate"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "HandCard": {
+      "description": "Ce que pèse une carte dans une main gardée, et ce qu'elle y est.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "card",
+        "hands",
+        "games",
+        "wins",
+        "weight",
+        "plans",
+        "otherPlay"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/Card"
+        },
+        "hands": {
+          "description": "Les mains exactes gardées qui l'ont portée, en un exemplaire ou plus.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "games": {
+          "description": "Leurs parties.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "weight": {
+          "description": "Son poids, en points de taux de victoire, au centième : le taux des parties gardées avec elle, moins celui des parties gardées sans elle. `null` quand aucune main gardée ne l'a portée, ou que toutes l'ont portée : ce n'est pas zéro.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "plans": {
+          "description": "Les plans dont elle est une pièce : leur rang, compté de 0, dans les `plans` de la même signature et de la même position.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "otherPlay": {
+          "description": "Est-elle dans un play de `plays` dont le pool n'est un pas d'aucun de ces plans ?",
+          "type": "boolean"
+        }
+      }
+    },
+    "Ultimate": {
+      "description": "La main ultime d'un plan : ses pièces qui pèsent le plus, six au plus.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "cards",
+        "chance"
+      ],
+      "properties": {
+        "plan": {
+          "description": "Le rang du plan, compté de 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "description": "Ses pièces, du plus grand poids au plus petit ; à égalité l'ordre des octets. Moins de six quand le plan en a moins, jamais une Legend. `null` quand il en a plus de six et que l'une n'a pas de poids.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Card"
+              }
+            }
+          ]
+        },
+        "chance": {
+          "description": "La chance de les tenir toutes en six cartes piochées ; `null` avec elles.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Chance"
+            }
+          ]
+        }
+      }
+    },
+    "Chance": {
+      "description": "Une chance, de 0 à 1, au millionième.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
     },
     "Games": {
       "description": "Des parties d'un siège.",
