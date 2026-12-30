@@ -43,9 +43,9 @@ de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mes
 <a id="a-brancher"></a>
 ### Ce qui manque à la seconde passe
 
-`Resources/Plays/library.json` n'existe pas : la commande le dit et sort non nul. Quand il existera, [`BookPlays`](../../../Simulation/PlaybookSeries/BookPlays.php) le lira sans autre changement, **à une condition** : chaque play doit y porter `links` à côté de
-`cards`, dans la forme d'une ligne de synthèse. Le [contrat d'un play](../../playbook/README.md#identite) ne les a pas encore ; [E17/3.1](../../../../../../docs/tasks/cyberpunk/E17-playbook/3.1-la-bibliotheque-des-plays-derivee.md) doit les ajouter, puis
-[E17/4.1](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) écrire le fichier. Un play écarté et un counter d'une seule carte ne sont pas nommés.
+`Resources/Plays/library.json` n'existe pas : la commande le dit et sort non nul. [Le service](../../playbook/README.md#derivee) qui en rend le contenu existe, liens compris ;
+[E17/4.1](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) écrira le fichier, que [`BookPlays`](../../../Simulation/PlaybookSeries/BookPlays.php) lira sans autre changement : essayé sur un livre dérivé de dix campagnes courtes, il a nommé ses plays et
+les douze campagnes se sont jouées. Un play écarté et un counter d'une seule carte ne sont pas nommés.
 
 <a id="jouer"></a>
 ## La jouer, la reprendre

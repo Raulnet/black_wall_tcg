@@ -95,4 +95,21 @@ final class ComboLinks
 
         return $start;
     }
+
+    /**
+     * The links of a row that touch its last card: what {@see start()} leaves out.
+     *
+     * @param array<string, mixed> $row its cards and its links
+     *
+     * @return list<Link>
+     */
+    public static function ofLast(array $row): array
+    {
+        $last = \count($row['cards']) - 1;
+
+        return array_values(array_filter(
+            $row['links'],
+            static fn (array $link): bool => $last === max($link['from'], $link['to']),
+        ));
+    }
 }
