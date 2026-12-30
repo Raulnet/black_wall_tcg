@@ -960,7 +960,7 @@ make cyberpunk-combos-index ARGS=--check      # n'écrit rien, sort non nul s'il
 Une campagne dont la liste étudiée n'existe plus ne se dérive plus : la commande la nomme, laisse ses lignes et sort non nul.
 
 <a id="index-des-issues"></a>
-**Les [issues d'un début](#issues) n'ont pas de table** : elles sont comptées et se lisent de la synthèse, que [l'API](campaign.md#api-combos) sert avec les chaînes d'une position. [La dérivation d'un playbook](../playbook/README.md#playbook-derive) les y lit, campagne par campagne : relire 34 synthèses prend 1 à 2 s,
+**Les [issues d'un début](#issues) n'ont pas de table** : elles sont comptées et se lisent de la synthèse, que [l'API](campaign.md#api-combos) sert avec les chaînes d'une position. [La dérivation d'un playbook](../playbook/README.md#playbook-derive) les y lit, campagne par campagne : relire 34 synthèses prend 1,3 à 2,4 s,
 donc aucune table n'est proposée.
 
 <a id="demander"></a>

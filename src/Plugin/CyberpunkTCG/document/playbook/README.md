@@ -361,7 +361,7 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
-- **Aucune coupe n'est proposée.** Dériver une liste prend 1 à 2 s et 160 Mo, dont l'essentiel à relire les 34 campagnes. À 200 tirages, rien n'est mesuré.
+- **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes. À 200 tirages, rien n'est mesuré.
 
 <a id="riftbound"></a>
 ## Pour qui connaît le Play de Riftbound
