@@ -7,11 +7,11 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Un service le dérive](#derivee) des campagnes stockées ; **le fichier n'est pas encore écrit**.
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Un service le dérive](#derivee) des campagnes stockées ; **le fichier n'est pas encore écrit**. [Un autre](#playbook-derive) dérive le playbook d'une liste.
 
-- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `1.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
-- **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0`, et [deux playbooks](#exemple-playbook) qui en sortent ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines).
+- **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
 <a id="porte"></a>
 ## Ce qu'un play porte
@@ -59,7 +59,7 @@ synthèse : une campagne [le nomme](../engine/combos.md#nommer) sans rien tradui
 - **Un counter d'une seule carte est un seul play**, quoi qu'elle ait fait : `counters` porte chaque forme et ses cibles, dans l'ordre d'une synthèse.
 - **[Un play relatif](../engine/counters.md#relatif) n'est pas ici** : ce qu'un siège joue de mieux sur le moment, hors de son livre, est à E19.
 
-**Le playbook reste en `1.0`** : il n'admet pas encore de play d'une seule carte, ni le poids d'un counter. C'est à [E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md) de l'ajouter.
+**Le playbook pèse les deux catégories** : [une chaîne](#pese) par sa value, avec ce que ses cartes ont pris à côté, et [un counter d'une seule carte](#pese-counter) forme par forme.
 
 <a id="arbre"></a>
 ### Son début, et l'arbre
@@ -218,11 +218,11 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 ## Le playbook d'une liste
 
 **Ce que pèsent les plays pour une liste**, par [signature adverse](../engine/campaign.md#signature) et par position. Un fichier par liste, `Resources/Decks/{slug}.playbook.json`, suivi par git, au schéma
-[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `1.0`. **Aucun n'existe encore** : la dérivation est [E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md).
+[`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) en version `2.0`. **Aucun n'existe encore** : [le service](#playbook-derive) rend son contenu, la commande d'[E17/4.1](../../../../../docs/tasks/cyberpunk/E17-playbook/4.1-la-commande-qui-derive-le-livre.md) l'écrira.
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `1.0` |
+| `format` | `2.0` |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
 | `deck` | la liste, sa propre signature et ses trois Legends |
 | `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
@@ -232,9 +232,13 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 | `starts` | [les débuts](#debut) de ces plays, d'une à trois cartes : leur ligne et leurs issues |
 | `discarded` | [les plays écartés](#ecart-local) pour cette liste seule, avec leur motif |
 
-- **Des plays, il ne recopie que les cartes**, et des campagnes que l'`id`. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
+- **Un play et un début sont nommés comme dans la bibliothèque**, par `cards` et `links`. C'est tout ce qu'il en recopie, et des campagnes, l'`id` seul. Le reste, dérives connues, provenance, budget, se lit dans la bibliothèque que `library` désigne. Une autre empreinte dit que les deux ne vont plus ensemble.
 - **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
 - **Ce qui s'y ajoutera**, les plans de jeu et la main de départ (E18), sera une clef de plus, dans une version mineure.
+
+<a id="deux-zero"></a>
+**Pourquoi `2.0`, et non `1.1`** ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). En `1.0`, `cards` nommait un play à elle seule. Depuis [les liens réels](#identite), plusieurs plays ont les mêmes cartes :
+qui cherche un poids par ses cartes en trouverait un au hasard. La clef est restée, son sens a changé. Deux autres suivent : [un DRIFT](#debut) n'est plus « un par carte », et la value d'une ligne tenue a ses propres parties. Aucun fichier n'a jamais été écrit en `1.0`.
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -245,7 +249,7 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 |---|---|
 | **la liste n'y a pas accès** | il n'est pas dans `plays` |
 | **aucune campagne n'a écrit sa ligne** | `{"answer": "unwritten"}`, sans aucun nombre : le schéma en refuse un |
-| **il a été pesé, tant de parties** | `{"answer": "weighed", "campaigns": […], "games": 2, "wins": 1, "value": {"total": 38, "inWins": 15}}` |
+| **il a été pesé, tant de parties** | `{"answer": "weighed", "campaigns": […], "games": 1, "wins": 1, "value": {"total": 16, "inWins": 16}, …}` |
 
 - **`unwritten` n'est pas un poids nul** : le play a pu être joué, puis [écarté de la synthèse](../engine/combos.md#additionner), par sa limite ou faute de value. Son poids est inconnu.
 - **`"games": 0` est un vrai zéro** : une campagne à qui [on l'a nommé](../../../../../docs/tasks/cyberpunk/E17-playbook/2.4-les-plays-nommes-a-une-campagne.md) ne l'a jamais vu jouer.
@@ -254,65 +258,110 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
   recopierait la bibliothèque dans chaque playbook.
 
 <a id="pese"></a>
-### Ce que pèse un play
+### Ce que pèse une chaîne
 
-`games`, `wins` et `value` sont ceux de [la ligne d'une combo](../engine/combos.md#ligne) ; `value.total / games` est sa value moyenne.
+`games`, `wins` et `value` sont ceux de [sa ligne](../engine/combos.md#ligne), lus dans [l'index](../engine/combos.md#index) ; `value.total / games` est sa value moyenne.
 
 **`campaigns` nomme celles qui ont écrit sa ligne, et ses nombres n'additionnent qu'elles.** Un play peut avoir été gardé par une campagne du matchup et pas par une autre. Pour dire dans combien de parties il se joue, on divise donc
 par les parties de ces campagnes-là, lues dans `matchups`.
 
+À côté, sans rien classer :
+
+- **[Les Units et les vols possibles](../engine/combos.md#units)**, `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained`. Ces clefs manquent dès qu'une des campagnes ne les a pas relevées : leur somme dirait moins que ce qui a été joué.
+- **`counters`**, ce que ses cartes ont pris à l'adversaire, une ligne [par forme et par cibles](../engine/counters.md#deux-categories), avec les parties où c'est arrivé. Absente, aucun counter n'y a été fait : toutes les campagnes d'un playbook les comptent.
+
+<a id="pese-counter"></a>
+### Ce que pèse un counter d'une seule carte
+
+Il n'a pas de `games` à lui : `{"answer": "weighed", "counters": […]}`, une ligne [par forme et par cibles](../engine/counters.md#identite), chacune avec ses `campaigns`, ses parties, `taken`, `value`, `unitsRemoved` et `stealsRemoved`. **La même partie peut être dans deux lignes** : la carte y a défendu puis attaqué, et leurs parties ne
+s'additionnent pas. Une forme qu'aucune campagne n'a écrite n'y est pas : inconnue, pas nulle.
+
+**`taken` et `stealsRemoved` sont côte à côte, et rien ne choisit entre les deux.** Lequel classe un counter est [une question ouverte](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md#deux-classements).
+
 <a id="debut"></a>
 ### Un début, sa ligne et ses issues
 
-**La ligne et les issues sont sur le début, pas sur le play** : c'est à un embranchement qu'on suit la ligne ou qu'on en sort, et le premier de tous est une seule carte, qui n'est pas un play.
+**La ligne et les issues sont sur le début, pas sur le play** : c'est à un embranchement qu'on suit la ligne ou qu'on en sort, et le premier de tous est une seule carte, qui n'est pas une chaîne. Un counter d'une seule carte n'a pas de début.
 
-- **`line`** est, parmi les plays de ce playbook qui commencent par lui, ou qui sont lui, celui dont **la value totale est la plus grande** dans ce matchup. À égalité, le plus court, puis l'ordre des cartes. Un play jamais joué
+- **`line`** est, parmi les plays de ce playbook qui commencent par lui, ou qui sont lui, celui dont **la value totale est la plus grande** dans ce matchup, écrit par ses cartes et ses liens. À égalité, le plus court, puis l'ordre des cartes et des liens. Un play jamais joué
   n'y prétend pas ; si aucun ne l'a été, `line` et `outcomes` valent `null`.
 - **Elle se suit d'embranchement en embranchement** : si celle d'`A` est `A → B → C`, celle d'`A → B` aussi.
 - **`outcomes` vaut `null` quand le début est déjà toute sa ligne** : le play est fini, il n'y a [ni DRIFT ni BREAK](../engine/combos.md#drift-break).
 
 | `outcomes` | Ce qui s'est passé | `value` |
 |---|---|---|
-| `held`, la ligne est tenue | sa carte suivante est jouée dans [la fenêtre](../engine/combos.md#fermeture), même après une autre carte liée | celle du début et de cette carte |
-| `drifts`, un DRIFT par carte | cette carte a suivi la première, et celle de la ligne n'a pas été jouée dans la fenêtre | celle de cette dérive |
+| `held`, la ligne est tenue | la branche suivante de la ligne est jouée dans [la fenêtre](../engine/combos.md#fermeture), même après une autre carte liée | celle du début et de cette carte, avec [ses propres `games`](#value-tenue) |
+| `drifts`, un DRIFT par branche | cette carte, liée ainsi, a suivi la première, et la ligne n'a pas été tenue dans la fenêtre | celle de cette dérive |
 | `break`, le BREAK | la fenêtre s'est fermée sans aucune carte liée | — |
 | `gameOver` | la partie s'est terminée avant | — |
 
 - **Leurs parties font celles du début**, leurs victoires aussi.
 - **Un DRIFT s'écrit même quand il vaut plus que la ligne**, en moyenne : la ligne est la plus forte au total. Rien ne dit s'il a été subi ou choisi. Sa carte peut mener à une suite qui [n'est pas au livre](#derives).
+- **La carte de la ligne, liée autrement, est un DRIFT** : c'est [une autre branche](#autres-liens), donc un autre play. Deux DRIFT peuvent donc avoir la même carte, chacun avec ses `links` ; ils ne partagent aucune partie, et qui veut les réunir les additionne.
+- **`rivalTurn`**, sur un DRIFT, est sa part jouée [pendant le tour adverse](../engine/combos.md#noeud-adverse) ; absente, aucune. La ligne tenue n'en a pas : la synthèse ne le dit que de la première carte qui suit.
 - **Les deux values ne sont pas prises à la même fois** : celle de la ligne à [la meilleure](../engine/combos.md#depart), celle d'un DRIFT à [la première suivie](../engine/combos.md#fois-suivie). L'écart penche un peu vers la ligne.
+
+<a id="value-tenue"></a>
+**La value d'une ligne tenue porte ses propres `games`.** Une campagne peut avoir écrit le début sans la chaîne qui le continue, que [la coupe](../engine/combos.md#limite) a laissée dehors. Elle dit quand même combien de fois la ligne a été tenue, pas ce qu'elle valait. La retirer du compte ferait croire la
+ligne plus souvent tenue qu'elle ne l'est.
 
 <a id="contre-playbook"></a>
 **Chaque [contre](../engine/combos.md#contre) porte ses propres `games`, et c'est par elles qu'il se divise.** Le relevé s'arrête à la première carte qui suit, sans savoir ce qui vient après :
 
 - **`held`** : seulement les parties où la carte de la ligne a suivi la première, donc parfois moins que l'issue, et parfois zéro ;
-- **un DRIFT** : toutes celles où sa carte a suivi la première, celles où la ligne a été tenue ensuite comprises, donc parfois plus que l'issue ;
+- **un DRIFT** : toutes celles où sa carte a suivi la première, celles où la ligne a été tenue ensuite comprises, donc parfois plus que l'issue. **C'est une approche** : la synthèse ne sépare pas les deux ;
 - **`break`, `gameOver`** : celles de l'issue.
 
-<a id="manque"></a>
-**Ce que la synthèse donne pour l'écrire.** Depuis [E17/2.1](../../../../../docs/tasks/cyberpunk/E17-playbook/2.1-le-releve-des-issues-d-un-debut.md#livree), elle compte pour chaque début [ce qui est venu ensuite](../engine/combos.md#ensuite). **Chaque issue de cette table s'en lit**, pour un début dont la ligne continue par la carte `B` :
+Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) dans l'intervalle en porte la marque, `counters`.
 
-| `outcomes` | Dans `starts` et `suites` |
+<a id="playbook-derive"></a>
+<a id="manque"></a>
+### Comment il se dérive
+
+[`DeckPlaybook`](../../Playbook/DeckPlaybook.php) prend une liste, une bibliothèque `1.2`, toutes les campagnes qu'elle cite et les écarts de cette liste ; [`StoredDeckPlaybooks`](../../Playbook/StoredDeckPlaybooks.php) les lit d'un scénario, une à une. **Les mêmes donnent le même fichier**, à l'octet.
+
+- **La liste est le deck étudié d'une campagne, ou son adversaire quand il est seul sous sa signature.** À deux, la synthèse les compte ensemble et rien ne dit laquelle a joué quoi. Contre elle-même, elle n'est lue que du siège étudié.
+- **Le poids d'une chaîne vient de [l'index](../engine/combos.md#index)** ; ses Units et ses counters, qui n'y sont pas, de la synthèse, comme les issues et les counters d'une seule carte. Un index qui n'est pas à jour arrête tout.
+- **Chaque issue se lit de `starts` et de `suites`**, pour un début dont la ligne continue par la branche `B` :
+
+| `outcomes` | Dans la synthèse |
 |---|---|
-| `held` | la ligne de `suites` du début et de `B` |
-| le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, et la part jouée [pendant le tour adverse](../engine/combos.md#noeud-adverse) |
+| `held` | `followed` pour `B`, plus ce que chaque autre branche a dans `then` pour `B` ; sa value, dans la ligne de `suites` du début et de `B` |
+| le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, `rivalTurn` |
 | `break`, `gameOver` | `interrupted`, `gameOver` |
 
-Un DRIFT dont il ne reste aucune partie ne s'écrit pas. **Le contre** est [le `counter`](../engine/combos.md#contre) de la même ligne, quand la campagne demande `rival_plays`. **Le croiser avec ce qui est venu ensuite** coûterait dix fois plus que `then` : c'est pourquoi il garde ses propres `games`. Une branche étant nommée [par sa carte et ses liens](../engine/combos.md#ligne-issue),
-deux DRIFT peuvent avoir la même carte ; les réunir ou non est à la dérivation ([E17/3.2](../../../../../docs/tasks/cyberpunk/E17-playbook/3.2-le-playbook-d-un-deck-derive.md)).
+Un DRIFT dont il ne reste aucune partie ne s'écrit pas.
+
+<a id="deux-campagnes"></a>
+**Deux campagnes du même matchup s'additionnent** si [ce qui doit être pareil](../engine/combos.md#additionner) l'est.
+
+- **Sinon la dérivation refuse et nomme l'écart** : « Contre `bbg`, sous `first`, les campagnes … ne s'additionnent pas : `search` vaut … ». L'échelle des values, elle, est une pour tout le fichier.
+- **Les mêmes parties ne comptent qu'une fois** : la campagne qui a le plus de graines reste, la première à égalité ; l'autre ne dit rien dans ce matchup. L'index fait ce choix chaîne par chaîne, le playbook pour tout le matchup.
+- **Est refusée, avec son nom**, une campagne [qui n'entre pas dans la bibliothèque](#derivee), que celle-ci ne cite pas, qui manque, ou qui n'a pas compté [le contre](../engine/combos.md#demander-contre) : il se lirait comme un adversaire qui n'a rien joué.
+
+<a id="garde-playbook"></a>
+[`PlaybookGuard`](../../Playbook/PlaybookGuard.php) tient ce que le schéma ne sait pas dire, et la dérivation s'arrête si elle trouve quelque chose : les deux empreintes, l'ordre, des plays et des campagnes que la bibliothèque porte, les débuts, une ligne qui part de son début, et des issues qui font ses parties.
 
 <a id="ecart-local"></a>
 ### Un écart limité à une liste
 
 `discarded` porte les plays que Raulnet a écartés **pour cette liste** ; [l'écart qui vaut pour tous les decks](#cycle) reste dans la bibliothèque. Dans les deux cas, le play sort de `plays` et ne peut plus être une ligne. **Ses suites y restent, et la ligne
-peut passer par lui** ; son début aussi, et sa carte peut y figurer dans un DRIFT, puisque l'adversaire ou le hasard peut toujours y mener.
+peut passer par lui** ; son début aussi, tant qu'un autre play en part, et sa carte peut y figurer dans un DRIFT, puisque l'adversaire ou le hasard peut toujours y mener.
 
 <a id="taille-playbook"></a>
-### Sa taille, estimée
+### Sa taille, mesurée
 
-**Rien n'est mesuré.** Pour une liste, sept signatures et deux positions, depuis les 239 combos différentes d'une campagne d'avant les chaînes et le poids des lignes de l'exemple : environ 0,6 Mo si les plays sont les mêmes contre toutes les
-signatures et sans aucun contre ; de 5 à 7 Mo au plus, si aucun ne revient et si chaque contre est plein. **Le contre fait les trois quarts de ce plafond**, qu'une campagne courte n'approche pas. N'y sont pas les plays que d'autres
-listes ont découverts et auxquels celle-ci a accès. E17/3.2 le mesurera.
+Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer), **à 5 tirages par décision au lieu de 200**, limite 100 :
+
+| Campagnes | Parties | Plays au livre | Le plus petit | Le plus gros | Les dix |
+|---|---:|---:|---:|---:|---:|
+| dix, une graine | 800 | 622 | 0,04 Mo | 0,45 Mo | 2,1 Mo |
+| et dix, trois graines | 3 200 | 1 243 | 0,07 Mo | 1,1 Mo | 4,9 Mo |
+| et quatorze de la seconde passe | 4 320 | 1 461 | 0,14 Mo | 3,3 Mo | 12,4 Mo |
+
+- **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
+- **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
+- **Aucune coupe n'est proposée.** Dériver une liste prend 1 à 2 s et 160 Mo, dont l'essentiel à relire les 34 campagnes. À 200 tirages, rien n'est mesuré.
 
 <a id="riftbound"></a>
 ## Pour qui connaît le Play de Riftbound
@@ -356,32 +405,31 @@ La logique est reprise, jamais le code : aucune classe, aucun schéma, aucun fic
 [`counters-example.json`](../engine/counters-example.json) : neuf chaînes, toutes de l'arbre de *River Ward*, et cinq counters d'une seule carte. L'arbre d'*Alt Cunningham* n'y est pas : l'adversaire n'a aucune chaîne écrite. `PlayLibraryTest` la retrouve à l'octet.
 
 <a id="exemple-playbook"></a>
-### Deux playbooks
+### Un playbook
 
-Les deux mêmes parties, lues de chaque côté, avec cette bibliothèque : [`playbook-example-river.json`](playbook-example-river.json) pour *yyr_river*, premier joueur contre `bbg`, et
-[`playbook-example-hanako.json`](playbook-example-hanako.json) pour *hanako_control_bbg*, second contre `yyr`. `PlaybookExampleTest` les recalcule.
+[`playbook-example.json`](playbook-example.json) est celui de *yyr_river*, avec [sa bibliothèque](playbook-example-library.json) : 23 plays, 12 débuts. Les deux sortent d'**une vraie campagne courte**, douze parties à la graine 12 contre *hanako_control_bbg* et *ola_rrg*, `mcts` des deux côtés à 5 tirages, six chaînes et six counters gardés par
+siège. Il montre la forme : à une ou deux parties par nombre, il ne dit rien du deck. `PlaybookExampleTest` le redérive à l'octet, et `DeckPlaybookTest` tient ce qui suit.
 
 | Ce qui s'y lit | Où |
 |---|---|
-| **pas d'accès** | aucun play de *River Ward* n'est chez *hanako_control_bbg* |
-| **aucune ligne écrite** | tous les plays, à la position que personne n'a jouée |
-| **pesé** | `River Ward → Zetatech` : 2 parties, 1 victoire, value 38 |
-| **une ligne tenue après une autre carte** | *River Ward* : *Mantis Blades* ou *Meredith* suit d'abord, *Zetatech* vient dans la fenêtre. Tenue 2 fois, aucun DRIFT, et un contre relevé sur 0 partie |
-| **un DRIFT vers une carte qui n'est pas au livre** | `Alt → Hanako` : ligne `Alt → Hanako → Hanako`, +38, tenue 1 fois ; DRIFT vers *Chrome Reverie*, −3. `Alt → Hanako → Memory Relapse` vaut 38 aussi, l'ordre des cartes départage |
-| **un début qui est toute sa ligne** | `River Ward → Zetatech`, 38 : `outcomes` vaut `null` |
-| **un écart limité à la liste** | `River Ward → Mantis Blades → Zetatech → Zetatech`, au motif inventé |
+| **un poids par adversaire** | `Sketchy Ripper → Zetatech`, en premier : value 16 contre `rrg`, 7 contre `bbg` |
+| **aucune ligne écrite** | `Viktor Vektor → Adrenaline Converter`, second contre `rrg` |
+| **la ligne, un DRIFT et deux BREAK** | *Viktor Vektor*, premier contre `bbg`, [ci-dessous](#exemple-break) |
+| **une ligne tenue après une autre carte** | *River Ward*, second contre `rrg` : tenue 1 fois, et un contre relevé sur 0 partie |
+| **un début qui est toute sa ligne** | `Adam Smasher → Mandibular Upgrade`, second contre `bbg` : `outcomes` vaut `null` |
+| **pas d'accès** | aucun play de *Viktor Vektor* n'est dans le playbook de *hanako_control_bbg*, que le test dérive des mêmes parties, à l'autre position |
+
+**N'y sont pas** : un counter d'une seule carte, un écart, une part jouée pendant le tour adverse, deux campagnes additionnées. Les tests les déclarent.
 
 <a id="exemple-break"></a>
-**Un BREAK n'y est pas**, aucun des deux arbres n'en ayant. Les mêmes parties en portent un ailleurs, chez *hanako_control_bbg* : `Hanako → Hanako`, dont la ligne est de jouer *Alt Cunningham*, value 38. Ce début s'écrirait :
+**Le début *Viktor Vektor*, premier contre `bbg`** : 4 parties, 1 où *Adrenaline Converter* le suit et tient la ligne, 1 DRIFT vers *Mantis Blades*, 2 BREAK.
 
 ```json
-{"answer": "weighed", "campaigns": ["7b719fc7d0c8"], "games": 2, "wins": 1,
- "line": ["hanako-arasaka-daughter-of-the-emperor", "hanako-arasaka-daughter-of-the-emperor",
-          "alt-cunningham-soulkiller-architect"],
- "outcomes": {"held": {"games": 1, "wins": 1, "value": {"total": 38, "inWins": 38},
-                       "counter": {"games": 1, "none": 0, "cards": [{"card": "mantis-blades", "games": 1},
-                                   {"card": "sketchy-ripper", "games": 1}, {"card": "zetatech-faceplate", "games": 1}]}},
-              "drifts": [],
-              "break": {"games": 1, "wins": 0, "counter": {"games": 1, "none": 1, "cards": []}},
-              "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}
+{"answer": "weighed", "campaigns": ["7948046ef001"], "games": 4, "wins": 3,
+ "line": {"cards": ["viktor-vektor-sit-down-and-relax", "adrenaline-converter"], "links": [{"from": 1, "to": 0, "form": "equipped"}]},
+ "outcomes": {
+  "held": {"games": 1, "wins": 1, "value": {"games": 1, "total": 5, "inWins": 5}, "counter": {"games": 1, "none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 1}, {"card": "hanako-arasaka-daughter-of-the-emperor", "games": 1}, {"card": "three-mouths-one-desire", "games": 1}, {"card": "trust-no-one", "games": 1}]}},
+  "drifts": [{"card": "mantis-blades", "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 1, "value": {"total": 0, "inWins": 0}, "counter": {"games": 1, "none": 1, "cards": []}}],
+  "break": {"games": 2, "wins": 1, "counter": {"games": 2, "none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 2}, {"card": "chrome-reverie", "games": 1}, {"card": "jackie-welles-pour-one-out-for-me", "games": 2}, {"card": "peace-offering", "games": 2}, {"card": "three-mouths-one-desire", "games": 1}]}},
+  "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}
 ```

@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/playbook.schema.json",
   "title": "Cyberpunk TCG — le playbook d'une liste",
   "description": "Ce que pèsent les plays pour une liste, par signature adverse et par position : le fichier suivi `Resources/Decks/{slug}.playbook.json`. Le document : `document/playbook/README.md#playbook`.",
-  "$comment": "Version 1.0 (cyberpunk E17/1.3, ADR 0927 à 0929, 0931 et 0932). Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit : un schéma ne sait pas les tenir.",
+  "$comment": "Version 2.0 (cyberpunk E17/3.2, ADR 0936, 0941, 0949, 0950 et 0952) : un play et un début y sont nommés par leurs cartes ET leurs liens, un counter d'une seule carte y entre, et la value d'une ligne tenue dit sur combien de parties elle est prise. La 1.0 (E17/1.3), qui les nommait par leurs seules cartes, n'a jamais été écrite par rien. Ajouter est une version mineure ; retirer, renommer ou changer un sens est une majeure (ADR 0911). L'ordre, l'empreinte, les sommes, l'accès, et qu'un play cité soit dans la bibliothèque, le document les dit et `Playbook/PlaybookGuard` les tient : un schéma ne sait pas.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
   "properties": {
     "format": {
       "description": "La version du fichier.",
-      "const": "1.0"
+      "const": "2.0"
     },
     "fingerprint": {
       "description": "SHA-256 de toutes les autres clefs, dans l'ordre de ce schéma, en JSON compact.",
@@ -101,7 +101,7 @@
       }
     },
     "plays": {
-      "description": "Les plays auxquels la liste a accès, sans les écartés, dans l'ordre de `cards`, le plus court d'abord quand l'un commence l'autre. Un play absent d'ici et de `discarded`, et découvert dans la bibliothèque, est un play auquel la liste n'a pas accès.",
+      "description": "Les plays auxquels la liste a accès, sans les écartés, dans l'ordre de la bibliothèque. Un play absent d'ici et de `discarded`, et découvert dans la bibliothèque, est un play auquel la liste n'a pas accès.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -125,16 +125,25 @@
         "additionalProperties": false,
         "required": [
           "cards",
+          "links",
           "reason"
         ],
         "properties": {
           "cards": {
-            "description": "Le play, par ses cartes.",
+            "description": "Ses cartes.",
             "type": "array",
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 4,
             "items": {
               "$ref": "#/$defs/Card"
+            }
+          },
+          "links": {
+            "description": "Ce qui les lie, comme dans la bibliothèque ; avec `cards`, son identité. Vide pour un counter d'une seule carte.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/Link"
             }
           },
           "reason": {
@@ -151,6 +160,39 @@
       "description": "Une carte du corpus, par sa clef : `mantis-blades`.",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Link": {
+      "description": "Un lien réel : la carte `from` a agi sur la carte `to`. `from` peut être jouée avant ou après `to`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "form"
+      ],
+      "properties": {
+        "from": {
+          "description": "Le rang dans `cards`, compté de 0, de la carte qui a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "to": {
+          "description": "Le rang de celle sur qui elle a agi.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "form": {
+          "description": "`equipped`, posée sur elle ; `played`, jouée ou appelée par son effet ; `targeted`, touchée par son effet ; `triggered`, dont elle a déclenché une capacité.",
+          "enum": [
+            "equipped",
+            "played",
+            "targeted",
+            "triggered"
+          ]
+        }
+      }
     },
     "Signature": {
       "description": "Le code de domaines d'un deck, tel que `Deck/CyberpunkDomainCode` l'écrit.",
@@ -249,16 +291,25 @@
       "additionalProperties": false,
       "required": [
         "cards",
+        "links",
         "matchups"
       ],
       "properties": {
         "cards": {
-          "description": "Le play, par ses cartes : tout ce qui est recopié de la bibliothèque.",
+          "description": "Ses cartes, dans l'ordre de jeu ; une seule pour un counter d'une carte, et pour lui seul.",
           "type": "array",
-          "minItems": 2,
+          "minItems": 1,
           "maxItems": 4,
           "items": {
             "$ref": "#/$defs/Card"
+          }
+        },
+        "links": {
+          "description": "Ce qui les lie, comme dans la bibliothèque ; avec `cards`, son identité. Vide pour un counter d'une seule carte.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
           }
         },
         "matchups": {
@@ -297,16 +348,25 @@
       "additionalProperties": false,
       "required": [
         "cards",
+        "links",
         "matchups"
       ],
       "properties": {
         "cards": {
-          "description": "Le début.",
+          "description": "Les cartes du début.",
           "type": "array",
           "minItems": 1,
           "maxItems": 3,
           "items": {
             "$ref": "#/$defs/Card"
+          }
+        },
+        "links": {
+          "description": "Ce qui les lie, comme dans la bibliothèque ; avec `cards`, son identité. Vide pour une seule carte.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Link"
           }
         },
         "matchups": {
@@ -341,7 +401,7 @@
       }
     },
     "PlayAnswer": {
-      "description": "L'une de deux réponses, jamais mêlées.",
+      "description": "L'une de trois réponses, jamais mêlées.",
       "anyOf": [
         {
           "description": "Aucune campagne n'a écrit sa ligne : son poids est inconnu, il n'est pas nul. Aucun nombre n'est admis ici.",
@@ -357,7 +417,7 @@
           }
         },
         {
-          "description": "Pesé, tant de parties.",
+          "description": "Une chaîne pesée, tant de parties.",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -393,6 +453,54 @@
             "value": {
               "description": "La value du play, à sa fois retenue.",
               "$ref": "#/$defs/Value"
+            },
+            "unitsGained": {
+              "description": "À côté de la value, qui ne les compte pas : les Units qui peuvent attaquer gagnées par la liste. Ces quatre clefs manquent si une des campagnes ne les a pas relevées.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalUnitsGained": {
+              "description": "Celles que l'adversaire a gagnées.",
+              "$ref": "#/$defs/Value"
+            },
+            "stealsGained": {
+              "description": "Les Gigs que les Units gagnées peuvent voler.",
+              "$ref": "#/$defs/Value"
+            },
+            "rivalStealsGained": {
+              "description": "Ceux que celles de l'adversaire peuvent voler.",
+              "$ref": "#/$defs/Value"
+            },
+            "counters": {
+              "description": "Ce que ses cartes ont fait à l'adversaire, une ligne par forme et par cibles ; absente, aucun counter n'y a été fait.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Mark"
+              }
+            }
+          }
+        },
+        {
+          "description": "Un counter d'une seule carte, pesé forme par forme. Deux formes peuvent être de la même partie : il n'a pas de nombre de parties à lui.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "counters"
+          ],
+          "properties": {
+            "answer": {
+              "const": "weighed"
+            },
+            "counters": {
+              "description": "Une ligne par forme et par cibles qu'une campagne a écrite, dans l'ordre d'une synthèse ; une ligne absente est inconnue, pas nulle.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/Counting"
+              }
             }
           }
         }
@@ -494,12 +602,30 @@
               "minimum": 0
             },
             "line": {
-              "description": "Sa ligne : le play du livre qui commence par lui, ou qui est lui, dont la value totale est la plus grande ; à égalité le plus court, puis l'ordre des cartes.",
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 4,
-              "items": {
-                "$ref": "#/$defs/Card"
+              "description": "Sa ligne : le play de ce playbook qui commence par lui, ou qui est lui, dont la value totale est la plus grande ; à égalité le plus court, puis l'ordre des cartes et des liens.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cards",
+                "links"
+              ],
+              "properties": {
+                "cards": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "#/$defs/Card"
+                  }
+                },
+                "links": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/Link"
+                  }
+                }
               }
             },
             "outcomes": {
@@ -540,7 +666,7 @@
           ],
           "properties": {
             "games": {
-              "description": "Les parties où la carte suivante de la ligne est jouée dans la fenêtre, même après une autre carte liée.",
+              "description": "Les parties où la chaîne que la ligne continue est jouée dans la fenêtre, même après une autre carte liée.",
               "type": "integer",
               "minimum": 0
             },
@@ -550,8 +676,29 @@
               "minimum": 0
             },
             "value": {
-              "description": "Celle du début et de cette carte, à sa fois retenue.",
-              "$ref": "#/$defs/Value"
+              "description": "Celle du début et de cette carte, à sa fois retenue, sur les parties des campagnes qui ont écrit cette chaîne.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "games",
+                "total",
+                "inWins"
+              ],
+              "properties": {
+                "games": {
+                  "description": "Ses parties, à diviser par elles : moins que l'issue si une campagne a écrit le début sans la chaîne.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total": {
+                  "description": "La somme sur les parties, en points.",
+                  "type": "integer"
+                },
+                "inWins": {
+                  "description": "La part faite dans les parties gagnées.",
+                  "type": "integer"
+                }
+              }
             },
             "counter": {
               "$ref": "#/$defs/Counter"
@@ -559,7 +706,7 @@
           }
         },
         "drifts": {
-          "description": "Les DRIFT, un par carte, dans l'ordre des octets ; `[]`, aucun.",
+          "description": "Les DRIFT, un par branche, dans l'ordre des cartes puis des liens ; `[]`, aucun.",
           "type": "array",
           "uniqueItems": true,
           "items": {
@@ -568,6 +715,7 @@
             "additionalProperties": false,
             "required": [
               "card",
+              "links",
               "games",
               "wins",
               "value",
@@ -575,11 +723,20 @@
             ],
             "properties": {
               "card": {
-                "description": "La carte qui a suivi à la place ; avec le début, elle dit la dérive, qui peut n'être aucun play de la bibliothèque.",
+                "description": "La carte qui a suivi à la place ; avec le début, elle dit la dérive, qui peut n'être aucun play de la bibliothèque. Ce peut être celle de la ligne, liée autrement.",
                 "$ref": "#/$defs/Card"
               },
+              "links": {
+                "description": "Ce qui la lie au début ; son rang est le nombre de cartes du début.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/Link"
+                },
+                "minItems": 1
+              },
               "games": {
-                "description": "Les parties où elle a suivi la première et où la carte de la ligne n'a pas été jouée dans la fenêtre.",
+                "description": "Les parties où elle a suivi la première et où la ligne n'a pas été tenue ensuite.",
                 "type": "integer",
                 "minimum": 1
               },
@@ -592,7 +749,34 @@
                 "description": "La value de la dérive dans ces parties ; sa moyenne peut dépasser celle de la ligne.",
                 "$ref": "#/$defs/Value"
               },
+              "rivalTurn": {
+                "description": "Celles de ces parties où elle a été jouée pendant le tour adverse ; absente, aucune.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "games",
+                  "wins",
+                  "value"
+                ],
+                "properties": {
+                  "games": {
+                    "description": "Les parties.",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "wins": {
+                    "description": "Celles que la liste a gagnées.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "value": {
+                    "description": "Leur value.",
+                    "$ref": "#/$defs/Value"
+                  }
+                }
+              },
               "counter": {
+                "description": "Le contre de toutes les parties où cette carte a suivi la première, celles où la ligne a été tenue ensuite comprises : plus de parties que l'issue, parfois.",
                 "$ref": "#/$defs/Counter"
               }
             }
@@ -688,9 +872,251 @@
               "games": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "counters": {
+                "description": "Ce qu'elle a fait à la liste dans l'intervalle ; absente, elle n'a fait aucun counter.",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "description": "Un counter, par sa forme et ses cibles.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "form",
+                    "reduced",
+                    "games"
+                  ],
+                  "properties": {
+                    "form": {
+                      "description": "Défendre, attaquer ou contrôler.",
+                      "enum": [
+                        "defend",
+                        "attack",
+                        "control"
+                      ]
+                    },
+                    "reduced": {
+                      "description": "Ce qu'il a réduit, dans l'ordre de l'énumération.",
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "target",
+                          "total"
+                        ],
+                        "properties": {
+                          "target": {
+                            "description": "Ce qui est réduit.",
+                            "enum": [
+                              "chain",
+                              "power",
+                              "gigs",
+                              "eddies",
+                              "cards",
+                              "tempo"
+                            ]
+                          },
+                          "total": {
+                            "description": "La somme sur les parties, à l'unité de la cible.",
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "games": {
+                      "description": "Les parties.",
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
               }
             }
           }
+        }
+      }
+    },
+    "Mark": {
+      "description": "Un counter que les cartes d'une chaîne ont fait.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "reduced",
+        "games",
+        "wins",
+        "taken"
+      ],
+      "properties": {
+        "form": {
+          "description": "Défendre, attaquer ou contrôler.",
+          "enum": [
+            "defend",
+            "attack",
+            "control"
+          ]
+        },
+        "reduced": {
+          "description": "Ce qu'il a réduit, dans l'ordre de l'énumération.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target",
+              "total",
+              "inWins"
+            ],
+            "properties": {
+              "target": {
+                "description": "Ce qui est réduit.",
+                "enum": [
+                  "chain",
+                  "power",
+                  "gigs",
+                  "eddies",
+                  "cards",
+                  "tempo"
+                ]
+              },
+              "total": {
+                "description": "La somme sur les parties, à l'unité de la cible.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "inWins": {
+                "description": "La part faite dans les parties gagnées.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "games": {
+          "description": "Les parties de la chaîne où il a eu lieu.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "taken": {
+          "description": "Ce qu'il a pris, à l'échelle de la value.",
+          "$ref": "#/$defs/Value"
+        },
+        "unitsRemoved": {
+          "description": "Les Units adverses retirées ou retenues ; absente si une des campagnes ne les a pas relevées.",
+          "$ref": "#/$defs/Value"
+        },
+        "stealsRemoved": {
+          "description": "Les vols qu'elles pouvaient faire ; absente de même. Aucun classement ne le lit, ni `taken`.",
+          "$ref": "#/$defs/Value"
+        }
+      }
+    },
+    "Counting": {
+      "description": "Un counter d'une seule carte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "reduced",
+        "campaigns",
+        "games",
+        "wins",
+        "taken",
+        "value"
+      ],
+      "properties": {
+        "form": {
+          "description": "Défendre, attaquer ou contrôler.",
+          "enum": [
+            "defend",
+            "attack",
+            "control"
+          ]
+        },
+        "reduced": {
+          "description": "Ce qu'il a réduit, dans l'ordre de l'énumération.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target",
+              "total",
+              "inWins"
+            ],
+            "properties": {
+              "target": {
+                "description": "Ce qui est réduit.",
+                "enum": [
+                  "chain",
+                  "power",
+                  "gigs",
+                  "eddies",
+                  "cards",
+                  "tempo"
+                ]
+              },
+              "total": {
+                "description": "La somme sur les parties, à l'unité de la cible.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "inWins": {
+                "description": "La part faite dans les parties gagnées.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "campaigns": {
+          "description": "Les campagnes dont ces nombres sont la somme, dans l'ordre de celles du matchup : celles qui ont écrit la ligne, et elles seules.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/Campaign"
+          }
+        },
+        "games": {
+          "description": "Les parties où il a eu lieu.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "description": "Celles que la liste a gagnées.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "taken": {
+          "description": "Ce qu'il a pris, à l'échelle de la value.",
+          "$ref": "#/$defs/Value"
+        },
+        "value": {
+          "description": "La value de sa fenêtre.",
+          "$ref": "#/$defs/Value"
+        },
+        "unitsRemoved": {
+          "description": "Les Units adverses retirées ou retenues ; absente si une des campagnes ne les a pas relevées.",
+          "$ref": "#/$defs/Value"
+        },
+        "stealsRemoved": {
+          "description": "Les vols qu'elles pouvaient faire ; absente de même. Aucun classement ne le lit, ni `taken`.",
+          "$ref": "#/$defs/Value"
         }
       }
     }

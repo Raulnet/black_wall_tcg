@@ -31,10 +31,16 @@ final readonly class ComboIndex
         return $this->rows->of($campaign);
     }
 
+    /** @return list<Row> the lines it holds, up to date or not */
+    public function stored(SimulationCampaign $campaign): array
+    {
+        return $this->performances->rowsOf((int) $campaign->getId());
+    }
+
     /** @param list<Row> $rows */
     public function holds(SimulationCampaign $campaign, array $rows): bool
     {
-        return $this->performances->rowsOf((int) $campaign->getId()) == $rows;
+        return $this->stored($campaign) == $rows;
     }
 
     /** @param list<Row> $rows */
