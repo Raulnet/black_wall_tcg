@@ -11,11 +11,13 @@ use App\Plugin\CyberpunkTCG\Command\CyberpunkPlaybookDeriveCommand;
 use App\Plugin\CyberpunkTCG\Command\CyberpunkPlaybookShowCommand;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
+use App\Plugin\CyberpunkTCG\Playbook\BookReader;
 use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlaysFile;
 use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Playbook\StoredBook;
 use App\Plugin\CyberpunkTCG\Playbook\StoredDeckPlaybooks;
 use App\Plugin\CyberpunkTCG\Playbook\StoredLibraryCampaigns;
+use App\Plugin\CyberpunkTCG\Playbook\WrittenIndex;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboIndex;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\DeckAccess;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
@@ -62,17 +64,20 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         mkdir(\dirname($this->path(BookFiles::playbook('community/x'))), 0o777, true);
         mkdir(\dirname($this->path(BookFiles::LIBRARY)), 0o777, true);
         $this->discard([]);
+        $files = new BookFiles($this->root);
+        $discarded = new DiscardedPlaysFile($this->root, $lists, $this->service(DeckAccess::class));
         $this->tester = new CommandTester(new CyberpunkPlaybookDeriveCommand(
             $this->service(GameRepository::class),
             $this->service(SimulationCampaignRepository::class),
             $lists,
             new StoredBook(
                 $this->service(StoredLibraryCampaigns::class),
-                new DiscardedPlaysFile($this->root, $lists, $this->service(DeckAccess::class)),
+                $discarded,
                 new PlayLibrary(),
                 $this->service(StoredDeckPlaybooks::class),
             ),
-            new BookFiles($this->root),
+            new WrittenIndex(new BookReader($files, $lists), $discarded),
+            $files,
         ));
     }
 
@@ -92,19 +97,24 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         $this->store(ShortCampaign::STUDIED);
         $this->store(self::OTHER, 13);
 
-        $this->derives(Command::FAILURE, ['--check' => true], '3 fichier(s) ne sont pas');
-        $this->derives(Command::SUCCESS, ['--dry-run' => true], '3 fichier(s) changeraient');
+        $this->derives(Command::FAILURE, ['--check' => true], '4 fichier(s) ne sont pas');
+        $this->derives(Command::SUCCESS, ['--dry-run' => true], '4 fichier(s) changeraient');
         self::assertSame([], $this->written());
 
-        $this->derives(Command::SUCCESS, [], '3 fichier(s) changés');
+        $this->derives(Command::SUCCESS, [], '4 fichier(s) changés');
         $book = $this->written();
         self::assertSame(
-            [BookFiles::playbook(self::OTHER), BookFiles::playbook(ShortCampaign::STUDIED), BookFiles::LIBRARY],
+            [
+                BookFiles::playbook(self::OTHER),
+                BookFiles::playbook(ShortCampaign::STUDIED),
+                BookFiles::LIBRARY,
+                BookFiles::INDEX,
+            ],
             array_keys($book),
         );
         $this->derives(Command::SUCCESS, [], 'aucun fichier ne change');
         self::assertSame($book, $this->written());
-        $this->derives(Command::SUCCESS, ['--check' => true], 'sont ceux que ces campagnes donnent');
+        $this->derives(Command::SUCCESS, ['--check' => true], 'sont ceux que les campagnes en base donnent');
 
         // The second pass of the series reads what was written.
         self::assertNotSame([], (new BookPlays($this->root, $this->service(DeckAccess::class)))->all());
@@ -114,7 +124,7 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
     {
         $this->store(ShortCampaign::STUDIED);
         $this->derives(Command::SUCCESS, []);
-        foreach ([BookFiles::LIBRARY, BookFiles::playbook(ShortCampaign::STUDIED)] as $file) {
+        foreach ([BookFiles::LIBRARY, BookFiles::INDEX, BookFiles::playbook(ShortCampaign::STUDIED)] as $file) {
             $text = (string) file_get_contents($this->path($file));
             file_put_contents($this->path($file), $text.' ');
 
@@ -160,6 +170,28 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         $this->derives(Command::FAILURE, ['--check' => true], '1 fichier(s) ne sont pas');
 
         $this->derives(Command::FAILURE, ['--deck' => 'ola_rrg'], 'Elles étudient : yyr, yyr_river');
+    }
+
+    /** Once the campaigns are gone from the database: the same index, from the library on the disk. */
+    public function testTheIndexAloneIsWrittenFromTheLibraryWithoutACampaign(): void
+    {
+        $this->derives(Command::FAILURE, ['--index' => true], 'Aucun livre n\'est écrit');
+        $this->store(ShortCampaign::STUDIED);
+        $this->derives(Command::SUCCESS, []);
+        $book = $this->written();
+        $this->manager->getConnection()->executeStatement('DELETE FROM simulation_campaigns');
+        $this->derives(Command::FAILURE, [], 'Aucune campagne finie');
+
+        unlink($this->path(BookFiles::INDEX));
+        $this->derives(Command::FAILURE, ['--index' => true, '--check' => true], 'ce que la bibliothèque écrite donne');
+        $this->derives(Command::SUCCESS, ['--index' => true], '1 fichier(s) changés');
+        self::assertSame($book, $this->written());
+        $this->derives(Command::SUCCESS, ['--index' => true, '--check' => true]);
+
+        $this->discardFirst();
+        $this->derives(Command::FAILURE, ['--index' => true], 'ne porte pas les plays écartés');
+        $this->derives(Command::INVALID, ['--index' => true, '--deck' => self::OTHER], 'sans `--deck`');
+        self::assertSame($book, $this->written());
     }
 
     /** What stops it says what to do, and nothing is written. */
@@ -264,7 +296,7 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
     {
         $files = new BookFiles($this->root);
         $written = [];
-        foreach ([...$files->playbooks(), BookFiles::LIBRARY] as $file) {
+        foreach ([...$files->playbooks(), BookFiles::LIBRARY, BookFiles::INDEX] as $file) {
             $written[$file] = $files->text($file);
         }
 

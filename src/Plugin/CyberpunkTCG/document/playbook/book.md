@@ -44,6 +44,29 @@ La bibliothèque porte **996 plays**. Une liste a dans son playbook ceux dont el
 
 **Un poids repose souvent sur une seule partie.** Un poids est une chaîne, pour une liste, contre un adversaire et à une position. Sur les 1590 poids où elle a été jouée, 1262 (79 %) le sont d'une seule partie ; le plus fourni en a 7.
 
+<a id="index"></a>
+## Les plays rangés par leurs cartes
+
+[L'index](README.md#index-des-plays) mène d'une carte à ses pools de cartes, et d'un pool à ses plays. Un play est sous un pool et un seul ; ceux qui sont écartés pour tous les decks n'y sont pas.
+
+| L'index |  |
+| --- | ---: |
+| Cartes | 85 |
+| Pools | 667 |
+| — d'une carte | 56 |
+| — de deux cartes | 275 |
+| — de trois cartes | 266 |
+| — de quatre cartes | 70 |
+| Plays | 996 |
+| Pools d'un seul play | 481 |
+| Pools de plusieurs plays | 186 |
+| — leurs plays | 515 |
+| Plays du plus grand pool | 12 |
+| Pools de la carte qui en a le plus | 123 |
+| Taille du fichier, en octets | 395693 |
+
+Le plus grand pool : `river-ward-detective-on-the-hunt`, `zetatech-faceplate`. La carte qui a le plus de pools : `zetatech-faceplate`.
+
 <a id="issues"></a>
 ## La ligne tenue, le DRIFT et le BREAK
 

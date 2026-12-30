@@ -337,10 +337,11 @@ cyberpunk-playbook-series: ## Play the campaigns the Cyberpunk playbook is made 
 	docker compose exec $(if $(filter -v%,$(ARGS)),,-T) php php -d memory_limit=1G bin/console cyberpunk:playbook:series $(ARGS)
 
 ## cyberpunk-playbook-derive: Le livre, bibliothèque et playbooks, dérivé des campagnes stockées (cyberpunk E17/4.1)
-# Écrit `Resources/Plays/library.json` et `Resources/Decks/{liste}.playbook.json`, suivis par git, depuis les campagnes finies du
+# Écrit `Resources/Plays/library.json`, `index.json` à côté et `Resources/Decks/{liste}.playbook.json`, suivis par git, depuis les campagnes finies du
 # scénario de la série ci-dessus. Ne joue rien, n'interroge pas le moteur ; il faut l'index des combos à jour. la cible `-check` compare sans
 # écrire : elle demande les campagnes en base, donc il n'est pas dans `rules-check`. `--deck=` redérive la bibliothèque aussi.
-cyberpunk-playbook-derive: ## Derive the Cyberpunk library of plays and the playbooks from the stored campaigns (ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…")
+# `--index` n'écrit que l'index des plays, de la bibliothèque écrite, sans base (cyberpunk E18/2.4).
+cyberpunk-playbook-derive: ## Derive the Cyberpunk library of plays and the playbooks from the stored campaigns (ARGS=--dry-run, ARGS=--index, ARGS="--deck=yyr", ARGS="--scenario=…")
 	docker compose exec -T php php -d memory_limit=1G bin/console cyberpunk:playbook:derive $(ARGS)
 
 cyberpunk-playbook-derive-check: ## Fail when the tracked library or a playbook is not what the stored campaigns give (writes nothing)

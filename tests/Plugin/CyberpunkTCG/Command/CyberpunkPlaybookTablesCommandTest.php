@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Command;
 use App\Plugin\CyberpunkTCG\Command\CyberpunkPlaybookTablesCommand;
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
 use App\Plugin\CyberpunkTCG\Playbook\BookReader;
+use App\Plugin\CyberpunkTCG\Playbook\PlayIndex;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -65,6 +66,13 @@ final class CyberpunkPlaybookTablesCommandTest extends KernelTestCase
         unlink($this->root.'/'.BookFiles::playbook('yyr_river'));
         $this->runs(Command::FAILURE, [], 'Aucun playbook n\'est écrit');
 
+        unlink($this->root.'/'.BookFiles::INDEX);
+        $this->runs(Command::FAILURE, [], 'index.json n\'est pas écrit');
+
+        $this->book();
+        $this->book(library: 'library-example.json', indexed: false);
+        $this->runs(Command::FAILURE, [], 'index.json ne sort pas de la bibliothèque écrite');
+
         $this->book(library: 'library-example.json');
         $this->runs(Command::FAILURE, [], 'ne sort pas de la bibliothèque écrite');
         self::assertFileDoesNotExist($this->root.'/'.self::PAGE);
@@ -76,10 +84,14 @@ final class CyberpunkPlaybookTablesCommandTest extends KernelTestCase
         $this->runs(Command::SUCCESS, ['--check' => true], 'celle que le livre donne', \dirname(__DIR__, 4));
     }
 
-    private function book(string $library = 'playbook-example-library.json'): void
+    private function book(string $library = 'playbook-example-library.json', bool $indexed = true): void
     {
         copy(self::EXAMPLES.$library, $this->root.'/'.BookFiles::LIBRARY);
         copy(self::EXAMPLES.'playbook-example.json', $this->root.'/'.BookFiles::playbook('yyr_river'));
+        if ($indexed) {
+            $of = json_decode((string) file_get_contents(self::EXAMPLES.$library), true, 512, \JSON_THROW_ON_ERROR);
+            file_put_contents($this->root.'/'.BookFiles::INDEX, PlayIndex::text(PlayIndex::of($of)));
+        }
     }
 
     /** @param array<string, mixed> $input */

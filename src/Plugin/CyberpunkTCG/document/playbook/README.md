@@ -7,11 +7,11 @@ Un play est **une suite de deux à quatre cartes liées qu'une campagne a fait d
 
 Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-combo-qui-change-en-route-est-un-drift-interrompu-sans-chemin-valide-un-break.md) (DRIFT et BREAK), de
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
-l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
+l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque, son index et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
 
 - **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.0` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
-- **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index) ; rien ne le dérive encore.
+- **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -259,7 +259,7 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 **Une carte mène à des pools de cartes, un pool de cartes mène à un pool de plays**, d'ordres et d'intentions différents ([ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)).
 Des cartes en main et sur le board, on arrive ainsi aux plays qu'elles permettent, sans relire toute la bibliothèque.
 
-**C'est un contrat : aucun code ne l'écrit encore** (E18/2.4). L'index se tire de la bibliothèque seule, sans campagne, et ne change rien en elle. Son schéma est [`PlayIndex.schema.json`](../../Resources/Schema/PlayIndex.schema.json), en `1.0`. *(proposé)* Il vit dans un fichier à part, `Resources/Plays/index.json`, suivi par git.
+[`PlayIndex`](../../Playbook/PlayIndex.php) le tire de la bibliothèque seule, sans campagne et sans rien changer en elle : la même bibliothèque donne le même fichier, à l'octet. [La commande du livre](#deriver) l'écrit. Ce qu'il porte est décidé par l'[ADR 0964](../../../../../docs/adr/0964-les-sept-lectures-du-contrat-de-l-index-des-plays-sont-validees-ce-qu-une-chaine-rapporte-se-releve-a-part.md). Son schéma est [`PlayIndex.schema.json`](../../Resources/Schema/PlayIndex.schema.json), en `1.0`. Il vit dans un fichier à part, `Resources/Plays/index.json`, suivi par git.
 
 | Clef | Ce qu'elle porte |
 |---|---|
@@ -276,7 +276,7 @@ Des cartes en main et sur le board, on arrive ainsi aux plays qu'elles permetten
 - **Il ignore les répétitions** : `River Ward → Zetatech → River Ward` est sous le pool de *River Ward* et *Zetatech*. Une carte répétée n'est pas toujours un second exemplaire : *River Ward* activé de nouveau en est un cas. [L'accès d'une liste](../engine/combos.md#acces) ne compte pas non plus les exemplaires, donc une liste qui a les cartes d'un pool a accès à tous ses plays.
 - **Un play est sous un pool et un seul**, celui de toutes ses cartes. `River Ward → Zetatech → Mandibular Upgrade` n'est pas sous le pool de *River Ward* et *Zetatech*.
 - **Une carte seule est un pool quand elle suffit à un play** : un counter d'une carte, ou une chaîne qui ne joue qu'elle, plusieurs fois. *Valentino Street Racer* est aujourd'hui le seul cas du second.
-- <a id="pool-adresse"></a>**Il est nommé par ses cartes, et par rien d'autre** *(proposé)*, comme un play l'est par ses cartes et ses liens. Si une adresse en a besoin, ce sera l'empreinte de ce nom, calculée [comme celle d'un play](#adresse) sur ses cartes séparées d'une espace, et écrite dans aucun fichier.
+- <a id="pool-adresse"></a>**Il est nommé par ses cartes, et par rien d'autre**, comme un play l'est par ses cartes et ses liens. Si une adresse en a besoin, ce sera l'empreinte de ce nom, calculée [comme celle d'un play](#adresse) sur ses cartes séparées d'une espace, et écrite dans aucun fichier.
 
 <a id="index-carte"></a>
 ### D'une carte vers ses pools
@@ -288,14 +288,14 @@ Tous les pools où la carte entre, elle seule comprise quand c'en est un, chacun
 
 Tous les plays de la bibliothèque faits de ces cartes et d'aucune autre. Chacun porte `cards`, dans l'ordre de jeu et avec ses répétitions, `links`, et [`intention`](#intention). Les deux premières [le nomment](#identite) : le reste se lit dans la bibliothèque, ou dans le playbook d'une liste pour son poids.
 
-- **Un play écarté pour tous n'y est pas** *(proposé)*, comme dans les playbooks. Un pool qui n'a plus de play disparaît, et une carte qui n'a plus de pool aussi.
-- **Un play écarté pour une liste seulement y reste** *(proposé)* : l'index vaut pour tous les decks. Qui joue cette liste lit l'écart [dans son playbook](#ecart-local).
+- **Un play écarté pour tous n'y est pas**, comme dans les playbooks. Un pool qui n'a plus de play disparaît, et une carte qui n'a plus de pool aussi.
+- **Un play écarté pour une liste seulement y reste** : l'index vaut pour tous les decks. Qui joue cette liste lit l'écart [dans son playbook](#ecart-local).
 - **L'ordre** : les plays sont dans celui de la bibliothèque ; les pools, carte par carte, le plus court d'abord quand l'un commence l'autre ; les cartes, par octets.
 
 <a id="intention"></a>
 ### L'intention d'un play
 
-**« Intention » est le mot de Raulnet. L'index y écrit ce que la bibliothèque porte** *(proposé)* : [la catégorie](#categorie) du play, et pour un counter sa forme et ses cibles, recopiées d'elle. `null` dit que la bibliothèque n'a pas de catégorie pour ce play.
+**« Intention » est le mot de Raulnet. L'index y écrit ce que la bibliothèque porte** : [la catégorie](#categorie) du play, et pour un counter sa forme et ses cibles, recopiées d'elle. `null` dit que la bibliothèque n'a pas de catégorie pour ce play.
 
 - **Ce sont des faits relevés, pas un but** : `counter` dit qu'une de ses cartes a pris quelque chose à l'adversaire dans une partie au moins, jamais qu'on l'avait joué pour cela.
 - **Cela sépare les counters des chaînes, et les counters entre eux.** `River Ward → Mandibular Upgrade` a deux plays : posée sur *River Ward*, une chaîne ; jouée par lui, une chaîne et un counter qui défend les Gigs.
@@ -310,28 +310,33 @@ Pour des cartes données, celles d'une main et d'un board :
 | Le pool est | Quand | Ce qui se dit |
 |---|---|---|
 | **complet** | toutes ses cartes y sont | rien ne manque |
-| **approché** *(proposé)* | une au moins y est, une au moins manque | **les cartes qui manquent, nommées**, sans seuil ni note |
+| **approché** | une au moins y est, une au moins manque | **les cartes qui manquent, nommées**, sans seuil ni note |
 
 Un pool dont aucune carte n'est là n'est pas approché. Cette réponse se calcule quand on la demande : elle n'est pas dans le fichier. La chance de piocher ce qui manque est à E18/2.3.
+
+<a id="lire-index"></a>
+[`PlayPools`](../../Playbook/PlayPools.php) la donne, sans base : construit une fois de l'index, il répond ensuite sans relire aucun fichier.
+
+```php
+$pools = new PlayPools($book->index());   // BookReader : refusé si l'index ne sort pas de la bibliothèque écrite
+$pools->of(['river-ward-detective-on-the-hunt', 'zetatech-faceplate']);
+// ['complete' => [['cards', 'plays'], …], 'approached' => [['cards', 'missing', 'plays'], …]]
+```
+
+- **Une seule carte se demande de même.** Une carte répétée compte une fois, et l'ordre ne compte pas.
+- **Les deux listes sont dans l'ordre de l'index** : rien n'y est classé, pas même par le nombre de cartes qui manquent.
+- **Une carte d'aucun play n'ouvre rien, et la réponse ne le dit pas** : un nom mal écrit se lit de même. Qui reçoit un nom d'un humain le vérifie avant.
 
 **Un pool complet ne dit pas qu'un de ses plays peut être joué** : le play peut demander un second exemplaire, un ordre que le board ne permet plus, ou des €$. L'index mène aux plays, il ne juge pas la position.
 
 <a id="taille-index"></a>
 ### Sa taille, mesurée
 
-Calculée une fois sur [le premier livre](#livre), au format de l'exemple. Ses 996 plays font **667 pools pour 85 cartes** :
-
-| | |
-|---|---:|
-| pools d'une, deux, trois, quatre cartes | 56, 275, 266, 70 |
-| pools d'un seul play | 481 |
-| pools de plusieurs plays, et leurs plays | 186, 515 |
-| le plus gros, *River Ward* et *Zetatech* | 12 plays |
-| la carte qui a le plus de pools, *Zetatech* | 123 |
+**Le premier livre donne 667 pools pour 85 cartes et 996 plays, et le fichier pèse 395 693 octets**, dont 0,12 Mo pour le premier niveau. Les autres comptes sont dans [les tables du livre](book.md#index), réécrites avec lui. C'est moins que [la bibliothèque](#taille), 0,54 Mo.
 
 | Où il s'écrit | Taille | Ce que cela demande |
 |---|---:|---|
-| **un fichier à part** *(proposé)* | 0,40 Mo, dont 0,12 pour le premier niveau | rien d'autre ne change |
+| **un fichier à part** | 0,40 Mo, dont 0,12 pour le premier niveau | rien d'autre ne change : c'est ce qui est fait |
 | une clef de plus dans la bibliothèque | 0,93 Mo au lieu de 0,54 | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
 
 Nommer les plays et les pools par une empreinte de douze caractères ramènerait le fichier à 0,1 Mo, mais il ne se lirait plus sans la bibliothèque à côté.
@@ -525,8 +530,9 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 
 ```bash
 make cyberpunk-playbook-derive ARGS=--dry-run        # ce qui changerait, sans rien écrire
-make cyberpunk-playbook-derive                       # écrit la bibliothèque et tous les playbooks
-make cyberpunk-playbook-derive ARGS="--deck=yyr"     # la bibliothèque et ce seul playbook
+make cyberpunk-playbook-derive                       # écrit la bibliothèque, son index et tous les playbooks
+make cyberpunk-playbook-derive ARGS="--deck=yyr"     # la bibliothèque, son index et ce seul playbook
+make cyberpunk-playbook-derive ARGS=--index          # l'index seul, de la bibliothèque écrite, sans base
 make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non nul si un fichier suivi diffère
 ```
 
@@ -536,7 +542,8 @@ make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non n
 - **Tout est dérivé avant d'écrire** : une erreur laisse les fichiers comme ils étaient. Rejouée sur les mêmes campagnes, elle ne change aucun fichier.
 - **Un playbook qu'aucune campagne n'étudie plus est supprimé**, et le tableau le dit « en trop » : la bibliothèque qu'il cite n'existe plus.
 - **`--deck=` redérive aussi la bibliothèque.** Si elle change, les autres playbooks ne vont plus avec elle : la commande les nomme, et les laisse.
-- **`--check` demande les campagnes en base** : il n'est pas dans `make rules-check`. **Un fichier absent est une différence.**
+- **`--index` n'écrit que [l'index](#index-des-plays)** ([`WrittenIndex`](../../Playbook/WrittenIndex.php)), et ne lit que la bibliothèque écrite et [les plays écartés](#ecarter) : ni base, ni campagne. Il s'arrête si les écarts ont changé depuis cette bibliothèque. Avec `--check`, il ne vérifie que l'index ; un test le fait aussi.
+- **`--check` seul demande les campagnes en base** : il n'est pas dans `make rules-check`. **Un fichier absent est une différence.**
 - **Après une dérivation, `make cyberpunk-playbook-tables`** réécrit [les tables du livre](#livre).
 
 <a id="erreurs"></a>
@@ -549,6 +556,8 @@ make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non n
 | deux campagnes ne s'additionnent pas, ou n'ont pas la même échelle | pareil : le livre est fait de l'une ou de l'autre |
 | l'index d'une campagne n'est pas ce que sa synthèse donne | `make cyberpunk-combos-index` |
 | des plays écartés ne sont pas dans la bibliothèque, ou leur fichier ne se lit pas | corriger [`discarded.json`](#ecarter) |
+| la bibliothèque écrite ne porte pas les plays écartés (`--index`) | dériver le livre entier : l'index suit |
+| `index.json` n'est pas écrit, ou ne sort pas de la bibliothèque écrite (en lisant le livre) | `make cyberpunk-playbook-derive ARGS=--index` |
 | aucune campagne n'étudie la liste | jouer la sienne, `make cyberpunk-playbook-series ARGS="--seeds=1 --deck=…"` |
 
 <a id="supprimer"></a>
@@ -561,14 +570,14 @@ docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_cam
 <a id="livre"></a>
 ## Le livre publié
 
-**[Ses tables](book.md)** : les plays et les débuts de chaque liste, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
+**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
 
 ```bash
 make cyberpunk-playbook-tables          # réécrit book.md depuis les fichiers du livre
 make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page diffère
 ```
 
-`cyberpunk:playbook:tables` ([`BookPage`](../../Playbook/Tables/BookPage.php)) ne lit que la bibliothèque et les playbooks : ni base, ni campagne, ni moteur. Une bibliothèque et un playbook qui ne sortent pas de la même dérivation l'arrêtent. Un test tient aussi la page : il est rouge tant qu'un livre redérivé n'a pas ses tables.
+`cyberpunk:playbook:tables` ([`BookPage`](../../Playbook/Tables/BookPage.php)) ne lit que la bibliothèque, son index et les playbooks : ni base, ni campagne, ni moteur. Une bibliothèque et un playbook, ou un index, qui ne sortent pas de la même dérivation l'arrêtent. Un test tient aussi la page : il est rouge tant qu'un livre redérivé n'a pas ses tables.
 
 <a id="limites-du-livre"></a>
 ### Ce qu'il ne permet pas de dire

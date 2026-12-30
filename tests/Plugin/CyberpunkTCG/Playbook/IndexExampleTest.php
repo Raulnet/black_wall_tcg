@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
+use App\Plugin\CyberpunkTCG\Playbook\PlayIndex;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -118,6 +119,22 @@ final class IndexExampleTest extends TestCase
                 static fn (array $pool): bool => \in_array($card, $pool, true),
             )), $pools);
         }
+    }
+
+    /** The derivation of E18/2.4 gives it, to the byte: the example shows the format of the file too. */
+    public function testItIsWhatTheDerivationWritesOfTheseThreeCards(): void
+    {
+        $library = self::json('Resources/Plays/library.json');
+        $three = [self::MANDIBULAR, self::RIVER, self::ZETATECH];
+        $library['plays'] = array_filter(
+            $library['plays'],
+            static fn (array $play): bool => [] === array_diff($play['cards'], $three),
+        );
+
+        self::assertStringEqualsFile(
+            self::PLUGIN.'document/playbook/index-example.json',
+            PlayIndex::text(PlayIndex::of($library)),
+        );
     }
 
     /** What the document says of the example. */
