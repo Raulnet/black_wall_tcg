@@ -34,12 +34,12 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 693 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 699 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 545 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| millier | 15 177 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 15 180 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 508 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 375 | une date `AAAA-MM-JJ` |
-| unite | 638 | une unité collée (`px`, `ms`, `Mo`…) |
+| date | 10 376 | une date `AAAA-MM-JJ` |
+| unite | 639 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
 | url | 65 | une adresse |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 536 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 538 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 538 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 545 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 545 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 545 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 547 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 537 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 539 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 539 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 546 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 546 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 546 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 548 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

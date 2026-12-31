@@ -23,8 +23,8 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | Cyberpunk — E15 : Siège MCTS | 12/12 | 0 |
 | Cyberpunk — E16 : Values | 13/13 | 0 |
 | Cyberpunk — E17 : Playbook | 22/22 | 0 |
-| Cyberpunk — E18 : Plans de jeu et mulligan | 16/20 | 0 |
-| **Total** | **398/403** | **0** |
+| Cyberpunk — E18 : Plans de jeu et mulligan | 17/20 | 0 |
+| **Total** | **399/403** | **0** |
 
 ## cyberpunk
 
@@ -47,7 +47,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 12/12 | [README](E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](E16-values/README.md) |
 | E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 22/22 | [README](E17-playbook/README.md) |
-| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 16/20 | [README](E18-plans-de-jeu-et-mulligan/README.md) |
+| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 17/20 | [README](E18-plans-de-jeu-et-mulligan/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -500,7 +500,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.7](E18-plans-de-jeu-et-mulligan/2.7-la-derivation-choisit-les-campagnes-d-une-liste.md) — La dérivation choisit les campagnes d'une liste · V2
 - [x] [3.1](E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md) — Les plans d'un deck, dérivés · V3
 - [x] [3.2](E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md) — Le poids des cartes en main, dérivé · V3
-- [ ] [3.3](E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) — La réponse au mulligan confrontée à la mesure · V3
+- [x] [3.3](E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) — La réponse au mulligan confrontée à la mesure · V3
 - [ ] [4.1](E18-plans-de-jeu-et-mulligan/4.1-la-commande-d-une-main.md) — La commande d'une main · V4
 - [ ] [4.2](E18-plans-de-jeu-et-mulligan/4.2-l-api-des-plans.md) — L'API des plans · V4
 - [x] [4.3](E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md) — La série d'E17 rejouée · V4
