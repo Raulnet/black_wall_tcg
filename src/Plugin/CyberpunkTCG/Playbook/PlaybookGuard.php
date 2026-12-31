@@ -41,6 +41,9 @@ final class PlaybookGuard
         if (isset($playbook['plans'])) {
             yield from PlansGuard::violations($playbook, array_column($library['campaigns'], 'id'));
         }
+        if (isset($playbook['hands'])) {
+            yield from HandsGuard::violations($playbook, array_column($library['campaigns'], 'id'));
+        }
         $plays = array_fill_keys(array_map(ComboLinks::name(...), $playbook['plays']), true);
         foreach (['plays', 'starts'] as $key) {
             foreach ($playbook[$key] as $rank => $row) {

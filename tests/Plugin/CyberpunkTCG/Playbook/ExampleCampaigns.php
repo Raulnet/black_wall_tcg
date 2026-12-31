@@ -15,26 +15,29 @@ use App\Plugin\CyberpunkTCG\Playbook\PlaybookGuard;
 final class ExampleCampaigns
 {
     /**
-     * @param array<string, mixed> $book    a playbook with plans
+     * @param array<string, mixed> $book    a playbook with plans, with hands or not
      * @param array<string, mixed> $library the one of the short campaign
      *
-     * @return array<string, string> what the guard says, once the campaigns of the plans are cited
+     * @return array<string, string> what the guard says, once the campaigns of the plans and the hands are cited
      */
     public static function faults(array $book, array $library): array
     {
         $known = $library['campaigns'][0];
-        foreach ($book['plans']['matchups'] as $rank => $matchup) {
-            foreach (['first', 'second'] as $position) {
-                $left = array_intersect_key($matchup[$position], ['games' => 0, 'wins' => 0]);
-                foreach ($matchup[$position]['campaigns'] ?? [] as $id) {
-                    $cited = &$book['matchups'][$rank][$position]['campaigns'];
-                    if (!\in_array($id, array_column($cited, 'id'), true)) {
-                        $cited[] = ['id' => $id] + $left;
-                        $left = ['games' => 0, 'wins' => 0];
-                    }
-                    unset($cited);
-                    if (!\in_array($id, array_column($library['campaigns'], 'id'), true)) {
-                        $library['campaigns'][] = ['id' => $id] + $known;
+        foreach (['plans', 'hands'] as $part) {
+            foreach ($book[$part]['matchups'] ?? [] as $rank => $matchup) {
+                foreach (['first', 'second'] as $position) {
+                    $of = $matchup[$position];
+                    $left = array_intersect_key($of['kept'] ?? $of, ['games' => 0, 'wins' => 0]);
+                    foreach ($of['campaigns'] ?? [] as $id) {
+                        $cited = &$book['matchups'][$rank][$position]['campaigns'];
+                        if (!\in_array($id, array_column($cited, 'id'), true)) {
+                            $cited[] = ['id' => $id] + $left;
+                            $left = ['games' => 0, 'wins' => 0];
+                        }
+                        unset($cited);
+                        if (!\in_array($id, array_column($library['campaigns'], 'id'), true)) {
+                            $library['campaigns'][] = ['id' => $id] + $known;
+                        }
                     }
                 }
             }

@@ -9,7 +9,7 @@ use App\Core\Math\Hypergeometric;
 /**
  * **The opening hand of a list, as its contract says it** (`document/playbook/README.md#main`): the reading the example is
  * held to. **A second computation, on purpose**: it adds up the splits of a draw where `Playbook/DeckDraws` counts the ways to
- * hold the cards, so that a fault of one is seen by the other. Nothing derives a weight before E18/3.2.
+ * hold the cards, so that a fault of one is seen by the other.
  *
  * @phpstan-type Row array<string, mixed>
  */

@@ -15,8 +15,8 @@ use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 /**
  * The playbook of a deck list, derived whole from the library of the plays and from its campaigns (cyberpunk E17/3.2,
  * `document/playbook/README.md#playbook-derive`): the plays it has access to, what each weighs by signature faced and by
- * position, what each of their starts became, and the game plans when its campaigns counted the journeys
- * ({@see DeckPlans}). It writes no file.
+ * position, what each of their starts became, the game plans when its campaigns counted the journeys
+ * ({@see DeckPlans}), and the opening hand when they counted it ({@see DeckHands}). It writes no file.
  *
  * The same library and the same campaigns in the same order give the same playbook, to the byte.
  *
@@ -64,6 +64,13 @@ final readonly class DeckPlaybook
             'starts' => self::starts($plays, $lines, $matchups, null !== $plans),
             'discarded' => array_values($aside),
         ] + (null === $plans ? [] : ['plans' => $plans]);
+        $hands = DeckHands::of(
+            $matchups,
+            array_column($library['campaigns'], 'id'),
+            $this->access->main($deck['list']),
+            $content,
+        );
+        $content += null === $hands ? [] : ['hands' => $hands];
         $playbook = ['format' => PlaybookFormat::of($content), 'fingerprint' => ''] + $content;
         $playbook['fingerprint'] = self::fingerprint($playbook);
         foreach (PlaybookGuard::violations($playbook, $library) as $path => $violation) {
@@ -96,8 +103,8 @@ final readonly class DeckPlaybook
     }
 
     /**
-     * The playbook as its file holds it: one matchup, one play, one start, one plan a line, so that a diff shows what
-     * moves.
+     * The playbook as its file holds it: one matchup, one play, one start, one plan, one card of a hand a line, so
+     * that a diff shows what moves.
      *
      * @param array<string, mixed> $playbook
      */
@@ -107,6 +114,7 @@ final readonly class DeckPlaybook
         foreach ($playbook as $key => $value) {
             $rows = match (true) {
                 'plans' === $key => DeckPlans::text($value),
+                'hands' === $key => DeckHands::text($value),
                 \in_array($key, ['matchups', 'plays', 'starts', 'discarded'], true) && [] !== $value
                     => "[\n".implode(",\n", array_map(self::line(...), $value))."\n  ]",
                 default => json_encode($value, LibraryCampaign::COMPACT),

@@ -10,8 +10,8 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkColor;
  * The printed corpus served by the tracked `Cards/cards.json` — cyberpunk E8/2.2, the adapter of {@see PrintedCorpus}.
  *
  * One {@see PrintedCard} per entry of `cards`, read from the CARD's fields (`slug`, `name`, `subname`, `card_type`,
- * `color`, `ram`) and never from a printing: every printing of a card carries the same name, type and RAM, and a deck
- * carries the card (ADR 0563). `printings` and `defaultPrinting` are therefore not read here.
+ * `color`, `ram`, `is_eddiable`) and never from a printing: every printing of a card carries the same name, type and
+ * RAM, and a deck carries the card (ADR 0563). `printings` and `defaultPrinting` are therefore not read here.
  *
  * A file that is not that corpus fails, and so does a corpus where two cards share a key or a displayed name: a deck
  * line must resolve to ONE card, as the importer requires.
@@ -99,6 +99,7 @@ final readonly class TrackedPrintedCorpus implements PrintedCorpus
             $card['card_type'],
             \is_string($color) ? CyberpunkColor::tryFrom($color) : null,
             \is_int($ram) ? $ram : null,
+            true === ($card['is_eddiable'] ?? null),
         );
     }
 }

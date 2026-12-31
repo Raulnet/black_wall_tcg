@@ -37,6 +37,14 @@ final class HandsExampleTest extends TestCase
         self::assertSame([], ExampleCampaigns::faults(self::book(), $library));
     }
 
+    /** The plan of a list that only calls its Legends: every hand holds what it needs. */
+    public function testTheUltimateHandOfAPlanOfLegendsIsEmpty(): void
+    {
+        $book = self::book();
+        $book['hands']['matchups'][0]['second']['ultimate'][0] = ['plan' => 0, 'cards' => [], 'chance' => 1];
+        self::assertSame([], self::faults($book));
+    }
+
     /** The ten playbooks of the book, the example of E17, and that of the game plans: taken as they are. */
     public function testAPlaybookWithoutAHandIsStillTaken(): void
     {

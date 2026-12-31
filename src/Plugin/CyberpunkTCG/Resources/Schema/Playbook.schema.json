@@ -2203,14 +2203,13 @@
           "minimum": 0
         },
         "cards": {
-          "description": "Ses pièces, du plus grand poids au plus petit ; à égalité l'ordre des octets. Moins de six quand le plan en a moins, jamais une Legend. `null` quand il en a plus de six et que l'une n'a pas de poids.",
+          "description": "Ses pièces, du plus grand poids au plus petit ; à égalité l'ordre des octets. Moins de six quand le plan en a moins, jamais une Legend : vide quand il n'a que des Legends. `null` quand il en a plus de six et que l'une n'a pas de poids.",
           "anyOf": [
             {
               "type": "null"
             },
             {
               "type": "array",
-              "minItems": 1,
               "maxItems": 6,
               "uniqueItems": true,
               "items": {
