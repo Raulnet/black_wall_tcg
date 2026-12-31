@@ -597,7 +597,7 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 **La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. La dérivation l'écrit pour [une liste dont une campagne a relevé la main de départ](#main-derivee) ([E18/3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md#livree)).
 
 <a id="deux-trois"></a>
-**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; dans [le livre publié](#livre), *yyr_river* et *hanako_control_bbg* sont en `2.3`, et chaque poids de leurs chaînes les porte ; les huit autres sont en `2.0`.
+**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; dans [le livre publié](#livre), *yyr_river* et *hanako_control_bbg* sont en `2.3`, et chaque poids de leurs chaînes les porte ; les huit autres sont en `2.1`.
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -812,7 +812,7 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
 - **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 17,9 Mo**, et le livre entier, bibliothèque et index compris, 21,0 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 9,39, avec 1 366 plays et 420 débuts ; *hanako_control_bbg*, 3,60. [Leurs plans](#taille-plan) y comptent pour 2,2 et 2,3 Mo, [leurs mains](#main-taille) pour 0,25 et 0,21. Un Mo est ici un million d'octets.
-- **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,35 Mo.
+- **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,36 Mo.
 - **Le premier livre**, le 2026-12-30 : 3,4 Mo pour les dix, 0,12 pour le plus petit, 0,58 pour le plus gros, et 4,3 Mo en tout.
 
 <a id="plan"></a>
