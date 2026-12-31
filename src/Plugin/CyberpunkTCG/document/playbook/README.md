@@ -581,9 +581,9 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 - **Ce qui s'y ajoutera** sera une version mineure de plus.
 
 <a id="format-playbook"></a>
-**Un playbook écrit la version de ce qu'il porte, pas la dernière qui existe** ([`PlaybookFormat`](../../Playbook/PlaybookFormat.php)). Un playbook à qui rien n'est ajouté reste donc en `2.0`, le même à l'octet, et [`BookReader`](../../Playbook/BookReader.php) lit les quatre versions : un playbook en `2.3` se lit à côté des autres sans les redériver, pourvu qu'ils sortent de la même bibliothèque.
+**Un playbook écrit la version de ce qu'il porte, pas la dernière qui existe** ([`PlaybookFormat`](../../Playbook/PlaybookFormat.php)). Un playbook sans plans, ni mains, ni gains est donc en `2.1`, pour [`heldDrifts`](#drift-tenu) ; en `2.0` s'il n'a aucun début dont la ligne continue, ou s'il date d'avant. Et [`BookReader`](../../Playbook/BookReader.php) lit les quatre versions : un playbook en `2.3` se lit à côté des autres sans les redériver, pourvu qu'ils sortent de la même bibliothèque.
 
-- **Ajouter une clef suffit** : la dérivation écrit `plans` et `heldDrifts` quand elle a un parcours, `hands` quand elle a une main de départ, et la version suit. [La garde](#garde-playbook) refuse un `format` qui n'est pas celui du contenu.
+- **Ajouter une clef suffit** : la dérivation écrit `heldDrifts` toujours, `plans` quand elle a un parcours, `hands` quand elle a une main de départ, et la version suit. [La garde](#garde-playbook) refuse un `format` qui n'est pas celui du contenu.
 - **La version ne dit pas tout** : en `2.3`, un poids peut n'avoir aucune des huit sommes, et `plans` ou `hands` manquer. Qui lit regarde la clef, jamais le numéro.
 
 <a id="deux-zero"></a>
@@ -591,7 +591,7 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 qui cherche un poids par ses cartes en trouverait un au hasard. La clef est restée, son sens a changé. Deux autres suivent : [un DRIFT](#debut) n'est plus « un par carte », et la value d'une ligne tenue a ses propres parties. Aucun fichier n'a jamais été écrit en `1.0`.
 
 <a id="deux-un"></a>
-**La `2.1` ne fait qu'ajouter** deux clefs facultatives, [`plans`](#plan) et, dans les issues d'un début, [`heldDrifts`](#drift-tenu). Ce qui lisait la `2.0` y trouve ses clefs au même sens, et les playbooks publiés restent valides tels quels. La dérivation écrit les deux ensemble, pour [une liste qui a des plans](#plans-derives) ([E18/3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md#livree)).
+**La `2.1` ne fait qu'ajouter** deux clefs facultatives, [`plans`](#plan) et, dans les issues d'un début, [`heldDrifts`](#drift-tenu). Ce qui lisait la `2.0` y trouve ses clefs au même sens, et les playbooks publiés restent valides tels quels. La dérivation écrit `heldDrifts` pour toute liste, et `plans` pour [une liste dont une campagne a relevé le parcours](#plans-derives) ([E18/3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md#livree)).
 
 <a id="deux-deux"></a>
 **La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. La dérivation l'écrit pour [une liste dont une campagne a relevé la main de départ](#main-derivee) ([E18/3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md#livree)).
@@ -730,7 +730,7 @@ Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) d
 <a id="drift-tenu"></a>
 #### Le DRIFT que la ligne a toujours suivi
 
-Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre est perdu avec lui** : [107 des 37 722](book.md#contres) du livre publié, dans les huit listes sans plans. Les deux autres en ont retrouvé 147, 140 pour *yyr_river* et 7 pour *hanako_control_bbg*.
+Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. Sans rien de plus, **son contre serait perdu avec lui**.
 
 **Règle, depuis la `2.1` : ce DRIFT et son contre s'écrivent**, dans `heldDrifts`, à côté de `drifts`.
 
@@ -745,7 +745,7 @@ Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes l
 - **Pourquoi pas dans `drifts`, à zéro partie** : la `2.0` y promet une partie au moins, et qui la lit divise par ce nombre.
 - **`[]` dit qu'il n'y en a aucun** ; la clef absente, que personne ne l'a écrite.
 
-**Seule une liste qui a [des plans](#plans-derives) l'écrit** ([`StartWeight`](../../Playbook/StartWeight.php)). Une autre reste le même fichier, à l'octet, et la clef y manque : son contre est toujours perdu. Ses campagnes le portent pourtant ; il suffirait de l'écrire partout, au prix de redériver les dix playbooks. [La table des contres](book.md#contres) compte ce qui manque encore.
+**Toute liste l'écrit, qu'elle ait [des plans](#plans-derives) ou non** ([`StartWeight`](../../Playbook/StartWeight.php), [ADR 0969](../../../../../docs/adr/0969-les-douze-lectures-du-contrat-d-un-plan-de-jeu-sont-validees.md)) : ses campagnes le portent toujours, sans parcours. Un playbook dérivé avant cette règle n'a pas la clef, et [la table des contres](book.md#contres) compte ce qui y manque.
 
 <a id="playbook-derive"></a>
 <a id="manque"></a>
@@ -763,7 +763,7 @@ Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes l
 | le DRIFT vers `N` | la ligne de `followed` pour `N`, moins sa ligne de `then` pour `B` : `games`, `wins`, `value`, `rivalTurn` |
 | `break`, `gameOver` | `interrupted`, `gameOver` |
 
-Un DRIFT dont il ne reste aucune partie n'entre pas dans `drifts` ; une liste qui a des plans [l'écrit à part](#drift-tenu).
+Un DRIFT dont il ne reste aucune partie n'entre pas dans `drifts` ; il [s'écrit à part](#drift-tenu).
 
 <a id="choix-campagnes"></a>
 **Une liste choisit ses campagnes** ([ADR 0977](../../../../../docs/adr/0977-les-trois-lectures-de-la-serie-rejouee-sont-validees-les-deux-listes-rejouees-se-derivent-de-leurs-seules-campagnes.md)), par une règle et jamais par un nom ou un numéro écrit à la main ([`CampaignChoice`](../../Playbook/CampaignChoice.php)). Une campagne de [la seconde passe](../study/playbook/README.md#passes) se reconnaît à ce qu'elle a demandé [le parcours](#parcours), `journeys`.
@@ -924,7 +924,7 @@ La graine et les adversaires, eux, changent : c'est le but. **La limite de ligne
 [`DeckPlans`](../../Playbook/DeckPlans.php) prend ce que chaque campagne dit de la liste, signature par signature. [`PositionPlans`](../../Playbook/PositionPlans.php) additionne les parcours de même nom et les range ; [`PlanOutcomes`](../../Playbook/PlanOutcomes.php) lit leurs issues une fois la ligne connue. **Les mêmes campagnes donnent les mêmes octets.**
 
 - **Les campagnes sont celles [que la liste a choisies](#choix-campagnes)**, jouées par `mcts` des deux côtés : la dérivation refuse déjà les autres.
-- **Sans parcours, ni `plans` ni `heldDrifts`** : le playbook est le même qu'avant, à l'octet.
+- **Sans parcours, pas de `plans`**, et rien d'autre ne manque : [`heldDrifts`](#drift-tenu) n'en a pas besoin.
 - **La ligne se lit sur la somme**, jamais campagne par campagne.
 - **Aucun plan n'est écarté**, même joué une seule fois : ce serait un seuil choisi.
 - **Une position que les campagnes n'ont pas jouée** répond `unwritten`.
@@ -982,7 +982,7 @@ Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
 - **La ligne change avec l'adversaire**, et le même pas est une ligne tenue contre `rrg`, un DRIFT dans le généraliste.
 - **Le même pas venu trop tard est un nouveau plan contre `bbg`, un retour sur la ligne contre `rrg`.**
 - **Les plans contre `bbg`, dans l'ordre** : +57, +19 (*Meredith* ensuite), −9 (*Dexter* ensuite).
-- **`start`, à la fin du fichier**, est le début *River Ward*, second contre `rrg`, de [la campagne courte](#exemple-playbook) : le même que dans le playbook d'exemple, avec [`heldDrifts`](#drift-tenu) en plus. *Adrenaline Converter* l'a suivi, sans que l'adversaire ait rien joué, puis *Satori* a tenu la ligne.
+- **`start`, à la fin du fichier**, est le début *River Ward*, second contre `rrg`, de [la campagne courte](#exemple-playbook) : le même que dans le playbook d'exemple, [`heldDrifts`](#drift-tenu) compris. *Adrenaline Converter* l'a suivi, sans que l'adversaire ait rien joué, puis *Satori* a tenu la ligne.
 
 <a id="main"></a>
 ## La main de départ, et le mulligan
@@ -1643,7 +1643,7 @@ siège. Il montre la forme : à une ou deux parties par nombre, il ne dit rien d
 | **un poids par adversaire** | `Sketchy Ripper → Zetatech`, en premier : value 16 contre `rrg`, 7 contre `bbg` |
 | **aucune ligne écrite** | `Viktor Vektor → Adrenaline Converter`, second contre `rrg` |
 | **la ligne, un DRIFT et deux BREAK** | *Viktor Vektor*, premier contre `bbg`, [ci-dessous](#exemple-break) |
-| **une ligne tenue après une autre carte** | *River Ward*, second contre `rrg` : tenue 1 fois, et un contre relevé sur 0 partie |
+| **une ligne tenue après une autre carte** | *River Ward*, second contre `rrg` : tenue 1 fois, un contre relevé sur 0 partie, et celui de l'autre carte dans [`heldDrifts`](#drift-tenu) |
 | **un début qui est toute sa ligne** | `Adam Smasher → Mandibular Upgrade`, second contre `bbg` : `outcomes` vaut `null` |
 | **pas d'accès** | aucun play de *Viktor Vektor* n'est dans le playbook de *hanako_control_bbg*, que le test dérive des mêmes parties, à l'autre position |
 
@@ -1658,6 +1658,7 @@ siège. Il montre la forme : à une ou deux parties par nombre, il ne dit rien d
  "outcomes": {
   "held": {"games": 1, "wins": 1, "value": {"games": 1, "total": 5, "inWins": 5}, "counter": {"games": 1, "none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 1}, {"card": "hanako-arasaka-daughter-of-the-emperor", "games": 1}, {"card": "three-mouths-one-desire", "games": 1}, {"card": "trust-no-one", "games": 1}]}},
   "drifts": [{"card": "mantis-blades", "links": [{"from": 1, "to": 0, "form": "equipped"}], "games": 1, "wins": 1, "value": {"total": 0, "inWins": 0}, "counter": {"games": 1, "none": 1, "cards": []}}],
+  "heldDrifts": [],
   "break": {"games": 2, "wins": 1, "counter": {"games": 2, "none": 0, "cards": [{"card": "alt-cunningham-soulkiller-architect", "games": 2}, {"card": "chrome-reverie", "games": 1}, {"card": "jackie-welles-pour-one-out-for-me", "games": 2}, {"card": "peace-offering", "games": 2}, {"card": "three-mouths-one-desire", "games": 1}]}},
   "gameOver": {"games": 0, "wins": 0, "counter": {"games": 0, "none": 0, "cards": []}}}}
 ```

@@ -84,27 +84,28 @@ final class GainsPlaybookTest extends TestCase
         self::assertSame([], self::faults($playbook));
     }
 
-    /** The file itself is held to the byte by `PlaybookExampleTest`, on the example written before this version. */
-    public function testWithoutTheSumsTheVersionIsTheOneBefore(): void
+    /** The file itself is held to the byte by `PlaybookExampleTest`. */
+    public function testWithoutTheSumsTheVersionIsTheOneOfHeldDrifts(): void
     {
         $playbook = ShortCampaign::playbook([ShortCampaign::played(), ShortCampaign::played(seed: 13)]);
 
-        self::assertSame(PlaybookFormat::BASE, $playbook['format']);
+        self::assertSame(PlaybookFormat::PLANS, $playbook['format']);
         self::assertStringNotContainsString('eddiesGained', DeckPlaybook::text($playbook));
     }
 
-    /** E18/3.1 and 3.2 will only write their key: the version follows. */
+    /** The derivation only writes a key: the version follows. Without `heldDrifts`, it is the one of a book derived before. */
     public function testTheVersionSaysWhatThePlaybookCarries(): void
     {
-        $base = ShortCampaign::playbook([ShortCampaign::played()]);
+        $held = $base = ShortCampaign::playbook([ShortCampaign::played()]);
         $plans = array_intersect_key(self::json('document/playbook/plans-example.json'), ['plans' => 0]);
         $hands = array_intersect_key(self::json('document/playbook/hands-example.json'), ['hands' => 0]);
         self::assertSame(['plans', 'hands'], array_keys($plans + $hands));
-        $held = $base;
-        foreach ($held['starts'] as $rank => $start) {
+        foreach ($base['starts'] as $rank => $start) {
             foreach ($start['matchups'] as $at => $matchup) {
-                if (isset($matchup['first']['outcomes'])) {
-                    $held['starts'][$rank]['matchups'][$at]['first']['outcomes']['heldDrifts'] = [];
+                foreach (['first', 'second'] as $position) {
+                    if (isset($matchup[$position]['outcomes'])) {
+                        unset($base['starts'][$rank]['matchups'][$at][$position]['outcomes']['heldDrifts']);
+                    }
                 }
             }
         }

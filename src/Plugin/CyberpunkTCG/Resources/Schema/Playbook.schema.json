@@ -19,7 +19,7 @@
   ],
   "properties": {
     "format": {
-      "description": "La version du fichier : `2.3` quand le poids d'une chaîne porte ce qu'elle rapporte, quoi qu'il porte d'autre ; sinon `2.2` quand il porte `hands`, `2.1` quand il porte `plans` ou `heldDrifts` sans `hands`, ce que rien n'écrit encore ; `2.0` sans eux.",
+      "description": "La version du fichier : `2.3` quand le poids d'une chaîne porte ce qu'elle rapporte, quoi qu'il porte d'autre ; sinon `2.2` quand il porte `hands`, `2.1` quand il porte `plans` ou `heldDrifts` sans `hands` ; `2.0` sans eux.",
       "enum": [
         "2.0",
         "2.1",

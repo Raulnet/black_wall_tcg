@@ -29,11 +29,10 @@ final class StartWeight
      * @param Node              $start
      * @param Node|null         $line      the play of the greatest value from this start, `null` when none was played
      * @param list<DeckMatchup> $campaigns those of the matchup
-     * @param bool              $held      whether to write `heldDrifts`, the DRIFTs the line came after in every game
      *
      * @return array<string, mixed> its answer
      */
-    public static function of(array $start, ?array $line, array $campaigns, bool $held = false): array
+    public static function of(array $start, ?array $line, array $campaigns): array
     {
         $name = ComboLinks::name($start);
         $wrote = array_values(array_filter($campaigns, static fn (DeckMatchup $of): bool => isset($of->starts[$name])));
@@ -45,7 +44,7 @@ final class StartWeight
 
         return ['answer' => 'weighed', 'campaigns' => PlayWeight::ids($wrote)]
             + PlayWeight::sums($rows, ['games', 'wins'])
-            + ['line' => $line, 'outcomes' => null === $next ? null : self::outcomes($rows, $next, $wrote, $held)];
+            + ['line' => $line, 'outcomes' => null === $next ? null : self::outcomes($rows, $next, $wrote)];
     }
 
     /**
@@ -73,7 +72,7 @@ final class StartWeight
      *
      * @return array<string, mixed>
      */
-    private static function outcomes(array $rows, array $next, array $wrote, bool $held): array
+    private static function outcomes(array $rows, array $next, array $wrote): array
     {
         $card = $next['cards'][\count($next['cards']) - 1];
         $kept = self::branch(['card' => $card, 'links' => ComboLinks::ofLast($next)]);
@@ -104,7 +103,7 @@ final class StartWeight
                 'counter' => self::reply($first),
             ],
             'drifts' => array_values(array_filter(array_map(self::drift(...), $drifts))),
-        ] + ($held ? ['heldDrifts' => self::heldDrifts($drifts)] : []) + [
+            'heldDrifts' => self::heldDrifts($drifts),
             'break' => self::ending(array_column($rows, 'interrupted')),
             'gameOver' => self::ending(array_column($rows, 'gameOver')),
         ];

@@ -70,7 +70,7 @@ final class BookTablesTest extends TestCase
         self::assertSame(1, ReplyTable::missing($playbooks));
     }
 
-    /** Beside its plans, a list writes the DRIFT the line always came after, and its reply is counted. */
+    /** A list writes the DRIFT the line always came after, and its reply is counted. */
     public function testAHeldDriftBringsItsReplyBack(): void
     {
         $start = $this->start(2, held: 2);
@@ -137,7 +137,7 @@ final class BookTablesTest extends TestCase
         self::assertStringNotContainsString('plans de jeu', $without);
         self::assertStringNotContainsString('La main de départ', $with);
         self::assertStringContainsString("<a id=\"mains\"></a>\n## La main de départ", $dealt);
-        self::assertStringContainsString('Le playbook ne l\'écrit pas, et son contre part avec lui.', $without);
+        self::assertStringNotContainsString('n\'ont pas de contre dans le livre', $without);
     }
 
     /** By what it took, whatever the steals; two target sets are two rows; steals nobody counted are not zero. */

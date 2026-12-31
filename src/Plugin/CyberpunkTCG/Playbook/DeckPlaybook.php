@@ -61,7 +61,7 @@ final readonly class DeckPlaybook
             'points' => $matchups->points(),
             'matchups' => $matchups->played(),
             'plays' => $weighed,
-            'starts' => self::starts($plays, $lines, $matchups, null !== $plans),
+            'starts' => self::starts($plays, $lines, $matchups),
             'discarded' => array_values($aside),
         ] + (null === $plans ? [] : ['plans' => $plans]);
         $hands = DeckHands::of(
@@ -264,19 +264,18 @@ final readonly class DeckPlaybook
     /**
      * @param array<string, Node> $plays
      * @param array<string, Node> $lines
-     * @param bool                $held  whether the DRIFTs the line always came after are written, as beside `plans`
      *
      * @return list<array<string, mixed>>
      */
-    private static function starts(array $plays, array $lines, DeckMatchups $matchups, bool $held): array
+    private static function starts(array $plays, array $lines, DeckMatchups $matchups): array
     {
-        return array_map(static function (array $start) use ($lines, $matchups, $held): array {
+        return array_map(static function (array $start) use ($lines, $matchups): array {
             $rows = [];
             foreach ($matchups->signatures() as $signature) {
                 $answers = ['signature' => $signature];
                 foreach (CampaignCombos::POSITIONS as $position) {
                     $line = $lines[implode(' ', [$signature, $position, ComboLinks::name($start)])] ?? null;
-                    $answers[$position] = StartWeight::of($start, $line, $matchups->at($signature, $position), $held);
+                    $answers[$position] = StartWeight::of($start, $line, $matchups->at($signature, $position));
                 }
                 $rows[] = $answers;
             }
