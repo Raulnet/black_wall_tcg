@@ -23,7 +23,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 12/12 | [README](cyberpunk/E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](cyberpunk/E16-values/README.md) |
 | E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 22/22 | [README](cyberpunk/E17-playbook/README.md) |
-| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 13/19 | [README](cyberpunk/E18-plans-de-jeu-et-mulligan/README.md) |
+| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 13/20 | [README](cyberpunk/E18-plans-de-jeu-et-mulligan/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -473,6 +473,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [x] [2.4](cyberpunk/E18-plans-de-jeu-et-mulligan/2.4-l-index-des-plays-derive.md) — L'index des plays, dérivé · V2
 - [x] [2.5](cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md) — Le relevé de ce qu'une chaîne rapporte · V2
 - [x] [2.6](cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md) — Ce qu'une chaîne rapporte, dans le playbook, et son étiquette · V2
+- [ ] [2.7](cyberpunk/E18-plans-de-jeu-et-mulligan/2.7-la-derivation-choisit-les-campagnes-d-une-liste.md) — La dérivation choisit les campagnes d'une liste · V2
 - [ ] [3.1](cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md) — Les plans d'un deck, dérivés · V3
 - [ ] [3.2](cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md) — Le poids des cartes en main, dérivé · V3
 - [ ] [3.3](cyberpunk/E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) — La réponse au mulligan confrontée à la mesure · V3

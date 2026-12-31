@@ -20,7 +20,7 @@ Gabarit : [`.claude/DECOUPAGE.md`](../../../../.claude/DECOUPAGE.md#gabarit-read
 
 ## Tasks
 
-Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq ajoutées le 2026-12-30 (1.5, 2.4, puis 1.6, 2.5 et 2.6 sur [ADR 0966](../../../adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)).
+Vingt tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq ajoutées le 2026-12-30 (1.5, 2.4, puis 1.6, 2.5 et 2.6 sur [ADR 0966](../../../adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)), une le 2026-12-31 (2.7, sur [ADR 0977](../../../adr/0977-les-trois-lectures-de-la-serie-rejouee-sont-validees-les-deux-listes-rejouees-se-derivent-de-leurs-seules-campagnes.md)).
 
 | Task | Titre | Vague |
 |---|---|---|
@@ -36,6 +36,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq
 | [2.4](2.4-l-index-des-plays-derive.md) | L'index des plays, dérivé | V2 |
 | [2.5](2.5-le-releve-de-ce-qu-une-chaine-rapporte.md) | Le relevé de ce qu'une chaîne rapporte | V2 |
 | [2.6](2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md) | Ce qu'une chaîne rapporte, dans le playbook, et son étiquette | V2 |
+| [2.7](2.7-la-derivation-choisit-les-campagnes-d-une-liste.md) | La dérivation choisit les campagnes d'une liste | V2 |
 | [3.1](3.1-les-plans-d-un-deck-derives.md) | Les plans d'un deck, dérivés | V3 |
 | [3.2](3.2-le-poids-des-cartes-en-main-derive.md) | Le poids des cartes en main, dérivé | V3 |
 | [3.3](3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) | La réponse au mulligan confrontée à la mesure | V3 |
@@ -44,7 +45,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq
 | [4.3](4.3-la-serie-d-e17-rejouee.md) | La série d'E17 rejouée | V4 |
 | [5.1](5.1-les-plans-des-dix-listes-publies.md) | Les plans des dix listes publiés | V5 |
 
-**Ordre de lancement** : 1.5 ; 2.4 ; 1.1 ; 1.2 ; 1.3 ; 1.4 ; 1.6 ; 2.3 ; 2.1 ; 2.2 ; 2.5 ; 2.6 ; 4.3 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les six contrats ne touchent aucun code. L'index (1.5, 2.4) passe d'abord : le parcours, la main et le calcul s'y appuient, et il ne demande aucune campagne. La 2.3 est pure et n'attend aucune campagne non plus. La 4.3, livrée le 2026-12-31, donne [les commandes de la série rejouée](4.3-la-serie-d-e17-rejouee.md#lancer) ; la 5.1 attend qu'elle soit jouée.
+**Ordre de lancement** : 1.5 ; 2.4 ; 1.1 ; 1.2 ; 1.3 ; 1.4 ; 1.6 ; 2.3 ; 2.1 ; 2.2 ; 2.5 ; 2.6 ; 4.3 ; 2.7 ; 3.1 ; 3.2 ; 3.3 ; 4.1 ; 4.2 ; 5.1. Une seule fiche tourne à la fois. Les six contrats ne touchent aucun code. L'index (1.5, 2.4) passe d'abord : le parcours, la main et le calcul s'y appuient, et il ne demande aucune campagne. La 2.3 est pure et n'attend aucune campagne non plus. La 4.3, livrée le 2026-12-31, donne [les commandes de la série rejouée](4.3-la-serie-d-e17-rejouee.md#lancer) ; la 5.1 attend qu'elle soit jouée.
 
 **Ce qui attend Raulnet en route** : ce que l'index écrit sous « intention » (1.5) ; la relecture des lectures du contrat de la main (1.4), dont ce qu'est une main fonctionnelle ; la série rejouée (4.3), qu'il lance lui-même, courte ; la relecture des plans publiés (5.1).
 
@@ -63,7 +64,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq
 
 **Repris par Raulnet le 2026-12-30** ([ADR 0963](../../../adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le parcours relève tous les plays, counters compris ; les plays sont indexés par leurs cartes, d'une carte vers des pools de cartes et d'un pool vers ses plays ; une main ouvre un plan quand elle tient, avec le board, le pool de son premier pas ; une main insuffisante et un plan BREAK sont des croyances de plan, calculées par la fonction ; le relevé suit jusqu'à la fin de la partie, sans fenêtre. Pour le moment l'étape vérifie le fonctionnement de base : les mesures et les ajustements viendront plus tard.
 
-**Aucune lecture ouverte au 2026-12-31** : celles de la 1.5, de la 2.4, de la 1.1, de la 1.2, de la 1.3, de la 1.4, de la 1.6, de la 2.3, de la 2.1, de la 2.2, de la 2.5, de la 2.6 et de la 4.3 sont tranchées (ADR 0964, 0965, 0967, 0968, 0969, 0970, 0971, 0972, 0973, 0974, 0975, 0976, 0977) ; ce qu'une chaîne rapporte est cadré (ADR 0966), relevé (2.5) et écrit dans le playbook avec son étiquette (2.6). **Avant la 3.1** : une fiche à cadrer pour que la dérivation choisisse ses campagnes par liste (ADR 0977).
+**Aucune lecture ouverte au 2026-12-31** : celles de la 1.5, de la 2.4, de la 1.1, de la 1.2, de la 1.3, de la 1.4, de la 1.6, de la 2.3, de la 2.1, de la 2.2, de la 2.5, de la 2.6 et de la 4.3 sont tranchées (ADR 0964, 0965, 0967, 0968, 0969, 0970, 0971, 0972, 0973, 0974, 0975, 0976, 0977) ; ce qu'une chaîne rapporte est cadré (ADR 0966), relevé (2.5) et écrit dans le playbook avec son étiquette (2.6). **Avant la 3.1** : [la 2.7](2.7-la-derivation-choisit-les-campagnes-d-une-liste.md), pour que la dérivation choisisse ses campagnes par liste (ADR 0977), puis la redérivation du livre.
 
 ## Hors périmètre
 
