@@ -7,8 +7,8 @@ namespace App\Plugin\CyberpunkTCG\Command;
 use App\Core\Deck\Playbook\PlaybookRefused;
 use App\Plugin\CyberpunkTCG\Playbook\AnsweredHand;
 use App\Plugin\CyberpunkTCG\Playbook\AnswerTable;
-use App\Plugin\CyberpunkTCG\Playbook\AskedHand;
 use App\Plugin\CyberpunkTCG\Playbook\BookReader;
+use App\Plugin\CyberpunkTCG\Playbook\HandQuestion;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -65,21 +65,24 @@ final class CyberpunkPlaybookHandCommand extends Command
         }
         try {
             $playbook = $this->book->playbook($input->getArgument('list'));
-            if (!isset($playbook['plans'], $playbook['hands'])) {
-                throw new \InvalidArgumentException(\sprintf(
-                    'Le playbook de `%s` n\'a pas ses plans et ses mains : aucune réponse. Seule la seconde passe de '
-                    .'la série les relève (document/playbook/README.md#main-derivee).',
-                    $playbook['deck']['list'],
-                ));
-            }
-            $asked = self::asked($input, $playbook);
-            $faults = self::faults($input, $asked, $playbook);
+            $question = new HandQuestion(
+                $playbook,
+                $input->getOption('opponent'),
+                $position,
+                $input->getArgument('hand'),
+                self::slugs($input->getOption('board')),
+                self::slugs($input->getOption('face-up')) ?? [],
+            );
+            $faults = $question->faults();
             if ([] !== $faults) {
-                self::refuse($io->getErrorStyle(), $faults, $playbook);
+                $errors = $io->getErrorStyle();
+                $errors->error('La main est refusée.');
+                $errors->listing($faults);
+                $errors->writeln($question->deck());
 
                 return Command::FAILURE;
             }
-            $answered = new AnsweredHand($playbook, $asked);
+            $answered = $question->answer();
         } catch (\InvalidArgumentException|PlaybookRefused $refused) {
             $io->getErrorStyle()->error($refused->getMessage());
 
@@ -97,71 +100,10 @@ final class CyberpunkPlaybookHandCommand extends Command
         return Command::SUCCESS;
     }
 
-    /** @param array<string, mixed> $playbook */
-    private static function asked(InputInterface $input, array $playbook): AskedHand
-    {
-        $board = self::slugs($input->getOption('board')) ?? $playbook['deck']['legends'];
-
-        return new AskedHand(
-            $input->getOption('opponent'),
-            $input->getOption('position'),
-            $input->getArgument('hand'),
-            $board,
-            array_values(array_diff($board, self::slugs($input->getOption('face-up')) ?? [])),
-        );
-    }
-
-    /**
-     * @param array<string, mixed> $playbook
-     *
-     * @return list<string> what {@see AskedHand} refuses, and what it cannot see
-     */
-    private static function faults(InputInterface $input, AskedHand $asked, array $playbook): array
-    {
-        $faults = $asked->faults(
-            array_column($playbook['hands']['cards'], 'copies', 'card'),
-            $playbook['deck']['legends'],
-        );
-        foreach (array_diff(self::slugs($input->getOption('face-up')) ?? [], $asked->board) as $card) {
-            $faults[] = \sprintf('%s : face visible, et n\'est pas sur le board', $card);
-        }
-        $signatures = array_column($playbook['matchups'], 'signature');
-        if (null !== $asked->signature && !\in_array($asked->signature, $signatures, true)) {
-            $faults[] = \sprintf(
-                'adversaire « %s » : le playbook a joué contre %s ; sans --opponent, '
-                .'il répond tous adversaires confondus',
-                $asked->signature,
-                implode(', ', $signatures),
-            );
-        }
-
-        return $faults;
-    }
-
     /** @return list<string>|null `null` when the option is not given, none when it is empty */
     private static function slugs(?string $option): ?array
     {
-        return null === $option ? null : array_values(array_unique(array_filter(
-            array_map(trim(...), explode(',', $option)),
-            static fn (string $slug): bool => '' !== $slug,
-        )));
-    }
-
-    /**
-     * @param list<string>         $faults
-     * @param array<string, mixed> $playbook
-     */
-    private static function refuse(SymfonyStyle $io, array $faults, array $playbook): void
-    {
-        $io->error('La main est refusée.');
-        $io->listing($faults);
-        $io->writeln([
-            'Le main deck : '.implode(', ', array_map(
-                static fn (array $card): string => $card['copies'].' '.$card['card'],
-                $playbook['hands']['cards'],
-            )),
-            'Les Legends : '.implode(', ', $playbook['deck']['legends']),
-        ]);
+        return null === $option ? null : HandQuestion::slugs($option);
     }
 
     private static function show(SymfonyStyle $io, AnsweredHand $answered, string $list, bool $all): void

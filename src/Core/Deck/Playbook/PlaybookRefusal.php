@@ -16,6 +16,9 @@ enum PlaybookRefusal: string
     /** La liste existe, son playbook n'est pas écrit. */
     case NoPlaybook = 'no_playbook';
 
+    /** Le playbook de la liste est écrit, sans la part demandée. */
+    case NotInPlaybook = 'not_in_playbook';
+
     /** Aucun livre n'est écrit pour ce jeu. */
     case NoBook = 'no_book';
 

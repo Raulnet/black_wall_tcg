@@ -165,6 +165,7 @@ de la mise en place à la victoire.
 - **Un livre d'essai est publié**, dix listes, deux de leur seconde passe (2 560 et 2 640 parties), huit de la première (80) : `make cyberpunk-playbook-tables` écrit ses tables des seuls fichiers du livre (`Playbook/Tables/BookPage`, `document/playbook/book.md`), et un test est rouge
   tant qu'un livre redérivé n'a pas les siennes — [ce qu'il ne permet pas de dire](document/playbook/README.md#limites-du-livre).
 - **Le livre se lit par l'API** (`Playbook/CyberpunkPlaybook`, `PlaybookInterface` du Core) : `GET /api/cyberpunk_tcg/playbooks/{liste}`, une signature et une position à la fois, et `/plays/{id}`, un play à travers les listes, désigné par l'empreinte de ses cartes et de ses liens (`Playbook/PlayAddress`).
+  `/playbooks/{liste}/plans` en sert les plans (`Playbook/ServedPlans`), `/playbooks/{liste}/hand` la réponse de la commande d'une main (`Playbook/HandQuestion`), `/plays?cards=` l'index.
   Un playbook qui ne sort pas de la bibliothèque écrite est refusé — [les routes](document/playbook/README.md#api).
 - **Un play s'écarte à la main**, pour tous les decks ou pour des listes, dans `Resources/Plays/discarded.json`, par ses cartes, ses liens et un motif : il reste dans la bibliothèque et sort des playbooks. Une faute, ou un play que la bibliothèque n'a pas,
   arrête la dérivation (`Playbook/DiscardedPlaysFile`, `Playbook/DiscardedPlays`) — [comment](document/playbook/README.md#ecarter).

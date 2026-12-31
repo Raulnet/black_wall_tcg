@@ -15,7 +15,8 @@ use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 
 /**
  * The book of Cyberpunk TCG over the API (cyberpunk E17/4.2, `document/playbook/README.md#api`): the playbook of a
- * list, one matchup and one position at a time, and a play across the lists. Every weight is served as its file holds
+ * list, one matchup and one position at a time, a play across the lists, and since E18/4.2 its plans
+ * ({@see ServedPlans}), its answer to a hand ({@see HandQuestion}) and what cards open ({@see PlayPools}). Every weight is served as its file holds
  * it: nothing is added up or ranked. What a chain brings and costs is said beside, when its weight carries its sums
  * ({@see ChainLabel}).
  */
@@ -27,6 +28,8 @@ final readonly class CyberpunkPlaybook implements PlaybookInterface
     private const string NO_ACCESS = 'no_access';
 
     private const array QUESTION = ['opponent', 'position'];
+
+    private const array HAND = ['opponent', 'position', 'hand', 'board', 'faceUp'];
 
     public function __construct(private BookReader $book, private CyberpunkCampaignLists $lists)
     {
@@ -82,6 +85,71 @@ final readonly class CyberpunkPlaybook implements PlaybookInterface
             'library' => $library['fingerprint'],
             'lists' => $rows,
             'withoutPlaybook' => array_values(array_diff($this->lists->tracked(), array_column($rows, 'list'))),
+        ];
+    }
+
+    public function plans(string $list, array $question): array
+    {
+        return ServedPlans::of($this->book->playbook($list), $question);
+    }
+
+    /** What `cyberpunk:playbook:hand --format=json` writes, and its refusals. */
+    public function hand(string $list, array $question): array
+    {
+        $playbook = $this->book->playbook($list);
+        $texts = array_filter($question, \is_string(...));
+        if ($texts !== $question || [] !== array_diff(array_keys($question), self::HAND)) {
+            throw new PlaybookRefused(PlaybookRefusal::InvalidQuestion, \sprintf(
+                'Se demandent, chacun une fois : `%s` ; les cartes se séparent par une virgule.',
+                implode('`, `', self::HAND),
+            ));
+        }
+        $hand = new HandQuestion(
+            $playbook,
+            $texts['opponent'] ?? null,
+            $texts['position'] ?? '',
+            HandQuestion::slugs($texts['hand'] ?? ''),
+            isset($texts['board']) ? HandQuestion::slugs($texts['board']) : null,
+            HandQuestion::slugs($texts['faceUp'] ?? ''),
+        );
+        $faults = $hand->faults();
+        if ([] !== $faults) {
+            throw new PlaybookRefused(
+                PlaybookRefusal::InvalidQuestion,
+                'La main est refusée. '.implode('. ', $hand->deck()).'.',
+                violations: array_map(static fn (string $fault): array => ['message' => $fault], $faults),
+            );
+        }
+
+        return $hand->answer()->data();
+    }
+
+    /** The plays of the pools these cards complete; those they approach are counted, and asked by their cards. */
+    public function plays(array $question): array
+    {
+        $cards = \is_string($question['cards'] ?? null) ? HandQuestion::slugs($question['cards']) : [];
+        if (['cards'] !== array_keys($question) || [] === $cards) {
+            throw new PlaybookRefused(
+                PlaybookRefusal::InvalidQuestion,
+                'Seul `cards` se demande : une carte au moins, par son slug, séparées par une virgule.',
+            );
+        }
+        $index = $this->book->index();
+        ['complete' => $complete, 'approached' => $approached] = (new PlayPools($index))->of($cards);
+
+        return [
+            'library' => $index['library'],
+            'cards' => PlayIndex::pool($cards),
+            'withoutPlay' => array_values(array_diff(PlayIndex::pool($cards), array_column($index['cards'], 'card'))),
+            'complete' => array_map(static fn (array $pool): array => [
+                'cards' => $pool['cards'],
+                'plays' => array_map(self::addressed(...), $pool['plays']),
+            ], $complete),
+            'approached' => array_map(static fn (array $pool): array => [
+                'cards' => $pool['cards'],
+                'missing' => $pool['missing'],
+                'count' => \count($pool['plays']),
+            ], $approached),
         ];
     }
 

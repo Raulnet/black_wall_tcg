@@ -44,6 +44,21 @@ final class PlaybookServiceTest extends TestCase
             {
                 return [];
             }
+
+            public function plans(string $list, array $question): ?array
+            {
+                return null;
+            }
+
+            public function hand(string $list, array $question): ?array
+            {
+                return null;
+            }
+
+            public function plays(array $question): ?array
+            {
+                return null;
+            }
         };
     }
 }

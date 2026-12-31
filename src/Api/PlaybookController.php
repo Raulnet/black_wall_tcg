@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Le livre d'un jeu : le playbook d'une liste, et un play à travers les listes (cyberpunk E17/4.2).
+ * Le livre d'un jeu : le playbook d'une liste, ses plans, sa réponse pour une main, un play à travers les listes et
+ * les plays que des cartes ouvrent (cyberpunk E17/4.2, E18/4.2).
  *
  * Le contrôleur trouve le jeu, demande à son plugin et traduit un refus : il ne lit ni la question ni la réponse. Un
  * compte est demandé, comme pour les campagnes dont un livre sort, et refusé en JSON : `fetch()` suivrait une
@@ -25,17 +26,53 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/{gameSlug}', requirements: ['gameSlug' => '[a-z0-9_-]+'])]
 final class PlaybookController extends AbstractController
 {
+    /** Une liste peut être rangée dans un sous-dossier : `community/…`. */
+    private const string LIST = '[a-z0-9_-]+(?:/[a-z0-9_-]+)*';
+
     public function __construct(
         private readonly GameRepository $games,
         private readonly PlaybookService $playbooks,
     ) {
     }
 
-    /** Une liste peut être rangée dans un sous-dossier : `community/…`. */
+    /** Déclarée avant `show`, dont le nom de liste admet un `/`. */
+    #[Route(
+        '/playbooks/{list}/plans',
+        name: 'api_playbook_plans',
+        requirements: ['list' => self::LIST],
+        methods: ['GET'],
+    )]
+    public function plans(string $gameSlug, string $list, Request $request): JsonResponse
+    {
+        $question = $request->query->all();
+
+        return $this->answer(
+            $gameSlug,
+            static fn (PlaybookInterface $book): ?array => $book->plans($list, $question),
+        );
+    }
+
+    /** Déclarée avant `show`, comme `plans`. */
+    #[Route(
+        '/playbooks/{list}/hand',
+        name: 'api_playbook_hand',
+        requirements: ['list' => self::LIST],
+        methods: ['GET'],
+    )]
+    public function hand(string $gameSlug, string $list, Request $request): JsonResponse
+    {
+        $question = $request->query->all();
+
+        return $this->answer(
+            $gameSlug,
+            static fn (PlaybookInterface $book): ?array => $book->hand($list, $question),
+        );
+    }
+
     #[Route(
         '/playbooks/{list}',
         name: 'api_playbook_show',
-        requirements: ['list' => '[a-z0-9_-]+(?:/[a-z0-9_-]+)*'],
+        requirements: ['list' => self::LIST],
         methods: ['GET'],
     )]
     public function show(string $gameSlug, string $list, Request $request): JsonResponse
@@ -54,7 +91,15 @@ final class PlaybookController extends AbstractController
         return $this->answer($gameSlug, static fn (PlaybookInterface $book): array => $book->play($play));
     }
 
-    /** @param \Closure(PlaybookInterface): array<string, mixed> $ask */
+    #[Route('/plays', name: 'api_playbook_plays', methods: ['GET'])]
+    public function plays(string $gameSlug, Request $request): JsonResponse
+    {
+        $question = $request->query->all();
+
+        return $this->answer($gameSlug, static fn (PlaybookInterface $book): ?array => $book->plays($question));
+    }
+
+    /** @param \Closure(PlaybookInterface): (array<string, mixed>|null) $ask */
     private function answer(string $gameSlug, \Closure $ask): JsonResponse
     {
         if (null === $this->getUser()) {
@@ -77,7 +122,7 @@ final class PlaybookController extends AbstractController
             );
         }
         try {
-            return new JsonResponse(['success' => true, 'data' => $ask($book)]);
+            $data = $ask($book);
         } catch (PlaybookRefused $refused) {
             return self::failure(
                 strtoupper($refused->refusal->value),
@@ -87,12 +132,27 @@ final class PlaybookController extends AbstractController
                     PlaybookRefusal::InconsistentBook => Response::HTTP_CONFLICT,
                     default => Response::HTTP_NOT_FOUND,
                 },
+                $refused->violations,
             );
         }
+
+        return null === $data
+            ? self::failure(
+                'UNSUPPORTED_GAME',
+                sprintf('Le livre du jeu « %s » ne sert pas cela.', $gameSlug),
+                Response::HTTP_NOT_FOUND,
+            )
+            : new JsonResponse(['success' => true, 'data' => $data]);
     }
 
-    private static function failure(string $code, string $message, int $status): JsonResponse
+    /** @param list<array<string, string>> $violations les lignes refusées, quand il y en a */
+    private static function failure(string $code, string $message, int $status, array $violations = []): JsonResponse
     {
-        return new JsonResponse(['success' => false, 'error' => ['code' => $code, 'message' => $message]], $status);
+        $error = ['code' => $code, 'message' => $message];
+
+        return new JsonResponse(
+            ['success' => false, 'error' => [] === $violations ? $error : [...$error, 'violations' => $violations]],
+            $status,
+        );
     }
 }

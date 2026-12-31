@@ -163,6 +163,9 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/cyberpunk/simulation-campaigns/values` | GET | Celles de plusieurs côte à côte, `?campaigns=3,5&level=` (**écrite**, **auth**) |
 | `/api/{gameSlug}/simulation-settings` | GET · PUT | Les réglages du moteur natif, écrits et appliqués (**écrite**, **auth**) |
 | `/api/{gameSlug}/playbooks/{list}`    | GET     | Le playbook d'une liste, une position à la fois : la question est au plugin (**écrite**, **auth**) |
+| `/api/{gameSlug}/playbooks/{list}/plans` | GET  | Les plans d'une liste, une tranche à la fois (**écrite**, **auth**) |
+| `/api/{gameSlug}/playbooks/{list}/hand` | GET   | Ce que le livre répond à une main de départ (**écrite**, **auth**) |
+| `/api/{gameSlug}/plays`               | GET     | Les plays que des cartes ouvrent, `?cards=` (**écrite**, **auth**) |
 | `/api/{gameSlug}/plays/{play}`        | GET     | Un play et ce que chaque liste en dit (**écrite**, **auth**) |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
@@ -301,7 +304,7 @@ refus est dans [la fiche E14/4.1](../docs/tasks/cyberpunk/E14-simulations/4.1-l-
 pas ce mot. Un niveau à la fois, `reading: null` en `200` quand la campagne ne les a pas comptées —
 [leurs refus](../src/Plugin/CyberpunkTCG/document/engine/campaign.md#api-values).
 
-**Le livre d'un jeu est sous `/api/{gameSlug}/playbooks` et `/plays`**, par `PlaybookInterface` : un jeu sans livre répond `404 UNSUPPORTED_GAME`, et le
+**Le livre d'un jeu est sous `/api/{gameSlug}/playbooks` et `/plays`**, par `PlaybookInterface` : un jeu sans livre, ou sans cette part, répond `404 UNSUPPORTED_GAME`, et le
 Core ne lit ni la question ni la réponse — [ce que sert Cyberpunk, et ses refus](../src/Plugin/CyberpunkTCG/document/playbook/README.md#api).
 
 ## Format de réponse API
