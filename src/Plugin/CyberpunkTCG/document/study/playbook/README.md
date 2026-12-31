@@ -103,7 +103,7 @@ make cyberpunk-campaign-launch ARGS="--replay=12 --timeout=14400"   # en rejoue 
 | Synthèse *(extrapolé)* | 13 à 17 Mo | 9 à 12 Mo |
 
 - **Jouées dans la nuit du 2026-12-30**, ces deux campagnes ont pris 1 h 59 et 2 h 18, pour des synthèses de 19,7 et 11,4 Mo : la première dépasse le calcul.
-- **Une autre seconde passe nommerait plus de plays** : le livre publié en donne 1 316 à *yyr_river* et 114 à *hanako_control_bbg*. Sa durée et son poids ne sont pas mesurés.
+- **Une autre seconde passe nommerait plus de plays** : le livre publié en donne 1 366 à *yyr_river* et 114 à *hanako_control_bbg*. Sa durée et son poids ne sont pas mesurés.
 - **`--timeout=28800` est à donner** : une campagne plus longue que l'attente, quatre heures par défaut, est perdue, et *hanako_control_bbg* en est trop près.
 - **Une campagne arrêtée recommence à zéro** : à ce volume, un arrêt peut coûter trois heures.
 - **La mesure et ce qui croît** : [E18/4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md#pese).

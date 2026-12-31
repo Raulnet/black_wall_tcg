@@ -1,6 +1,6 @@
 {
  "format": "1.0",
- "library": "7e260756d1bafe6b562a9b0ea0f5aaa3c80b9ed9dbd270065cae447f10b8d86d",
+ "library": "9131e4fc1870ca6c4f6dcbda98e74d3b7e623b3b4128ec254199fa5195a5d27b",
  "cards": [
   {"card":"mandibular-upgrade","pools":[["mandibular-upgrade"],["mandibular-upgrade","river-ward-detective-on-the-hunt"],["mandibular-upgrade","river-ward-detective-on-the-hunt","zetatech-faceplate"]]},
   {"card":"river-ward-detective-on-the-hunt","pools":[["mandibular-upgrade","river-ward-detective-on-the-hunt"],["mandibular-upgrade","river-ward-detective-on-the-hunt","zetatech-faceplate"],["river-ward-detective-on-the-hunt","zetatech-faceplate"]]},

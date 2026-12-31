@@ -14,7 +14,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Les plans d'une liste en sortent.
 - **[Un plan de jeu](#plan)**, la suite des plays qu'une liste vise dans le temps, est une part de son playbook, avec [son exemple](#exemple-plan). [La dérivation](#plans-derives) l'écrit pour une liste dont une campagne a relevé le parcours.
-- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). [La dérivation](#main-derivee) l'écrit pour une liste dont une campagne a relevé la main de départ, et [`Mulligan`](#calcul-main) calcule la réponse.
+- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). [La dérivation](#main-derivee) l'écrit pour une liste dont une campagne a relevé la main de départ, et [`Mulligan`](#calcul-main) calcule la réponse. [Une commande](#confronter) la confronte aux parties.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -253,8 +253,8 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 | et dix autres, deux graines | 3 360 | 1 291 | 0,82 Mo | 634 octets |
 
 - **Un seul fichier suffit** : une dizaine de Mo demanderait environ quinze mille plays. Au-delà, l'unité à couper est l'arbre, un fichier par première carte.
-- **À 200 tirages, [le livre publié](#livre)** a 2 973 plays et 1,82 Mo, soit 610 octets par play. Il a 64 arbres ; le plus gros, *Dexter*, a 220 plays. Les liens en font 13 %, `otherLinks` moins de 1 % : 192 plays en ont.
-- **Le premier livre**, le 2026-12-30, dix campagnes d'une graine et 800 parties : 996 plays et 0,54 Mo, soit 541 octets par play, 60 % de plays de plus qu'à 5 tirages au même volume. Les quatre campagnes ajoutées depuis, 6 400 parties, en ont découvert 1 977 autres.
+- **À 200 tirages, [le livre publié](#livre)** a 3 032 plays et 1,86 Mo, soit 613 octets par play. Il a 64 arbres ; le plus gros, *Dexter*, a 220 plays. Les liens en font 13 %, `otherLinks` moins de 1 % : 192 plays en ont.
+- **Le premier livre**, le 2026-12-30, dix campagnes d'une graine et 800 parties : 996 plays et 0,54 Mo, soit 541 octets par play, 60 % de plays de plus qu'à 5 tirages au même volume. Les cinq campagnes ajoutées depuis, 6 480 parties, en ont découvert 2 036 autres.
 - **La dériver** de ces 32 campagnes prend une seconde, et PHP monte à 105 Mo.
 
 <a id="index-des-plays"></a>
@@ -303,7 +303,7 @@ Tous les plays de la bibliothèque faits de ces cartes et d'aucune autre. Chacun
 
 - **Ce sont des faits relevés, pas un but** : `counter` dit qu'une de ses cartes a pris quelque chose à l'adversaire dans une partie au moins, jamais qu'on l'avait joué pour cela.
 - **Cela sépare les counters des chaînes, et les counters entre eux.** `River Ward → Mandibular Upgrade` a deux plays : posée sur *River Ward*, une chaîne ; jouée par lui, une chaîne et un counter qui défend les Gigs.
-- **Cela ne sépare pas deux chaînes.** Les dix-sept plays de *River Ward* et *Zetatech* ont tous la même intention, `chain`. Sur [le livre publié](#livre), 679 pools ont plusieurs plays : 357 ont plusieurs intentions, 322 une seule, et dans 250 de ceux-là, soit 748 plays, elle ne dit que `chain`.
+- **Cela ne sépare pas deux chaînes.** Les dix-sept plays de *River Ward* et *Zetatech* ont tous la même intention, `chain`. Sur [le livre publié](#livre), 698 pools ont plusieurs plays : 373 ont plusieurs intentions, 325 une seule, et dans 248 de ceux-là, soit 740 plays, elle ne dit que `chain`.
 - **Ce qui manque est ce qu'une chaîne rapporte à son siège** : des €$, des cartes, des Gigs ou de la Power, les quatre relevés de [sa value](../engine/combos.md#chiffrer). Cela dépend de l'adversaire, donc ce n'est pas dans l'index : [le poids d'une chaîne](#pese) le porte, dans le playbook d'une liste rejouée par la seconde passe. Le texte des cartes ne le remplace pas : les plays d'un même pool ont les mêmes cartes.
 
 <a id="pool-approche"></a>
@@ -336,19 +336,19 @@ $pools->of(['river-ward-detective-on-the-hunt', 'zetatech-faceplate']);
 <a id="taille-index"></a>
 ### Sa taille, mesurée
 
-**Le livre publié donne 1 577 pools pour 87 cartes et 2 973 plays, et le fichier pèse 1 286 189 octets**, dont 0,37 Mo pour le premier niveau. Les autres comptes sont dans [les tables du livre](book.md#index), réécrites avec lui. C'est moins que [la bibliothèque](#taille), 1,82 Mo. Le premier livre, le 2026-12-30, donnait 667 pools pour 85 cartes et 996 plays, en 395 693 octets.
+**Le livre publié donne 1 597 pools pour 87 cartes et 3 032 plays, et le fichier pèse 1 313 292 octets**, dont 0,37 Mo pour le premier niveau. Les autres comptes sont dans [les tables du livre](book.md#index), réécrites avec lui. C'est moins que [la bibliothèque](#taille), 1,86 Mo. Le premier livre, le 2026-12-30, donnait 667 pools pour 85 cartes et 996 plays, en 395 693 octets.
 
 | Où il s'écrit | Taille | Ce que cela demande |
 |---|---:|---|
-| **un fichier à part** | 1,29 Mo, dont 0,37 pour le premier niveau | rien d'autre ne change : c'est ce qui est fait |
-| une clef de plus dans la bibliothèque | 3,10 Mo au lieu de 1,82 *(calculé)* | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
+| **un fichier à part** | 1,31 Mo, dont 0,37 pour le premier niveau | rien d'autre ne change : c'est ce qui est fait |
+| une clef de plus dans la bibliothèque | 3,17 Mo au lieu de 1,86 *(calculé)* | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
 
 Nommer les plays et les pools par une empreinte de douze caractères ramènerait le fichier à 0,2 Mo environ, mais il ne se lirait plus sans la bibliothèque à côté.
 
 <a id="exemple-index"></a>
 ### L'exemple
 
-[`index-example.json`](index-example.json) est l'index du livre publié, réduit aux plays faits de *River Ward*, *Zetatech* et *Mandibular Upgrade* et d'aucune autre carte : quatre pools, trente-quatre plays. `IndexExampleTest` le refait depuis `library.json`. **Dans l'index entier, ces cartes ont plus de pools** : 59, 369 et 305.
+[`index-example.json`](index-example.json) est l'index du livre publié, réduit aux plays faits de *River Ward*, *Zetatech* et *Mandibular Upgrade* et d'aucune autre carte : quatre pools, trente-quatre plays. `IndexExampleTest` le refait depuis `library.json`. **Dans l'index entier, ces cartes ont plus de pools** : 60, 373 et 307.
 
 | Pool | Plays | Ce qui s'y lit |
 |---|---:|---|
@@ -811,8 +811,8 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
-- **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 16,5 Mo**, et le livre entier, bibliothèque et index compris, 19,6 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 8,27, avec 1 316 plays et 407 débuts ; *hanako_control_bbg*, 3,37. Sans [leurs plans](#taille-plan), ces deux-là en faisaient 5,99 et 1,07. Un Mo est ici un million d'octets.
-- **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,32 Mo.
+- **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 17,9 Mo**, et le livre entier, bibliothèque et index compris, 21,0 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 9,39, avec 1 366 plays et 420 débuts ; *hanako_control_bbg*, 3,60. [Leurs plans](#taille-plan) y comptent pour 2,2 et 2,3 Mo, [leurs mains](#main-taille) pour 0,25 et 0,21. Un Mo est ici un million d'octets.
+- **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,35 Mo.
 - **Le premier livre**, le 2026-12-30 : 3,4 Mo pour les dix, 0,12 pour le plus petit, 0,58 pour le plus gros, et 4,3 Mo en tout.
 
 <a id="plan"></a>
@@ -1038,7 +1038,7 @@ weight = 100 × (wins / games − (kept.wins − wins) / (kept.games − games))
 <a id="main-repioche"></a>
 ### La valeur d'une main, et celle d'une repioche
 
-- **Une main vaut la somme des poids de ses cartes**, chacune une fois. C'est un premier modèle : deux pièces d'un même play valent sans doute plus ensemble. [La 3.3](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) le confrontera à la mesure.
+- **Une main vaut la somme des poids de ses cartes**, chacune une fois. C'est un premier modèle : deux pièces d'un même play valent sans doute plus ensemble. [Une commande](#confronter) le confronte à la mesure, sans le corriger.
 - **Une repioche vaut la moyenne de cette somme sur toutes les mains de six cartes** de la liste. Le mulligan remet la main entière dans le deck avant de repiocher six cartes (règles 7.9.3.2 et 7.9.3.3) : la nouvelle main ne dépend pas de l'ancienne, et le calcul est exact.
 
 ```text
@@ -1167,7 +1167,7 @@ Ce que le tableau ci-dessus ne disait pas :
 | trois | 5,4 % | 1,7 |
 | deux | 1,9 % | 0,6 |
 
-Un poids du doublon tiendrait sur une ou deux mains. L'erreur, elle, touche beaucoup de mains : 13 des 32 de *yyr_river* et 23 des 32 de *hanako_control_bbg* ont au moins un doublon. Leur valeur compte la carte une fois, alors que le second exemplaire peut aider ou encombrer.
+Un poids du doublon tiendrait sur une ou deux mains. L'erreur, elle, touche beaucoup de mains : 13 des 32 de *yyr_river* à la graine 1001 et 23 des 32 de *hanako_control_bbg* ont au moins un doublon. Leur valeur compte la carte une fois, alors que le second exemplaire peut aider ou encombrer. [La confrontation](#confronter-lire) les compte à part.
 
 <a id="main-garde"></a>
 ### Ce que le schéma ne tient pas
@@ -1194,7 +1194,7 @@ Un poids du doublon tiendrait sur une ou deux mains. L'erreur, elle, touche beau
 Ce sont ses six cartes en un seul exemplaire qui décident. Avant cela, `redraw` vaut `null` et la réponse est `unmeasured`, dans le généraliste aussi : contre chaque adversaire, ce sont les mêmes mains. **C'est le minimum pour répondre, pas pour bien répondre** : un poids y tient encore sur une ou deux mains.
 
 <a id="main-gorilla"></a>
-**_yyr_river_ est tombé dans les 3 %.** Les 32 mains de la graine 1001 n'ont jamais *Gorilla Arms*, qu'elle a en un exemplaire. Sa repioche vaut donc `null` partout, et toute main y est `unmeasured` ; ses 18 autres cartes ont un poids. *hanako_control_bbg* les a tous. Une seule graine de plus suffit si elle distribue cette carte, et la 1005 le fait.
+**_yyr_river_ était tombé dans les 3 %.** Les 32 mains de la graine 1001 n'ont jamais *Gorilla Arms*, qu'elle a en un exemplaire : la liste n'avait ni repioche ni réponse. Une graine de plus, la 1005, a été jouée parce qu'elle distribue cette carte. Sa repioche vaut aujourd'hui 1,48 en premier et −1,39 en second, tous adversaires confondus ; **le poids de _Gorilla Arms_, +5,78 en premier, tient sur une seule main**, 20 parties. *hanako_control_bbg* a ses 15 poids depuis la première série.
 
 <a id="main-taille"></a>
 **La taille**, sur la campagne d'essai de [la taille d'un plan](#taille-plan), jouée par `baseline`, à la graine et avec les plays de la seconde passe :
@@ -1205,7 +1205,7 @@ Ce sont ses six cartes en un seul exemplaire qui décident. Avant cela, `redraw`
 | une main ultime par plan, 1 818 et 1 938 plans | 0,21 Mo | 0,23 Mo |
 | `hands` | **0,26 Mo** | **0,27 Mo** |
 
-**Bornée par les plans, jamais par les parties** : les poids ont une ligne par carte et par position, seize positions pour sept signatures, et la main ultime suit les plans, que [la limite](#taille-plan) borne à 2 800. Posée dans les deux fichiers publiés, dont les plans sont un peu plus nombreux et plus courts, elle les porterait de 8,27 à 8,54 Mo et de 3,37 à 3,60. La dérivation n'y met pas une seconde.
+**Bornée par les plans, jamais par les parties** : les poids ont une ligne par carte et par position, seize positions pour sept signatures, et la main ultime suit les plans, que [la limite](#taille-plan) borne à 2 800. Dans les deux fichiers publiés, elle en pèse 0,25 et 0,21. La dérivation n'y met pas une seconde.
 
 <a id="exemple-main"></a>
 ### L'exemple
@@ -1253,9 +1253,90 @@ Les six parties de [l'exemple d'un plan](#exemple-plan) ne pouvaient pas servir 
 - **La sixième carte coûte 23,90 points** : *Satori* valait 6,25, *Heywood* en retire 17,65. Les cinq pièces suffisent encore.
 - **Ouvrir un plan ne suffit pas à garder** : la troisième main ouvre quatre plans, elle est fonctionnelle, et elle tient même la main ultime du plan de rang 0, qui n'a qu'une pièce. La quatrième n'ouvre rien et se garde.
 - **Le double *Bootleg* ne compte qu'une fois**, −12,50.
-- **Combien de croyances, pour la quatrième main** : six par plan, trois par premier pas, deux dont la chance n'est pas nulle. La troisième est le plan de rang 5 : il manque deux cartes, et une seule pioche vient avant le tour 1. Sans aucun tri, dans [l'index entier](#taille-index), cette main et ce board approchent 531 des 680 pools de la liste.
+- **Combien de croyances, pour la quatrième main** : six par plan, trois par premier pas, deux dont la chance n'est pas nulle. La troisième est le plan de rang 5 : il manque deux cartes, et une seule pioche vient avant le tour 1. Sans aucun tri, dans [l'index entier](#taille-index), cette main et ce board approchent 546 des 697 pools de la liste.
 - ***River Ward* est dans `faceDown`** partout où il sert : 8,8 % est la chance de piocher *Zetatech*, pas celle de jouer ce pas au tour 1.
 - **Contre `rrg`**, cinq mains gardées, aucune n'avait *Sketchy Ripper* : pas de poids, donc pas de repioche ni de réponse.
+
+<a id="confronter"></a>
+## La réponse au mulligan, confrontée aux parties
+
+Le calcul prédit, les parties observent : chaque main distribuée a été jouée gardée, puis changée. Une commande met les deux côte à côte, main par main. **Elle ne corrige aucun poids et n'écrit rien.**
+
+```bash
+make cyberpunk-playbook-mulligan                                       # les comptes de chaque liste qui a ses mains
+make cyberpunk-playbook-mulligan DECK=yyr_river                        # les siens, puis ses mains une par une
+make cyberpunk-playbook-mulligan DECK=yyr_river ARGS="--opponent=bbg"  # contre une seule signature
+```
+
+Elle lit le playbook écrit et, en base, [les campagnes qu'il cite](#main-derivee). Le livre ne porte que les mains gardées, additionnées par carte : le sort de chaque main exacte n'est que dans [la synthèse](../engine/synthesis.md#garder-changer). **Une campagne absente, ou des mains gardées qui ne sont pas celles du playbook, l'arrêtent** et sont nommées. Un désaccord n'est pas une erreur : elle sort `0`.
+
+[`DealtHands`](../../Playbook/Trial/DealtHands.php) relit les mains, [`MulliganTrials`](../../Playbook/Trial/MulliganTrials.php) les fait répondre, [`TrialCounts`](../../Playbook/Trial/TrialCounts.php) compte.
+
+<a id="confronter-prouve"></a>
+### Ce que cela prouve, et ce que cela ne prouve pas
+
+**Les poids viennent des mains mêmes qu'ils jugent.** La main d'un accord a servi à faire les poids qui s'accordent avec elle. Trois lectures, de la plus complaisante à la plus honnête :
+
+| Lecture | Ce qu'elle fait | Ce qui reste faussé |
+|---|---|---|
+| **poids du livre** | la réponse que le livre donne vraiment | la main a servi aux poids : l'accord est gonflé |
+| **sans elle** | les poids refaits en retirant les parties de cette main | plus rien de la main elle-même ; les autres restent peu nombreuses |
+| **mains reçues** | les mains qu'une repioche a données, jamais gardées au départ | rien : elles n'ont servi à aucun poids. Mais elles n'ont pas d'écart garder/changer, seulement une valeur |
+
+**« Changer » n'est mesuré que contre une seule main.** [La graine fixe la main](../engine/campaign.md#la-graine), et aussi celle qu'on reçoit en échange : toutes les parties changées d'une main ont la même remplaçante. Le calcul, lui, compare à la repioche moyenne. Une bonne réponse peut donc paraître fausse parce que la remplaçante était forte. Ajouter des parties n'y change rien, il faut d'autres graines.
+
+<a id="confronter-hasard"></a>
+**Ce que le hasard donne déjà**, calculé hors du dépôt sur la liste de *hanako_control_bbg* : 1 500 séries inventées de 32 mains, 20 parties gardées et 20 changées, où chaque carte a un effet vrai qui s'additionne exactement comme le modèle le dit.
+
+| Effet vrai d'une carte (écart type) | Accord, poids du livre | Accord, sans elle | Écart moyen, livre | sans elle | reçues | sans les poids |
+|---|---:|---:|---:|---:|---:|---:|
+| **aucun**, les cartes ne changent rien | **65 %** | **50 %** | 8,0 | 11,1 | 11,0 | 9,1 |
+| 5 points | 70 % | 62 % | 10,1 | 12,2 | 12,0 | 11,8 |
+| 10 points | 72 % | 68 % | 14,3 | 14,9 | 14,6 | 17,5 |
+| 20 points | 73 % | 70 % | 21,6 | 20,5 | 20,2 | 27,9 |
+
+- **65 % d'accord avec les poids du livre ne disent rien** : c'est ce que donne un deck dont aucune carte ne compte. À deux parties gardées et deux changées, comme dans un matchup à une liste, c'est 70 %.
+- **Même un modèle parfait plafonne vers 70 %**, à cause de la remplaçante unique.
+- **Le nombre à lire est « sans elle »**, contre 50 %. Sur 32 mains, il bouge de 9 points par le seul hasard (un écart type) : 60 % n'y prouve rien.
+- **Pour la valeur, les poids ne servent que si leur écart est sous celui qu'on a sans eux.**
+
+**La preuve demande des graines neuves** : les poids d'une série, confrontés aux mains d'une autre. Rien ne le fait aujourd'hui.
+
+<a id="confronter-lire"></a>
+### L'accord, et comment il se compte
+
+Une ligne par matchup et par position, puis tous adversaires confondus, où chaque main additionne ses parties contre toutes les listes.
+
+| Colonne | Ce qu'elle compte |
+|---|---|
+| **Mains**, **Parties** | l'échantillon : les mains gardées au moins une fois, leurs parties gardées et changées |
+| **Sans réponse** | le calcul n'en a pas, une carte n'ayant [pas de poids](#main-poids) |
+| **Mesure muette** | autant de victoires pour cent des deux côtés, ou jamais changée : la mesure ne tranche pas |
+| **Tranchées** | les autres : l'accord ne se prend que sur elles |
+| **Accord** | les deux disent la même chose |
+| **Toujours garder** | ce qu'aurait de juste une réponse qui garde tout : la référence |
+| **Dit garder, mesure changer**, et l'inverse | les deux désaccords |
+
+**Aucun seuil ne dit qu'un écart mesuré est assez grand** : une partie de plus suffit à trancher. L'échantillon est à côté.
+
+« Chaque matchup, les deux positions » additionne des mains qui reviennent : 32 mains contre sept signatures y font 224 lignes, pas 224 preuves.
+
+Un tableau de plus sépare **les mains à doublon**, où [le second exemplaire ne compte pas](#main-doublon), des autres.
+
+**Main par main**, avec `DECK` : l'accord ou le désaccord, ce que dit le calcul et de combien, ce que disent les parties, la réponse sans elle, puis ses cartes et leurs poids. Dans l'ordre de la valeur prédite, sur [la campagne courte des tests](../../../../../tests/Plugin/CyberpunkTCG/Playbook/short-hands.json) :
+
+```text
+ 2. ACCORD : dit garder +72,61, mesure garder +100,00 (gardée 2/2, changée 0/2) ; sans elle, garder +42,22 : ACCORD ; 1 pièce(s)
+      bootleg-black-sapphire-show −3,64, cyberpsychosis +13,04, johnny-silverhand-never-stop-fighting +20,91, …
+```
+
+<a id="confronter-valeur"></a>
+### La valeur prédite et la valeur mesurée
+
+- **Prédite** : la somme des poids de la main, moins la repioche.
+- **Mesurée** : son pourcentage de victoires, moins celui de **toutes** les parties changées de la position. C'est ce qu'une repioche y a vraiment donné, sur une trentaine de mains et non une seule. Les mains reçues sont ces mêmes parties : leur valeur mesurée tourne donc autour de zéro.
+- **Biais** : la moyenne de prédite moins mesurée. Au-dessus de zéro, le calcul surestime. **Écart moyen** : la même sans signe. **Écart sans les poids** : celui qu'on aurait en disant de chaque main qu'elle vaut une repioche. Chaque main compte pour une.
+- **Les pièces tenues** sont celles **d'un même plan** : le plus grand nombre de cartes différentes de la main qui sont dans les pas d'un seul [plan](#ligne-plan) de la position, ou du généraliste quand elle n'en a pas. Deux pièces de deux plans n'en font pas deux, un second exemplaire non plus, et une Legend n'est dans aucune main. Si deux pièces valaient plus ensemble que leur somme, le biais descendrait quand leur nombre monte.
 
 <a id="deriver"></a>
 <a id="fichiers"></a>
@@ -1306,15 +1387,16 @@ docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_cam
 
 **[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value : deux listes en ont une ligne. Quand une liste a [ses mains](#main-derivee), une autre donne ses trois cartes de plus grand poids, sa main fonctionnelle, sa repioche et les cartes sans poids.
 
-**Il est redérivé le 2026-12-31**, de quatorze campagnes, `mcts` des deux côtés à 200 tirages par décision, par [la règle du choix](#choix-campagnes) :
+**Il est redérivé le 2026-12-31**, de quinze campagnes, `mcts` des deux côtés à 200 tirages par décision, par [la règle du choix](#choix-campagnes) :
 
 | Listes | Ce que leur playbook lit | Parties étudiées, par liste |
 |---|---|---:|
-| *yyr_river*, *hanako_control_bbg* | leur [seconde passe](../study/playbook/README.md#passes) seule, 32 graines par matchup à la graine 1001 | 2 560 |
+| *hanako_control_bbg* | sa [seconde passe](../study/playbook/README.md#passes) seule, 32 graines par matchup à la graine 1001 | 2 560 |
+| *yyr_river* | la même, et une graine de plus, la 1005, jouée [pour *Gorilla Arms*](#main-gorilla) | 2 640 |
 | les huit autres | la première passe, une graine par matchup, à la graine 31 ; quatre d'entre elles y sont lues aussi comme adversaires | 80 |
 | aucune | la première passe des deux listes rejouées à la graine 32, huit graines par matchup | 640 |
 
-Les deux campagnes de la graine 32 ne servent qu'à la bibliothèque : 577 plays n'ont leur ligne que là, et aucun playbook ne les pèse.
+Les deux campagnes de la graine 32 ne servent qu'à la bibliothèque : 540 plays n'ont leur ligne que là, et aucun playbook ne les pèse.
 
 ```bash
 make cyberpunk-playbook-tables          # réécrit book.md depuis les fichiers du livre
@@ -1330,14 +1412,14 @@ make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page
 
 - **Quel deck est le plus fort.** Les victoires y sont écrites pour peser des plays, pas pour classer des listes, et huit listes ont trop peu de parties.
 - **Quelle liste pèse le mieux un play.** Les dix n'ont pas le même échantillon : une moyenne sur vingt parties de *yyr_river* s'y compare à une moyenne sur deux de *yyr*.
-- **Ce qu'une liste pioche d'habitude, pour huit listes.** Leurs campagnes ont une seule graine, la même : une campagne joue huit variantes d'une même graine contre chaque liste. Un play absent n'a peut-être jamais été pioché ([pourquoi](../study/playbook/README.md#courte)). *yyr_river* et *hanako_control_bbg* ont 32 mélanges de leur deck.
-- **Ce que vaut un play contre un adversaire.** À une graine, une campagne donne 4 parties par signature et par position, 8 quand la signature a deux listes. Une liste seule sous sa signature y ajoute les campagnes des autres, 16 parties au plus. Les deux listes rejouées en ont 128, ou 256. Le play, lui, y est rare : la moitié au moins de leurs poids joués le sont dans une à trois parties.
+- **Ce qu'une liste pioche d'habitude, pour huit listes.** Leurs campagnes ont une seule graine, la même : une campagne joue huit variantes d'une même graine contre chaque liste. Un play absent n'a peut-être jamais été pioché ([pourquoi](../study/playbook/README.md#courte)). *yyr_river* a 33 mélanges de son deck, *hanako_control_bbg* 32.
+- **Ce que vaut un play contre un adversaire.** À une graine, une campagne donne 4 parties par signature et par position, 8 quand la signature a deux listes. Une liste seule sous sa signature y ajoute les campagnes des autres, 16 parties au plus. *hanako_control_bbg* en a 128, ou 256 ; *yyr_river*, 132 ou 264. Le play, lui, y est rare : la moitié au moins de leurs poids joués le sont dans une à trois parties.
 - **Quelle ligne suivre.** Elle est la suite de plus grande value totale : une seule partie très forte la désigne. À 32 graines, elle est rarement tenue : 11 % des fois pour *yyr_river*, 8 % pour *hanako_control_bbg*. C'est pourquoi [Raulnet relit des lignes](../../../../../docs/tasks/cyberpunk/VALIDATION.md).
 - **Ce que le play a lui-même rapporté.** Sa value est [tout ce qui a changé pendant sa fenêtre](../engine/combos.md#chiffrer), des deux côtés : les autres cartes jouées ces tours-là y sont. Un play qui se finit tard dans une bonne partie paraît fort.
 - **Qu'un contre a causé un BREAK.** Il dit ce que l'adversaire a joué pendant ce temps, rien de plus.
-- **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout : 1 661 des 2 973 plays ne sont pesés pour aucune liste. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) des huit autres listes en pèserait une partie.
+- **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout : 1 640 des 3 032 plays ne sont pesés pour aucune liste. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) des huit autres listes en pèserait une partie.
 - **Quel plan jouer.** [Les plans](#plans-derives) ne sortent que pour une liste rejouée par la seconde passe, et beaucoup n'ont été joués qu'une fois. Le premier est celui de plus grande value totale, comme pour une ligne.
-- **Quelle main garder.** Un poids tient sur 32 mains au plus, les mêmes contre chaque liste ; celui d'une carte en un exemplaire, sur quelques-unes.
+- **Quelle main garder.** Un poids sort de 33 mains au plus, les mêmes contre chaque liste ; celui d'une carte en un exemplaire tient sur quelques-unes, celui de *Gorilla Arms* sur une seule. [La réponse calculée se confronte aux parties](#confronter), sans pouvoir encore être prouvée.
 
 <a id="lire"></a>
 ## Lire le livre d'une liste
@@ -1384,7 +1466,7 @@ Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur,
 | `/api/cyberpunk_tcg/playbooks/yyr_river?opponent=bbg&position=first` | les mêmes, et `plays` et `starts` à cette position : chaque play et [sa réponse](#reponses), chaque début avec sa ligne et ses issues |
 | `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
 
-**Une position à la fois** : un playbook pèse jusqu'à 8,3 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
+**Une position à la fois** : un playbook pèse jusqu'à 9,4 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
 
 <a id="api-etiquette"></a>
 **`label` est la seule clef calculée**, sur les deux routes : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.

@@ -4,7 +4,7 @@ Fiche du chantier `cyberpunk`, cochée par Raulnet : dans le navigateur par `mak
 [`.claude/DECOUPAGE.md`](../../../.claude/DECOUPAGE.md#gabarit-validation). Une section par scénario, numérotée, avec
 l'étape qui le livre ; **une observation par ligne**. La fiche naît avec E17 : les étapes d'avant n'y ont pas de scénario.
 
-Préalable commun : la pile démarrée (`make start`), et la base qui porte les quatorze campagnes du scénario
+Préalable commun : la pile démarrée (`make start`), et la base qui porte les quinze campagnes du scénario
 `playbook-10-lists`. Une base recréée par `make db` ne les a plus : seules les sections 2 à 5 s'y vérifient.
 
 ## 1. Le livre se dérive et se garde (E17)
@@ -32,7 +32,7 @@ Référence : E17/5.1, [les tables](../../../src/Plugin/CyberpunkTCG/document/pl
 - [ ] **La page dit ce qu'elle mesure**
   - Quand j'ouvre `src/Plugin/CyberpunkTCG/document/playbook/book.md`
   - Alors elle s'annonce comme un livre d'essai
-  - Et elle cite quatorze campagnes, chacune avec sa graine et ses parties
+  - Et elle cite quinze campagnes, chacune avec sa graine et ses parties
 - [ ] **Sa garde est verte**
   - Quand je lance `make cyberpunk-playbook-tables-check`
   - Alors elle dit que la page est celle que le livre donne
