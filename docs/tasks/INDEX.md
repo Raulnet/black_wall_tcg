@@ -23,7 +23,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 | E15 | un siège de Cyberpunk TCG décide par une recherche MCTS sans plan, déterministe par sa graine, se choisit dans une campagne et à la création d'une partie, et les suites de coups qu'il joue se comptent en combos par adversaire et par position. | 12/12 | [README](cyberpunk/E15-siege-mcts/README.md) |
 | E16 | les values d'un deck de Cyberpunk TCG se déclarent, se mesurent tour par tour contre la ligne de base des règles et contre le deck adverse, et se lisent d'abord en une courbe agrégée qui dit le comportement du deck, puis value par value ; la théorie est écrite pour tout jeu, et l'analyse se refait seule quand le règlement ou le corpus change. | 13/13 | [README](cyberpunk/E16-values/README.md) |
 | E17 | chaque liste de Cyberpunk TCG a un playbook suivi : ses plays, tirés des combos que des campagnes jouées par `mcts` découvrent, chacun avec sa ligne, ses dérives, ce qui l'interrompt, sa provenance et son poids par adversaire et par position. | 22/22 | [README](cyberpunk/E17-playbook/README.md) |
-| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 12/19 | [README](cyberpunk/E18-plans-de-jeu-et-mulligan/README.md) |
+| E18 | un deck de Cyberpunk TCG a des plans de jeu, chacun une suite de plays dans le temps découverte dans le parcours des parties, par adversaire et par position, et son playbook dit pour toute main de départ s'il faut la garder ou la changer, et ce qui a suivi un BREAK. | 13/19 | [README](cyberpunk/E18-plans-de-jeu-et-mulligan/README.md) |
 
 ### Cyberpunk — E0 : Règlement
 
@@ -478,7 +478,7 @@ Généré par `tasks_index.py` (`make tasks-index`), jamais tenu à la main ; `m
 - [ ] [3.3](cyberpunk/E18-plans-de-jeu-et-mulligan/3.3-la-reponse-au-mulligan-confrontee-a-la-mesure.md) — La réponse au mulligan confrontée à la mesure · V3
 - [ ] [4.1](cyberpunk/E18-plans-de-jeu-et-mulligan/4.1-la-commande-d-une-main.md) — La commande d'une main · V4
 - [ ] [4.2](cyberpunk/E18-plans-de-jeu-et-mulligan/4.2-l-api-des-plans.md) — L'API des plans · V4
-- [ ] [4.3](cyberpunk/E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md) — La série d'E17 rejouée · V4
+- [x] [4.3](cyberpunk/E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md) — La série d'E17 rejouée · V4
 - [ ] [5.1](cyberpunk/E18-plans-de-jeu-et-mulligan/5.1-les-plans-des-dix-listes-publies.md) — Les plans des dix listes publiés · V5
 
 ## ecrans
