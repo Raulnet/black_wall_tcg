@@ -40,6 +40,7 @@ final readonly class BookPage
             '<a id="index"></a>'."\n".'## Les plays rangés par leurs cartes', $this->index(),
             '<a id="issues"></a>'."\n".'## La ligne tenue, le DRIFT et le BREAK', $this->issues(),
             ...$this->labels(),
+            ...$this->plans(),
             '<a id="contres"></a>'."\n".'## Les contres les plus joués', $this->replies(),
             '<a id="counters"></a>'."\n".'## Les counters d\'une seule carte', $this->counters(),
             '<a id="ecarts"></a>'."\n".'## Les plays que deux listes pèsent le plus différemment', $this->gaps(),
@@ -209,8 +210,28 @@ final readonly class BookPage
         ];
     }
 
+    /** @return list<string> the title and the section, none when no list has plans */
+    private function plans(): array
+    {
+        return !$this->planned() ? [] : [
+            '<a id="plans"></a>'."\n".'## Les plans de jeu',
+            'Le [plan par défaut]('.self::README.'#generaliste) de chaque liste qui a des plans : celui de plus grande '
+            .'value, tous adversaires confondus. Sa ligne est le plan plus long, de plus grande value, qui commence par '
+            .'lui. **Un plan joué une seule fois n\'est que le parcours d\'une partie** : leur part dit combien les parties '
+            .'se dispersent. Les plans contre chaque adversaire sont dans le playbook.',
+            PlanTables::of($this->playbooks),
+        ];
+    }
+
+    private function planned(): bool
+    {
+        return array_any($this->playbooks, static fn (array $playbook): bool => isset($playbook['plans']));
+    }
+
     private function replies(): string
     {
+        $missing = ReplyTable::missing($this->playbooks);
+
         return \sprintf(
             'Un [contre](../engine/combos.md#contre) est tout ce que l\'adversaire a joué entre un début et la '
             .'carte qui le suit, ou la fin de l\'attente. Le nombre est celui des fois où la carte y est, sa part '
@@ -218,11 +239,14 @@ final readonly class BookPage
             .'début**, seulement qu\'elle a été jouée pendant ce temps. Ses Legends sont à part : elles sont là dès '
             .'le premier tour, les autres cartes se piochent.',
             ReplyTable::SHOWN,
-        )."\n\n".ReplyTable::of($this->playbooks)."\n\n".\sprintf(
+        )."\n\n".ReplyTable::of($this->playbooks).($this->planned() && 0 === $missing ? '' : "\n\n".\sprintf(
             '%d fois de la table des issues n\'ont pas de contre dans le livre : celles d\'un DRIFT que la ligne a '
-            .'toujours fini par rejoindre. Le playbook ne l\'écrit pas, et son contre part avec lui.',
-            ReplyTable::missing($this->playbooks),
-        );
+            .'toujours fini par rejoindre. %s',
+            $missing,
+            $this->planned()
+                ? 'Seules les listes qui ont [des plans]('.self::README.'#drift-tenu) écrivent ce DRIFT et son contre.'
+                : 'Le playbook ne l\'écrit pas, et son contre part avec lui.',
+        ));
     }
 
     private function counters(): string

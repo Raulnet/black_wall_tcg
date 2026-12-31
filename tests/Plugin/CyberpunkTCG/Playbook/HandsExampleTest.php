@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
-use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
-use App\Plugin\CyberpunkTCG\Playbook\PlaybookGuard;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,10 +33,8 @@ final class HandsExampleTest extends TestCase
         self::assertSame(['plans', 'hands'], $added);
         self::assertNotContains('hands', $schema['required']);
 
-        $book = self::book();
-        $book['fingerprint'] = DeckPlaybook::fingerprint($book);
         $library = self::json('document/playbook/playbook-example-library.json');
-        self::assertSame([], iterator_to_array(PlaybookGuard::violations($book, $library)));
+        self::assertSame([], ExampleCampaigns::faults(self::book(), $library));
     }
 
     /** The ten playbooks of the book, the example of E17, and that of the game plans: taken as they are. */

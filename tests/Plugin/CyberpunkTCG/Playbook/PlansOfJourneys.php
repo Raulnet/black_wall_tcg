@@ -6,7 +6,7 @@ namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 /**
  * **The game plans of one position, derived from the journeys its campaigns wrote** (`document/playbook/README.md#plan`):
- * the reading of the contract the example is held to. Nothing derives a plan before E18/3.1.
+ * the reading of the contract the example is held to, and that {@see DeckPlansTest} holds the derivation to.
  *
  * @phpstan-type Told array{campaign: string, signature: string, journeys: array<string, mixed>}
  */
@@ -40,7 +40,7 @@ final class PlansOfJourneys
         ksort($others);
         $plans = array_map(static fn (array $of): array => self::sum($of, $generalist), $rows);
         uksort($plans, static fn (string $one, string $other): int
-            => self::rank($plans[$one], $one) <=> self::rank($plans[$other], $other));
+            => self::rank($plans[$one]) <=> self::rank($plans[$other]));
         $answers = [];
         foreach ($plans as $name => $plan) {
             $answers[] = self::judged($plan, $rows[$name], array_values($plans));
@@ -59,11 +59,15 @@ final class PlansOfJourneys
     /**
      * @param array<string, mixed> $plan
      *
-     * @return list<mixed> the greatest total value first, then the shortest, then the order of the steps
+     * @return list<mixed> the greatest total value first, then the shortest, then the order of the steps, where a
+     *                     shorter pool comes before those that begin like it
      */
-    private static function rank(array $plan, string $name): array
+    private static function rank(array $plan): array
     {
-        return [-$plan['value']['total'], \count($plan['steps']), $name];
+        return [-$plan['value']['total'], \count($plan['steps']), array_map(
+            static fn (array $step): string => implode("\x01", $step['pool'])."\x00".json_encode($step['intention']),
+            $plan['steps'],
+        )];
     }
 
     /**

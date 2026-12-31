@@ -303,6 +303,48 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         }
     }
 
+    /**
+     * Cyberpunk E18/3.1: the plans are written, held by `--check` and shown; `--dry-run` names the campaign whose
+     * journeys were read with other names.
+     */
+    public function testThePlansOfAListAreWrittenHeldAndShown(): void
+    {
+        $first = $this->keep(ShortCampaign::planning(game: $this->game, scenario: $this->scenario));
+        $this->derives(Command::SUCCESS, ['--dry-run' => true], "yyr_river {$first}* — —");
+        self::assertStringNotContainsString('Les plans de', $this->said());
+        $this->derives(Command::SUCCESS, []);
+        $this->derives(Command::SUCCESS, ['--check' => true], 'sont ceux que les campagnes en base donnent');
+        $file = BookFiles::playbook(ShortCampaign::STUDIED);
+        $text = $this->written()[$file];
+        self::assertArrayHasKey('plans', json_decode($text, true, 512, \JSON_THROW_ON_ERROR));
+
+        $show = new CommandTester(new CyberpunkPlaybookShowCommand(new BookFiles($this->root)));
+        $asked = ['list' => ShortCampaign::STUDIED, '--opponent' => 'bbg', '--position' => 'first'];
+        self::assertSame(Command::SUCCESS, $show->execute($asked));
+        $shown = (string) preg_replace('/\s+/', ' ', $show->getDisplay());
+        self::assertStringContainsString('Le plan par défaut, tous adversaires confondus, ', $shown);
+        self::assertStringContainsString('7 plan(s) écrits, dont 0 joués dans une seule partie', $shown);
+        self::assertStringContainsString('tenue 2, DRIFT 0, BREAK 2, fin 0', $shown);
+        self::assertStringContainsString('tenue —, DRIFT 0, BREAK 1, fin 1', $shown);
+
+        $touched = str_replace('"startTurn":{"total":', '"startTurn":{"total":1', $text);
+        self::assertNotSame($text, $touched);
+        file_put_contents($this->path($file), $touched);
+        $this->derives(Command::FAILURE, ['--check' => true], '1 fichier(s) ne sont pas');
+
+        $settings = ShortCampaign::planning()->getConfiguration();
+        $other = $this->keep(ShortCampaign::planning(null, 6, [
+            'behaviours' => $settings['behaviours'],
+            'journeyPlays' => \array_slice($settings['journeyPlays'], 1),
+        ], $this->game, $this->scenario));
+        $this->derives(
+            Command::SUCCESS,
+            ['--dry-run' => true],
+            "Les plans de yyr_river ne lisent pas {$first}* : d'autres plays nommés, ou jouée autrement.",
+        );
+        self::assertStringContainsString("yyr_river {$first}*, {$other}* — —", $this->said());
+    }
+
     /** @param array<string, mixed> $options */
     private function derives(int $status, array $options, string $saying = ''): void
     {

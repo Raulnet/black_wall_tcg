@@ -15,7 +15,8 @@ use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 /**
  * The playbook of a deck list, derived whole from the library of the plays and from its campaigns (cyberpunk E17/3.2,
  * `document/playbook/README.md#playbook-derive`): the plays it has access to, what each weighs by signature faced and by
- * position, and what each of their starts became. It writes no file.
+ * position, what each of their starts became, and the game plans when its campaigns counted the journeys
+ * ({@see DeckPlans}). It writes no file.
  *
  * The same library and the same campaigns in the same order give the same playbook, to the byte.
  *
@@ -49,6 +50,7 @@ final readonly class DeckPlaybook
         $aside = self::aside($discarded, $plays, $list);
         $plays = array_diff_key($plays, $aside);
         [$weighed, $lines] = self::weighed($plays, $matchups);
+        $plans = DeckPlans::of($matchups, array_column($library['campaigns'], 'id'));
         $content = [
             'deck' => [
                 'list' => $list,
@@ -59,9 +61,9 @@ final readonly class DeckPlaybook
             'points' => $matchups->points(),
             'matchups' => $matchups->played(),
             'plays' => $weighed,
-            'starts' => self::starts($plays, $lines, $matchups),
+            'starts' => self::starts($plays, $lines, $matchups, null !== $plans),
             'discarded' => array_values($aside),
-        ];
+        ] + (null === $plans ? [] : ['plans' => $plans]);
         $playbook = ['format' => PlaybookFormat::of($content), 'fingerprint' => ''] + $content;
         $playbook['fingerprint'] = self::fingerprint($playbook);
         foreach (PlaybookGuard::violations($playbook, $library) as $path => $violation) {
@@ -94,7 +96,8 @@ final readonly class DeckPlaybook
     }
 
     /**
-     * The playbook as its file holds it: one matchup, one play, one start a line, so that a diff shows what moves.
+     * The playbook as its file holds it: one matchup, one play, one start, one plan a line, so that a diff shows what
+     * moves.
      *
      * @param array<string, mixed> $playbook
      */
@@ -102,9 +105,12 @@ final readonly class DeckPlaybook
     {
         $keys = [];
         foreach ($playbook as $key => $value) {
-            $rows = \in_array($key, ['matchups', 'plays', 'starts', 'discarded'], true) && [] !== $value
-                ? "[\n".implode(",\n", array_map(self::line(...), $value))."\n  ]"
-                : json_encode($value, LibraryCampaign::COMPACT);
+            $rows = match (true) {
+                'plans' === $key => DeckPlans::text($value),
+                \in_array($key, ['matchups', 'plays', 'starts', 'discarded'], true) && [] !== $value
+                    => "[\n".implode(",\n", array_map(self::line(...), $value))."\n  ]",
+                default => json_encode($value, LibraryCampaign::COMPACT),
+            };
             $keys[] = \sprintf('  "%s": %s', $key, $rows);
         }
 
@@ -250,18 +256,19 @@ final readonly class DeckPlaybook
     /**
      * @param array<string, Node> $plays
      * @param array<string, Node> $lines
+     * @param bool                $held  whether the DRIFTs the line always came after are written, as beside `plans`
      *
      * @return list<array<string, mixed>>
      */
-    private static function starts(array $plays, array $lines, DeckMatchups $matchups): array
+    private static function starts(array $plays, array $lines, DeckMatchups $matchups, bool $held): array
     {
-        return array_map(static function (array $start) use ($lines, $matchups): array {
+        return array_map(static function (array $start) use ($lines, $matchups, $held): array {
             $rows = [];
             foreach ($matchups->signatures() as $signature) {
                 $answers = ['signature' => $signature];
                 foreach (CampaignCombos::POSITIONS as $position) {
                     $line = $lines[implode(' ', [$signature, $position, ComboLinks::name($start)])] ?? null;
-                    $answers[$position] = StartWeight::of($start, $line, $matchups->at($signature, $position));
+                    $answers[$position] = StartWeight::of($start, $line, $matchups->at($signature, $position), $held);
                 }
                 $rows[] = $answers;
             }

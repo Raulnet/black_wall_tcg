@@ -112,15 +112,22 @@ final class CyberpunkPlaybookDeriveCommand extends Command
             static fn (PlayedCampaign $of): string => \sprintf('%d%s', $of->number, $of->secondPass ? '*' : ''),
             $campaigns,
         )) ?: '—';
-        $rows = $read = [];
-        foreach ($book->sources() as $list => ['own' => $own, 'faced' => $faced, 'left' => $left]) {
+        $rows = $read = $unplanned = [];
+        foreach ($book->sources() as $list => ['own' => $own, 'faced' => $faced, 'left' => $left, 'unplanned' => $not]) {
             $rows[] = [$list, $said($own), $said($faced), $said($left)];
+            if ([] !== $not) {
+                $unplanned[] = \sprintf(
+                    'Les plans de %s ne lisent pas %s : d\'autres plays nommés, ou jouée autrement.',
+                    $list,
+                    $said($not),
+                );
+            }
             foreach ([...$own, ...$faced] as $campaign) {
                 $read[$campaign->number] = true;
             }
         }
         $io->table(['Liste', 'Ses campagnes', 'Lue comme adversaire dans', 'Les siennes, laissées'], $rows);
-        $io->writeln('* : seconde passe. Une liste qui en a une se dérive d\'elle seule.');
+        $io->writeln(['* : seconde passe. Une liste qui en a une se dérive d\'elle seule.', ...$unplanned]);
         if ($whole) {
             $io->writeln('Dans aucun playbook : '.$said(array_values(array_filter(
                 $book->campaigns,

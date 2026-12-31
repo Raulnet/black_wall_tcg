@@ -29,10 +29,11 @@ final class StartWeight
      * @param Node              $start
      * @param Node|null         $line      the play of the greatest value from this start, `null` when none was played
      * @param list<DeckMatchup> $campaigns those of the matchup
+     * @param bool              $held      whether to write `heldDrifts`, the DRIFTs the line came after in every game
      *
      * @return array<string, mixed> its answer
      */
-    public static function of(array $start, ?array $line, array $campaigns): array
+    public static function of(array $start, ?array $line, array $campaigns, bool $held = false): array
     {
         $name = ComboLinks::name($start);
         $wrote = array_values(array_filter($campaigns, static fn (DeckMatchup $of): bool => isset($of->starts[$name])));
@@ -44,7 +45,7 @@ final class StartWeight
 
         return ['answer' => 'weighed', 'campaigns' => PlayWeight::ids($wrote)]
             + PlayWeight::sums($rows, ['games', 'wins'])
-            + ['line' => $line, 'outcomes' => null === $next ? null : self::outcomes($rows, $next, $wrote)];
+            + ['line' => $line, 'outcomes' => null === $next ? null : self::outcomes($rows, $next, $wrote, $held)];
     }
 
     /**
@@ -72,7 +73,7 @@ final class StartWeight
      *
      * @return array<string, mixed>
      */
-    private static function outcomes(array $rows, array $next, array $wrote): array
+    private static function outcomes(array $rows, array $next, array $wrote, bool $held): array
     {
         $card = $next['cards'][\count($next['cards']) - 1];
         $kept = self::branch(['card' => $card, 'links' => ComboLinks::ofLast($next)]);
@@ -103,6 +104,7 @@ final class StartWeight
                 'counter' => self::reply($first),
             ],
             'drifts' => array_values(array_filter(array_map(self::drift(...), $drifts))),
+        ] + ($held ? ['heldDrifts' => self::heldDrifts($drifts)] : []) + [
             'break' => self::ending(array_column($rows, 'interrupted')),
             'gameOver' => self::ending(array_column($rows, 'gameOver')),
         ];
@@ -152,6 +154,26 @@ final class StartWeight
             + $left
             + (0 === $rival['games'] ? [] : ['rivalTurn' => $rival])
             + [SynthesisRivalPlays::KEY => self::reply($rows)];
+    }
+
+    /**
+     * Those {@see drift()} has no game left for, whole: the games, the wins and the value of the branch itself
+     * (`document/playbook/README.md#drift-tenu`). Their games are already in the line held.
+     *
+     * @param list<non-empty-list<array{row: array<string, mixed>, then: list<array<string, mixed>>}>> $drifts
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function heldDrifts(array $drifts): array
+    {
+        $held = [];
+        foreach ($drifts as $of) {
+            if (null === self::drift($of)) {
+                $held[] = self::drift(array_map(static fn (array $one): array => ['then' => []] + $one, $of));
+            }
+        }
+
+        return array_values(array_filter($held));
     }
 
     /**

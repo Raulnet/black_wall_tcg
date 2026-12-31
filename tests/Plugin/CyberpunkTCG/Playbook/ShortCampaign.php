@@ -85,7 +85,7 @@ final class ShortCampaign
 
     /**
      * The same campaign, had the second pass of the series played it (cyberpunk E18/2.7): the sums, and the parts that pass
-     * alone asks. What it would have written of the journeys is left out: no playbook reads it yet.
+     * alone asks. What it would have written of the journeys is left out: {@see planning()} has them.
      *
      * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change   of its synthesis, afterwards
      * @param array<string, mixed>                                        $settings of its configuration
@@ -104,6 +104,33 @@ final class ShortCampaign
         return (new SimulationCampaign($of->getGame(), $settings + $configuration, $seed, $scenario))
             ->setSettings($of->getSettings())
             ->setSynthesis($of->getSynthesis());
+    }
+
+    /**
+     * Another real campaign, that counted its journeys and what followed their BREAK (cyberpunk E18/3.1): the same
+     * three lists, 48 games at seed 5, seven rows kept by seat, the thirty-five plays of
+     * `campaign-journeys-plays.json` named.
+     *
+     * `short-journeys.json` is what the engine returned, without what a playbook does not read, nor the rows of the
+     * opponent seat. **`baseline` played it**, which no derivation takes: it is said here to be of `mcts`, unless
+     * asked.
+     *
+     * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change   of its synthesis
+     * @param array<string, mixed>                                        $settings of its configuration
+     */
+    public static function planning(
+        ?\Closure $change = null,
+        int $seed = 5,
+        array $settings = ['behaviours' => ['deck' => 'mcts', 'opponent' => 'mcts']],
+        ?Game $game = null,
+        ?string $scenario = null,
+    ): SimulationCampaign {
+        /** @var array{configuration: array<string, mixed>, settings: array<string, array<string, int>>, synthesis: array<string, mixed>} $of */
+        $of = json_decode((string) file_get_contents(__DIR__.'/short-journeys.json'), true, 512, \JSON_THROW_ON_ERROR);
+
+        return (new SimulationCampaign($game ?? new Game(), $settings + $of['configuration'], $seed, $scenario))
+            ->setSettings($of['settings'])
+            ->setSynthesis(null === $change ? $of['synthesis'] : $change($of['synthesis']));
     }
 
     /**
