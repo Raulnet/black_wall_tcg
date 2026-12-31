@@ -30,6 +30,9 @@ pub struct Configuration {
     /// Les plays du deck étudié à écrire quelle que soit leur value ; absents, aucun. Rien à nommer sans [`Part::Combos`].
     #[serde(default, deserialize_with = "named")]
     pub plays: Option<Vec<NamedPlay>>,
+    /// Ceux qui ne servent qu'à [`Part::Journeys`], sans ligne écrite de force ; un counter d'une seule carte en est un.
+    #[serde(default, rename = "journeyPlays", deserialize_with = "named")]
+    pub journey_plays: Option<Vec<NamedPlay>>,
     /// Le nombre de fils demandé, que le plafond de la machine peut réduire.
     pub threads: NonZeroUsize,
 }
@@ -91,6 +94,9 @@ pub enum Part {
     /// Le nombre d'Units et les vols possibles, à côté de la Power ; il lui faut des lignes où s'écrire, celles de [`Part::Values`] ou
     /// de [`Part::Combos`].
     Units,
+    /// Le parcours de chaque siège, la suite des plays nommés qu'il a joués dans une partie ; il est à côté des chaînes de
+    /// [`Part::Combos`].
+    Journeys,
 }
 
 impl Behaviours {
@@ -146,6 +152,10 @@ impl Configuration {
                 Part::Counters,
                 "« counters » sans « combos », qui en porte l'échelle et la limite",
             ),
+            (
+                Part::Journeys,
+                "« journeys » sans « combos », qui en porte l'échelle et la limite",
+            ),
         ] {
             if read.asks(part) && !read.asks(Part::Combos) {
                 return Err(format!("« synthesis » demande {what}"));
@@ -166,16 +176,29 @@ impl Configuration {
             );
         }
 
-        match &read.plays {
-            Some(plays) if plays.is_empty() => {
-                return Err(
-                    "« plays » est vide : une campagne qui ne nomme aucun play n'écrit pas la clef".to_owned(),
-                );
+        for (key, plays, part, what) in [
+            (
+                "plays",
+                &read.plays,
+                Part::Combos,
+                "« combos », qui en écrit les lignes",
+            ),
+            (
+                "journeyPlays",
+                &read.journey_plays,
+                Part::Journeys,
+                "« journeys », qui seul les lit",
+            ),
+        ] {
+            match plays {
+                Some(plays) if plays.is_empty() => {
+                    return Err(format!(
+                        "« {key} » est vide : une campagne qui ne nomme aucun play n'écrit pas la clef"
+                    ));
+                }
+                Some(_) if !read.asks(part) => return Err(format!("« {key} » sans {what}")),
+                _ => {}
             }
-            Some(_) if !read.asks(Part::Combos) => {
-                return Err("« plays » sans « combos », qui en écrit les lignes".to_owned());
-            }
-            _ => {}
         }
 
         match twice {

@@ -7,7 +7,7 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4, 2.10): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4, 2.10, E18/2.1): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
  * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
@@ -23,7 +23,10 @@ final readonly class CyberpunkCampaignSynthesis
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
 
-    /** The format of a campaign that asks the Units and the possible steals (cyberpunk E17/2.10), whatever else it asks. */
+    /** The format of a campaign that asks the journeys of a seat (cyberpunk E18/2.1), whatever else it asks. */
+    public const string WITH_JOURNEYS = '3.6';
+
+    /** The format of a campaign that asks the Units and the possible steals (cyberpunk E17/2.10) without the journeys. */
     public const string WITH_UNITS = '3.5';
 
     /** The format of a campaign that named plays without them (cyberpunk E17/2.4): their marked lines, played or not. */
@@ -130,8 +133,14 @@ final readonly class CyberpunkCampaignSynthesis
         $contested = SynthesisRivalPlays::isAsked($configuration);
         $named = NamedPlays::isAsked($configuration);
         $counted = SynthesisUnits::isAsked($configuration);
-        if ($counted !== (self::WITH_UNITS === $synthesis['format'])) {
-            yield '$.format' => 'le format 3.5 est celui d\'une campagne qui demande `units`, et d\'elle seule';
+        $told = SynthesisJourneys::isAsked($configuration);
+        if ($told !== (self::WITH_JOURNEYS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.6 est celui d\'une campagne qui demande `journeys`, et d\'elle seule';
+        } elseif ($told) {
+            // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
+        } elseif ($counted !== (self::WITH_UNITS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.5 est celui d\'une campagne qui demande `units` sans `journeys`, '
+                .'et d\'elle seule';
         } elseif ($counted) {
             // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
         } elseif ($named !== (self::WITH_NAMED_PLAYS === $synthesis['format'])) {

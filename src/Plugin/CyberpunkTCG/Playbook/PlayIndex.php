@@ -123,7 +123,7 @@ final class PlayIndex
      *
      * @return Intention|null what the library noted, `null` when it says no category
      */
-    private static function intention(array $play): ?array
+    public static function intention(array $play): ?array
     {
         if (!isset($play['categories'])) {
             return null;

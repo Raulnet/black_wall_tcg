@@ -485,14 +485,35 @@ de la même copie jetable ; ils situent la définition et ne sont pas une réfé
 - **Seul le deck étudié a des plays nommés**, sous ses deux positions et contre chaque signature. Rien ne dit que l'adversaire y a [accès](#acces).
 - **`others` ne compte plus ce qui est écrit** : un play nommé et joué en sort, avec ses débuts.
 - **Elle reçoit ce que la campagne demande déjà**, rien de plus : ses issues avec `starts`, [sa marque](counters.md#ligne) avec `counters`, [le contre](#contre) avec `rival_plays`.
-- **Un counter d'une seule carte ne se nomme pas** : une chaîne a deux à quatre cartes.
+- **Un counter d'une seule carte n'y a pas sa place** : une chaîne a deux à quatre cartes. Il se nomme [pour le parcours](#nommer-parcours).
 
 **Le piège : un lien oublié rend zéro partie.** `River Ward → Mantis Blades`, nommée avec le seul lien `equipped`, est une autre chaîne que celle des parties où un second lien existe aussi. Les liens se recopient donc d'une ligne de synthèse, ils ne se devinent pas.
 
 **La configuration est refusée** si `plays` est vide, demandé sans `combos`, porte deux fois la même chaîne, une carte que rien ne lie à une carte d'avant, ou un play auquel la liste étudiée n'a pas [accès](#acces). Sans ce dernier refus, son zéro se lirait « jamais joué » pour un deck qui ne peut pas le jouer.
 
+<a id="nommer-parcours"></a>
+**Des noms pour [le parcours](../playbook/README.md#parcours) seul.** Une campagne qui demande `journeys` reconnaît les plays de deux clefs ([E18/2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree)) : ceux de `plays`, et ceux de `journeyPlays`, **dont aucune ligne de chaîne n'est écrite pour eux**.
+
+```json
+"synthesis": ["measures", "combos", "starts", "counters", "journeys"],
+"plays": [
+  {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"],
+   "links": [{"from": 1, "to": 0, "form": "equipped"}],
+   "intention": {"categories": ["chain"]}}
+],
+"journeyPlays": [
+  {"cards": ["live-with-the-aftermath"], "links": [],
+   "intention": {"categories": ["counter"], "counters": [{"form": "control", "targets": ["cards"]}]}}
+]
+```
+
+- **Chaque play des deux clefs porte son [intention](../playbook/README.md#intention)**, celle de la bibliothèque, que le moteur ne connaît pas ; `null` pour un play dont personne ne l'a dite. Sans `journeys`, une intention est refusée : rien ne la lirait.
+- **Un counter d'une seule carte** va dans `journeyPlays`, sans lien, avec `counter` pour seule catégorie. `counters` doit être demandé : c'est lui qui relève s'il a agi.
+- **Aucune limite de nombre** : un nom de `journeyPlays` n'ajoute pas de ligne. Le même play dans les deux clefs est refusé, et l'accès de la liste se vérifie pour les deux.
+- **`journeys` se demande avec `combos`**, et sans nom si l'on veut : `named` vaut alors 0, et `none` a toutes les parties.
+
 <a id="limite-nommes"></a>
-**200 plays au plus**, comme [`combos.limit`](#plafond) : c'est PHP qui borne ici aussi, avec ses 512 Mo. Mesuré le 2026-12-29 sur 96 parties, douze graines et huit variantes, de *yyr_river* contre *hanako_control_bbg*, `baseline`, toute la synthèse demandée. Les sept signatures sont **cette synthèse copiée sept fois**, relue par la garde, pas une campagne jouée :
+**200 plays au plus**, comme [`combos.limit`](#plafond) : c'est PHP qui borne ici aussi, avec ses 512 Mo. `journeyPlays` n'est pas concernée ([ADR 0967](../../../../../docs/adr/0967-les-dix-lectures-du-contrat-du-parcours-sont-validees-un-counter-d-une-seule-carte-peut-etre-nomme-a-une-campagne.md)). Mesuré le 2026-12-29 sur 96 parties, douze graines et huit variantes, de *yyr_river* contre *hanako_control_bbg*, `baseline`, toute la synthèse demandée. Les sept signatures sont **cette synthèse copiée sept fois**, relue par la garde, pas une campagne jouée :
 
 | Plays nommés | La clef `plays` | Synthèse, une signature | Sept signatures | Décodée par PHP | PHP, au plus haut |
 |---:|---:|---:|---:|---:|---:|
@@ -1042,7 +1063,7 @@ donc aucune table n'est proposée.
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), `3.6` dès qu'elle demande [`journeys`](#nommer-parcours), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
@@ -1321,6 +1342,15 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - un play nommé n'a pas sa ligne marquée du côté du deck étudié, à l'une des positions, ou une ligne est marquée sans être nommée ;
 - une ligne ou un début est à zéro partie sans être un play nommé ni un de ses débuts ;
 - une ligne à zéro partie compte quelque chose, ou n'a pas zéro liste adverse.
+
+<a id="gardes-parcours"></a>
+**Celle du parcours** ([`SynthesisJourneys`](../../Simulation/SynthesisJourneys.php)) refuse une synthèse où :
+
+- `journeys` manque à un siège alors qu'il est demandé, ou est là sans l'être ;
+- `named` n'est pas le nombre de plays nommés, ou un pas n'est le pool et l'intention d'aucun d'eux ;
+- un parcours n'a pas la ligne de son début, en a plus de parties, ou répète un pas ;
+- les trois issues d'une ligne ne font pas ses parties ;
+- les lignes d'un pas et `none` font plus de parties que la position, ou moins quand rien n'est coupé.
 
 <a id="gardes-units"></a>
 **Celle des Units** ([`SynthesisUnits`](../../Simulation/SynthesisUnits.php)) refuse une synthèse où :

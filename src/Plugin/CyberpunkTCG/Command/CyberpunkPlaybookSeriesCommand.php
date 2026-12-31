@@ -35,7 +35,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * campaign it was playing. `--dry-run` names what is left and plays none.
  *
  * - **`--seeds` has no default**: the volume is a choice of who launches it;
- * - **`--pass=weighing`** names to each campaign the plays of the book its list has access to ({@see BookPlays});
+ * - **`--pass=weighing`** names to each campaign the plays of the book its list has access to ({@see BookPlays}) and
+ *   asks its journeys;
  * - **`--seed`** plays another series, which adds up with the first. A seed whose games are already stored under another
  *   configuration is refused before anything is played: the same games are never added twice.
  *
@@ -171,7 +172,10 @@ final class CyberpunkPlaybookSeriesCommand extends Command
         $asked = [];
         foreach (null === $deck ? $plan->decks : [$deck] as $studied) {
             $plays = null === $book ? null : $this->book->accessible($book, $this->lists->read($studied)['list']);
-            array_push($asked, ...$plan->campaigns($studied, $seed, $plays));
+            if ([] !== $plays) {
+                $pools = null === $plays ? null : $this->book->byPool($plays, $studied);
+                $asked[] = $plan->campaign($studied, $seed, $pools);
+            }
         }
 
         return $asked;

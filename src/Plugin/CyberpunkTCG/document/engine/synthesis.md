@@ -1,4 +1,4 @@
-# La synthèse d'une campagne de simulations — format `3.5`
+# La synthèse d'une campagne de simulations — format `3.6`
 
 <a id="synthese"></a>
 
@@ -10,18 +10,21 @@ l'[ADR 0897](../../../../../docs/adr/0897-les-simulations-se-cadrent-en-deux-eta
 et l'[ADR 0900](../../../../../docs/adr/0900-les-simulations-ont-un-hasard-par-source-des-variantes-imposees-et-une-synthese-par-adversaire-position-et-main.md).
 
 <a id="versions"></a>
-**La version courante est `3.5`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `3.5` quand la configuration demande `units`, sinon `3.4` quand elle nomme des `plays`, sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon
+**La version courante est `3.6`**, et le moteur écrit la plus petite qui porte ce qu'il a compté : `3.6` quand la configuration demande `journeys`, sinon `3.5` quand elle demande `units`, sinon `3.4` quand elle nomme des `plays`, sinon `3.3` quand elle demande `rival_plays`, sinon `3.2` quand elle demande `counters`, sinon `3.1` quand elle demande `starts`, sinon `3.0` quand elle demande `combos`, sinon
 `1.2` quand un siège cherche, sinon `1.1`, à l'octet ce qu'elle était avant. De `1.0` à `1.3`, chacune est la précédente plus une clef facultative : ce qu'une synthèse plus
 ancienne portait s'y lit aux mêmes clefs, au même sens. **La `2.0` et la `3.0` sont majeures**, pour `combos` seulement ; toutes les autres clefs y gardent le leur
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). **Ce numéro n'est pas
-[celui du contenu HTTP](http.md#contrat)**, qui monte pour lui-même : un contenu `3.5` rend une synthèse `1.1` à qui ne demande ni recherche ni `combos`.
+[celui du contenu HTTP](http.md#contrat)**, qui monte pour lui-même : un contenu `3.6` rend une synthèse `1.1` à qui ne demande ni recherche ni `combos`.
+
+<a id="une-seule-part"></a>
+**Une version n'est pas la liste de ce qu'une synthèse porte.** `3.6`, `3.7` et `3.8` ajoutent chacune une clef facultative, et chacune se demande seule : une campagne qui demandera `gains` sans `journeys` sera au `3.8`, sans parcours. Le numéro dit la plus haute part demandée, les clefs présentes disent lesquelles. La `3.7` fait exception : elle se demandera [avec `journeys`](../playbook/README.md#suite-break).
 
 | Version | Ce qu'elle ajoute | Écrite |
 |---|---|---|
 | `3.8` | sur une chaîne de [`combos`](combos.md), [ce qu'elle rapporte](combos.md#gains) : huit sommes, le gain du siège et celui de l'autre pour les €$, les cartes reçues, les Gigs et la Power | par personne encore : c'est un contrat, que [E18/2.5](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md) comptera, quand la configuration demandera `gains` |
 | `3.7` | `after` sur `interrupted`, dans `starts` et dans `journeys` : [la suite d'un BREAK](../playbook/README.md#suite-break), le nouveau plan ouvert et l'ancien rejoint | par personne encore : c'est un contrat, que [E18/2.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md) comptera |
-| `3.6` | dans [`combos`](combos.md), à côté de `chains`, `journeys` : [le parcours](../playbook/README.md#parcours) de chaque siège, la suite des plays nommés qu'il a joués dans une partie | par personne encore : c'est un contrat, que [E18/2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md) comptera |
-| `3.5` | le nombre d'Units qui peuvent attaquer et les vols possibles : `attackUnits` et `possibleSteals` à chaque tour de [`values`](#values), [quatre gains](combos.md#units) sur une chaîne, [deux retraits](counters.md#units) sur un counter | quand la configuration demande `units`, avec `values` ou `combos`, quoi qu'elle demande d'autre ([E17/2.10](../../../../../docs/tasks/cyberpunk/E17-playbook/2.10-le-releve-des-units-et-des-vols-possibles.md#livree)) |
+| `3.6` | dans [`combos`](combos.md), à côté de `chains`, `journeys` : [le parcours](../playbook/README.md#parcours) de chaque siège, la suite des plays nommés qu'il a joués dans une partie | quand la configuration demande `journeys`, et `combos` avec elle, quoi qu'elle demande d'autre ([E18/2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree)) |
+| `3.5` | le nombre d'Units qui peuvent attaquer et les vols possibles : `attackUnits` et `possibleSteals` à chaque tour de [`values`](#values), [quatre gains](combos.md#units) sur une chaîne, [deux retraits](counters.md#units) sur un counter | sinon, quand la configuration demande `units`, avec `values` ou `combos` ([E17/2.10](../../../../../docs/tasks/cyberpunk/E17-playbook/2.10-le-releve-des-units-et-des-vols-possibles.md#livree)) |
 | `3.4` | dans les `chains` du deck étudié, [les plays nommés](combos.md#nommer) : leur ligne marquée `named`, écrite quelle que soit sa value, qui peut avoir zéro partie, comme ses débuts | sinon, quand la configuration porte `plays`, et `combos` avec elle ([E17/2.4](../../../../../docs/tasks/cyberpunk/E17-playbook/2.4-les-plays-nommes-a-une-campagne.md#livree)) |
 | `3.3` | `counter` sur chaque issue de [`starts`](combos.md#ligne-issue), [le contre](combos.md#contre) : ce que l'adversaire a joué pendant ce temps, et celles de ses cartes qui ont fait un counter | sinon, quand la configuration demande `rival_plays`, et `combos`, `starts` et `counters` avec elle ([E17/2.2](../../../../../docs/tasks/cyberpunk/E17-playbook/2.2-le-releve-du-contre.md#livree)) |
 | `3.2` | dans [`combos`](combos.md), [les counters](counters.md#ligne) : `countersLimit`, une liste `counters` à côté de `chains`, et `counters` sur une chaîne ([E17/1.5](../../../../../docs/tasks/cyberpunk/E17-playbook/1.5-le-contrat-d-un-counter.md#livree)) | sinon, quand la configuration demande `counters`, et `combos` avec elle ([E17/2.9](../../../../../docs/tasks/cyberpunk/E17-playbook/2.9-le-releve-des-counters.md#livree)) |
@@ -402,7 +405,7 @@ parties ont fini.
 - Dans `search`, chaque siège qui cherche a ses comptes et l'autre `null`. `choices` a un choix par décision de `requests`, chaque décision le même budget ;
   `optionalEffects` est la somme des choix `apply_effect` et `decline_effect` de la carte ; un siège n'a pas plus de choix cherchés que de choix dans `actions`,
   pour le deck étudié. Les tirages gagnés et nuls ne dépassent pas les tirages, ni une estimation 100 %.
-- Dans `combos`, [les siennes](combos.md#gardes) et [celles des plays nommés](combos.md#gardes-nommes) ; dans ses `starts`, [celles des issues](combos.md#gardes-issues) et [du contre](combos.md#gardes-contre) ; dans ses `counters`, [celles des counters](counters.md#gardes). Partout où `units` écrit une clef, [celles des Units](combos.md#gardes-units).
+- Dans `combos`, [les siennes](combos.md#gardes) [celles des plays nommés](combos.md#gardes-nommes) et [celles du parcours](combos.md#gardes-parcours) ; dans ses `starts`, [celles des issues](combos.md#gardes-issues) et [du contre](combos.md#gardes-contre) ; dans ses `counters`, [celles des counters](counters.md#gardes). Partout où `units` écrit une clef, [celles des Units](combos.md#gardes-units).
 - Le format est `3.5` si la configuration demande `units` ; sinon `3.4` si elle nomme des `plays` ; sinon `3.3` si elle demande `rival_plays` ; sinon `3.2` si elle demande `counters` ; sinon `3.1` si elle demande `starts` ; sinon `3.0` si elle demande `combos` ; sinon `1.2` si un siège cherche ; sinon `1.1`, ou `1.0` si la configuration ne demande pas `values`.
 - Une partie de la synthèse est écrite si la configuration la demande, et seulement alors.
 

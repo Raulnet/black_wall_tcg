@@ -68,6 +68,7 @@ final class SynthesisCombos
         }
         if (!$former) {
             yield from SynthesisCounters::unanswered($position['combos'], $configuration, $path);
+            yield from SynthesisJourneys::unanswered($position['combos'], $configuration, $path);
         }
     }
 
@@ -95,6 +96,7 @@ final class SynthesisCombos
             }
         }
         yield from SynthesisCounters::violations($position['combos'], $position['games'], $path);
+        yield from SynthesisJourneys::violations($position['combos'], $position['games'], $path);
     }
 
     /**

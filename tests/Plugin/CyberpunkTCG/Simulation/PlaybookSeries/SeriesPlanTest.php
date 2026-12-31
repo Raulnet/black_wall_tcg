@@ -25,11 +25,19 @@ final class SeriesPlanTest extends TestCase
     private const array PLAY = [
         'cards' => ['river-ward-detective-on-the-hunt', 'zetatech-faceplate'],
         'links' => [['from' => 1, 'to' => 0, 'form' => 'equipped']],
+        'intention' => ['categories' => ['chain']],
+    ];
+
+    /** A counter of one card of its own. */
+    private const array COUNTER = [
+        'cards' => ['live-with-the-aftermath'],
+        'links' => [],
+        'intention' => ['categories' => ['counter'], 'counters' => [['form' => 'attack', 'targets' => ['power']]]],
     ];
 
     public function test_a_campaign_plays_its_list_against_all_in_the_eight_variants_and_asks_what_the_book_reads(): void
     {
-        [$campaign] = self::plan(3)->campaigns('yyr_river', 31);
+        $campaign = self::plan(3)->campaign('yyr_river', 31);
 
         self::assertSame([], CampaignProvider::on(new MockHttpClient())->violations($campaign->configuration));
         self::assertSame(3 * 2 * 8, $campaign->games());
@@ -44,32 +52,40 @@ final class SeriesPlanTest extends TestCase
         self::assertSame('playbook-2-lists', self::plan(3)->scenario());
     }
 
-    public function test_the_second_pass_names_the_plays_and_plays_other_seeds(): void
+    public function test_the_second_pass_names_the_plays_asks_the_journeys_and_plays_other_seeds(): void
     {
-        [$campaign] = self::plan(1)->campaigns('yyr_river', SeriesPass::Weighing->seed(), [self::PLAY]);
+        $campaign = self::plan(1)->campaign('yyr_river', SeriesPass::Weighing->seed(), [[self::PLAY], [self::COUNTER]]);
 
         self::assertSame([], CampaignProvider::on(new MockHttpClient())->violations($campaign->configuration));
+        self::assertSame([...SeriesPlan::SYNTHESIS, 'journeys'], $campaign->configuration['synthesis']);
         self::assertSame([self::PLAY], $campaign->configuration['plays']);
+        self::assertSame([self::COUNTER], $campaign->configuration['journeyPlays']);
+        self::assertStringContainsString(', 2 play(s)', $campaign->label());
         self::assertNotSame(SeriesPass::Discovery->seed(), $campaign->seed);
     }
 
-    public function test_a_book_over_two_hundred_plays_is_shared_between_campaigns_of_different_seeds(): void
+    /** A pool is never cut: the first that would go over two hundred lines, and all after it, are read by the journeys alone. */
+    public function test_a_book_over_two_hundred_plays_is_one_campaign_whose_first_pools_have_their_line(): void
     {
-        $plays = array_map(static fn (int $rank): array => ['cards' => ['a', 'card-'.$rank]] + self::PLAY, range(1, 401));
+        $pool = static fn (int $rank, int $plays): array => array_map(
+            static fn (int $of): array => ['cards' => ['a', \sprintf('card-%d-%d', $rank, $of)]] + self::PLAY,
+            range(1, $plays),
+        );
+        $pools = [$pool(1, 150), [self::COUNTER], $pool(2, 50), $pool(3, 1), $pool(4, 20)];
+        $configuration = self::plan(1)->campaign('yyr_river', 1001, $pools)->configuration;
 
-        $campaigns = self::plan(1)->campaigns('yyr_river', 1001, $plays);
+        self::assertSame([...$pools[0], ...$pools[2]], $configuration['plays']);
+        self::assertSame([self::COUNTER, ...$pools[3], ...$pools[4]], $configuration['journeyPlays']);
 
-        self::assertSame([1001, 1002, 1003], array_column($campaigns, 'seed'));
-        $shared = array_map(static fn (array $of): array => $of['plays'], array_column($campaigns, 'configuration'));
-        self::assertSame([200, 200, 1], array_map(\count(...), $shared));
-        self::assertSame($plays, array_merge(...$shared));
-        self::assertSame([], self::plan(1)->campaigns('yyr_river', 1001, []));
+        $over = [$pool(1, 150), $pool(2, 51), $pool(3, 1)];
+        $configuration = self::plan(1)->campaign('yyr_river', 1001, $over)->configuration;
+        self::assertSame([150, 52], [\count($configuration['plays']), \count($configuration['journeyPlays'])]);
     }
 
     public function test_a_stored_campaign_is_the_same_only_under_the_same_configuration_and_the_same_limits(): void
     {
         $plan = self::plan(1);
-        [$campaign] = $plan->campaigns('yyr_river', 31);
+        $campaign = $plan->campaign('yyr_river', 31);
         $stored = [
             'id' => 1,
             'status' => SimulationCampaignStatus::Finished,
@@ -89,8 +105,8 @@ final class SeriesPlanTest extends TestCase
             ['scenario' => null],
             ['settings' => self::settings(limit: 200)],
             ['settings' => self::settings(counters: 50)],
-            ['configuration' => self::plan(2)->campaigns('yyr_river', 31)[0]->configuration],
-            ['configuration' => $plan->campaigns('yyr_river', 31, [self::PLAY])[0]->configuration],
+            ['configuration' => self::plan(2)->campaign('yyr_river', 31)->configuration],
+            ['configuration' => $plan->campaign('yyr_river', 31, [[self::PLAY]])->configuration],
         ] as $other) {
             /** @var Summary $changed */
             $changed = [...$stored, ...$other];
@@ -103,7 +119,7 @@ final class SeriesPlanTest extends TestCase
             ['seed' => 32],
             ['settings' => self::settings(playouts: 1000)],
             ['settings' => null],
-            ['configuration' => $plan->campaigns('hanako_control_bbg', 31)[0]->configuration],
+            ['configuration' => $plan->campaign('hanako_control_bbg', 31)->configuration],
             ['configuration' => ['behaviours' => ['deck' => 'baseline', 'opponent' => 'mcts']] + $campaign->configuration],
             ['configuration' => ['opponents' => ['lists' => ['ola_rry']]] + $campaign->configuration],
         ] as $other) {

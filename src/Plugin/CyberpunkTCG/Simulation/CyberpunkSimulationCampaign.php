@@ -98,6 +98,12 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
                 '`units` ne se demande qu\'avec `values` ou `combos`, dont il complète les lignes',
             );
         }
+        if (SynthesisJourneys::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            $refused[] = self::violation(
+                '$.synthesis',
+                '`journeys` ne se demande qu\'avec `combos`, qui en porte l\'échelle et la limite',
+            );
+        }
 
         return $refused;
     }

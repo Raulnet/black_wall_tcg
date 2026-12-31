@@ -12,6 +12,7 @@ use serde::{Serialize, Serializer};
 
 use super::counters::{Marks, SeatCounters};
 use super::issues::{self, Start};
+use super::journeys::Journeys;
 use super::record::{Recorded, Seen};
 use super::suites::{self, Finder, Found, Hashing, LENGTHS, Suite};
 use super::{Asked, Points};
@@ -44,6 +45,8 @@ pub(in crate::campaign) struct SeatCombos {
     chains: Counted,
     #[serde(skip_serializing_if = "Option::is_none")]
     counters: Option<SeatCounters>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    journeys: Option<Journeys>,
 }
 
 /// `chains`.
@@ -202,6 +205,10 @@ impl SeatCombos {
             counters: asked
                 .counters
                 .map(|limit| SeatCounters::count(asked, limit, table.games().map(|(_, game)| game))),
+            journeys: asked
+                .journeys
+                .as_ref()
+                .map(|steps| Journeys::count(steps, asked.limit, || table.games().map(|(_, game)| game))),
         }
     }
 }

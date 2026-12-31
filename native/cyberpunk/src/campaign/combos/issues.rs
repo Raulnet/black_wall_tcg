@@ -42,14 +42,14 @@ struct Unfollowed {
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize)]
-struct Games {
+pub(super) struct Games {
     games: i64,
     wins: i64,
 }
 
 /// Des parties, et la value de la branche suivie.
 #[derive(Debug, Clone, Copy, Default, Serialize)]
-struct Valued {
+pub(super) struct Valued {
     #[serde(flatten)]
     games: Games,
     value: Measure,
@@ -236,14 +236,14 @@ impl Start {
 }
 
 impl Games {
-    fn add(&mut self, won: bool) {
+    pub(super) fn add(&mut self, won: bool) {
         self.games += 1;
         self.wins += i64::from(won);
     }
 }
 
 impl Valued {
-    fn add(&mut self, value: i64, won: bool) {
+    pub(super) fn add(&mut self, value: i64, won: bool) {
         self.games.add(won);
         self.value.add(Measure::of(value, won));
     }

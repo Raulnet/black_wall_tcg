@@ -22,7 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Lost;
 use super::links::{Entry, Links, Reply, Told, WIDEST, bound};
@@ -42,7 +42,7 @@ use crate::turn::{attack_rules, play_rules, power, restrictions, steal};
 mod tests;
 
 /// Ce qu'un acte réduit, dans l'ordre de `reduced`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Target {
     Chain,
@@ -79,7 +79,7 @@ impl Target {
 pub(crate) type Amounts = [u16; 6];
 
 /// La forme d'un acte, dans l'ordre alphabétique où les lignes se rangent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Stance {
     Attack,

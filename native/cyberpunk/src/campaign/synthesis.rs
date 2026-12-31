@@ -21,11 +21,14 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `units`, quoi qu'elle demande d'autre : le nombre d'Units et les vols
-/// possibles, à côté de la Power.
-pub const FORMAT: &str = "3.5";
+/// Le format courant, écrit quand la configuration demande `journeys`, quoi qu'elle demande d'autre : le parcours de chaque siège, à côté
+/// des chaînes.
+pub const FORMAT: &str = "3.6";
 
-/// Le format d'une campagne qui nomme des plays sans demander `units` : leurs lignes, marquées `named`, et leurs débuts, même à zéro
+/// Le format d'une campagne qui demande `units` sans `journeys` : le nombre d'Units et les vols possibles, à côté de la Power.
+pub const WITH_UNITS: &str = "3.5";
+
+/// Le format d'une campagne qui nomme des plays sans demander `journeys` ni `units` : leurs lignes, marquées `named`, et leurs débuts, même à zéro
 /// partie.
 pub const WITH_NAMED_PLAYS: &str = "3.4";
 
@@ -355,8 +358,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.asks(Part::Units) {
+            format: if configuration.asks(Part::Journeys) {
                 FORMAT
+            } else if configuration.asks(Part::Units) {
+                WITH_UNITS
             } else if configuration.plays.is_some() {
                 WITH_NAMED_PLAYS
             } else if configuration.asks(Part::RivalPlays) {

@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
 use App\Plugin\CyberpunkTCG\Simulation\NamedPlays;
 use App\Plugin\CyberpunkTCG\Simulation\SearchStudy\StudyPlan;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisJourneys;
 
 /**
  * What the series of the playbook plays (cyberpunk E17/4.3): each tracked list against all of them, `mcts` on both sides,
@@ -25,7 +26,7 @@ final readonly class SeriesPlan
     /** What the book reads (`document/study/playbook/README.md#demande`); victories are always counted. */
     public const array SYNTHESIS = ['combos', 'starts', 'counters', 'rival_plays', 'units'];
 
-    /** How many plays a campaign may name (`document/engine/combos.md#limite-nommes`). */
+    /** How many plays may force their line in a campaign (`document/engine/combos.md#limite-nommes`). */
     public const int PLAYS = 200;
 
     /** As many games at once as the measure its duration is estimated from (`document/engine/search-budget.md#conditions`). */
@@ -85,14 +86,12 @@ final readonly class SeriesPlan
     }
 
     /**
-     * The campaigns of one list. Without plays, one. With plays, one for every {@see PLAYS} of them, each on its own seed:
-     * the parts of a book are other games, which add up.
+     * The campaign of one list. With the plays of the book, it also asks the journeys, and names every one of them: a
+     * journey read with other names is another one (ADR 0967).
      *
-     * @param list<Play>|null $plays the plays of the book the list has access to; `null` in the first pass
-     *
-     * @return list<SeriesCampaign> none when the list has access to no play
+     * @param list<list<Play>>|null $pools the plays the list has access to, pool by pool; `null` in the first pass
      */
-    public function campaigns(string $deck, int $seed, ?array $plays = null): array
+    public function campaign(string $deck, int $seed, ?array $pools = null): SeriesCampaign
     {
         $configuration = [
             'format' => '1.0',
@@ -104,17 +103,41 @@ final readonly class SeriesPlan
             'synthesis' => self::SYNTHESIS,
             'threads' => self::THREADS,
         ];
-        if (null === $plays) {
-            return [new SeriesCampaign($seed, $configuration)];
+        if (null !== $pools) {
+            $configuration['synthesis'][] = SynthesisJourneys::PART;
+            $configuration += self::named($pools);
         }
-        $parts = array_chunk($plays, self::PLAYS);
 
-        return array_map(
-            static fn (array $part, int $rank): SeriesCampaign
-                => new SeriesCampaign($seed + $rank, $configuration + [NamedPlays::KEY => $part]),
-            $parts,
-            array_keys($parts),
-        );
+        return new SeriesCampaign($seed, $configuration);
+    }
+
+    /**
+     * The first pools force the line of their chains, up to {@see PLAYS}: a pool is never cut in two. From the first that
+     * does not fit, and for a counter of one card, which has no line, the plays are named for the journeys alone.
+     *
+     * @param list<list<Play>> $pools
+     *
+     * @return array<string, non-empty-list<Play>>
+     */
+    private static function named(array $pools): array
+    {
+        $plays = $journeyPlays = [];
+        $full = false;
+        foreach ($pools as $pool) {
+            $chains = $alone = [];
+            foreach ($pool as $play) {
+                if (\count($play['cards']) > 1) {
+                    $chains[] = $play;
+                } else {
+                    $alone[] = $play;
+                }
+            }
+            $full = $full || \count($plays) + \count($chains) > self::PLAYS;
+            $plays = [...$plays, ...($full ? [] : $chains)];
+            $journeyPlays = [...$journeyPlays, ...($full ? $pool : $alone)];
+        }
+
+        return array_filter([NamedPlays::KEY => $plays, NamedPlays::JOURNEY_KEY => $journeyPlays]);
     }
 
     /**

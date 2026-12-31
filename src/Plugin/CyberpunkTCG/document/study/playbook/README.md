@@ -23,30 +23,31 @@ l'[ADR 0928](../../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-q
 
 <a id="demande"></a>
 **Ce qu'elle demande à la synthèse** : `combos`, `starts`, `counters`, `rival_plays` et `units`, au [format `3.5`](../../engine/synthesis.md#versions). Les victoires se comptent toujours. **`values` n'est pas demandée** : le livre ne la lit pas, `units` se contente
-de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`).
+de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), au format `3.6`.
 
 <a id="passes"></a>
 ## Deux passes
 
 | | `--pass=discovery`, par défaut | `--pass=weighing` |
 |---|---|---|
-| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup |
+| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup, et relève [le parcours](../../playbook/README.md#parcours) de chaque partie |
 | Sa première graine | 31 | 1001 |
-| Ses campagnes | une par liste | une par liste et par tranche de 200 plays, chaque tranche à la graine suivante |
+| Ses campagnes | une par liste | une par liste, à la même graine pour toutes |
 | Ce qu'elle attend | rien | [la bibliothèque](#a-brancher), dérivée de la première |
 
 - **Deux graines différentes jouent d'autres parties, qui s'additionnent.** À la même graine, ce seraient les mêmes, et [elles ne s'additionnent pas](../../engine/combos.md#additionner).
 - **La commande refuse donc une graine déjà jouée** sous une autre configuration ou d'autres limites, avant de jouer quoi que ce soit : un autre volume prend une autre `--seed=`.
-- **Une liste ne reçoit que les plays auxquels elle a [accès](../../engine/combos.md#acces)**, dans l'ordre de la bibliothèque. Une liste qui n'en a aucun n'a pas de campagne.
-- **Le livre a grandi depuis une seconde passe, ou [un play y a été écarté pour tous](../../playbook/README.md#ecarter)** : ses tranches ne sont plus les mêmes, et la suivante prend une autre graine, `--seed=2001`. Écarter pendant une seconde passe empêche de la reprendre.
+- **Une liste ne reçoit que les plays auxquels elle a [accès](../../engine/combos.md#acces)**, par [pools entiers, les plus joués d'abord](../../playbook/README.md#nommer-parcours) dans son playbook. Une liste qui n'en a aucun n'a pas de campagne.
+- **Tous ses plays sont nommés dans la même campagne** ([E18/2.1](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree)). Les premiers pools, jusqu'à 200 chaînes, ont leur ligne écrite dans chaque matchup ; les suivants ne servent que le parcours, et leur ligne n'est là que si elle est parmi les `limit` premières. Avec le livre publié, seules *yyr* et *yyr_river* en ont, 330 et 369 chaînes.
+- **Le livre a grandi depuis une seconde passe, ou [un play y a été écarté pour tous](../../playbook/README.md#ecarter)** : les noms ne sont plus les mêmes, et la suivante prend une autre graine, `--seed=2001`. Écarter pendant une seconde passe empêche de la reprendre.
 
 <a id="a-brancher"></a>
 ### Entre les deux, dériver
 
-La seconde passe lit `Resources/Plays/library.json`, que [`make cyberpunk-playbook-derive`](../../playbook/README.md#deriver) écrit depuis la première ; sans lui, elle le dit et sort non nul. Puis le livre se redérive des deux passes. Un play écarté pour tous les decks et un counter d'une seule carte ne sont pas nommés
+La seconde passe lit `Resources/Plays/library.json`, que [`make cyberpunk-playbook-derive`](../../playbook/README.md#deriver) écrit depuis la première ; sans lui, elle le dit et sort non nul. Puis le livre se redérive des deux passes. Un play écarté pour tous les decks n'est pas nommé, un counter d'une seule carte l'est
 ([`BookPlays`](../../../Simulation/PlaybookSeries/BookPlays.php)).
 
-**La chaîne entière est essayée à 5 tirages par décision** : dix campagnes, un livre de 622 plays, les douze de la seconde passe, un livre de 1 018. Le livre et les campagnes ont été supprimés.
+**La chaîne entière est essayée à 5 tirages par décision** : dix campagnes, un livre de 622 plays, les douze de la seconde passe, alors coupée en tranches de 200 plays, un livre de 1 018. Le livre et les campagnes ont été supprimés.
 
 <a id="jouer"></a>
 ## La jouer, la reprendre
@@ -85,16 +86,8 @@ make cyberpunk-campaign-launch ARGS="--replay=12 --timeout=14400"   # en rejoue 
 - **La mémoire** : PHP 172 Mio et le moteur 75 pour `yyr` à huit graines, limite 200 ; PHP 126 pour une campagne à qui 200 plays sont nommés, à une graine. La cible en donne 1 Go à PHP.
 
 <a id="cout-seconde"></a>
-**Seconde passe**, au même nombre de graines. Une campagne dure autant ; c'est leur nombre qui change, une par tranche de 200 plays :
+**Seconde passe**, au même nombre de graines : **autant de campagnes et de parties que la première**, une par liste. À une graine, dix campagnes et 800 parties.
 
-| Graines par matchup | Campagnes | Parties | Durée, repos compris *(extrapolé)* |
-|---:|---:|---:|---:|
-| 1 | 12 *(mesuré à 5 tirages)* | 960 | **1 h 20 à 2 h** |
-| 2 | 14 *(extrapolé)* | 2 240 | **2 h 55 à 4 h 05** |
-| 4 | 14 *(extrapolé)* | 4 480 | **5 h 35 à 7 h 55** |
-| 8 | 23 *(extrapolé)* | 14 720 | **18 h à 25 h 45** |
-
-- **Les 12** viennent d'un livre d'essai, les 611 chaînes différentes des dix campagnes d'une graine : huit listes ont accès à 13 à 97 plays, `yyr` à 276, `yyr_river` à 278. Les autres nombres supposent que le livre grandit comme les chaînes de `yyr`.
 - **Une synthèse y pèse** 2,8 Mo avec 76 plays nommés et 4,0 avec 200, à une graine, mesuré sur `yyr`.
 
 <a id="courte"></a>
