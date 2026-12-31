@@ -257,7 +257,7 @@ final readonly class BookPage
             .'début**, seulement qu\'elle a été jouée pendant ce temps. Ses Legends sont à part : elles sont là dès '
             .'le premier tour, les autres cartes se piochent.',
             ReplyTable::SHOWN,
-        )."\n\n".ReplyTable::of($this->playbooks).($this->planned() && 0 === $missing ? '' : "\n\n".\sprintf(
+        )."\n\n".ReplyTable::of($this->playbooks).(0 === $missing ? '' : "\n\n".\sprintf(
             '%d fois de la table des issues n\'ont pas de contre dans le livre : celles d\'un DRIFT que la ligne a '
             .'toujours fini par rejoindre. %s',
             $missing,

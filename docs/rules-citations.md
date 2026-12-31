@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 833 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 588 |
+| Candidats que la grammaire ne classe pas | 22 589 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 725 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 730 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 545 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 15 180 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 510 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 381 | une date `AAAA-MM-JJ` |
+| date | 10 383 | une date `AAAA-MM-JJ` |
 | unite | 639 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
@@ -5057,7 +5057,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 429 | 261 | `docs/rules-diff-2026-10-09.md` — \| 141.1.a.4 \| **Units** can be **Killed.** _See_ **_rule 428. Kill_**… \|… |
 | 117 | 255 | `docs/CLAUDE_CODE_HANDOFF.md` — **Résultat mesuré** : 239 → **153 diagnostics**, 145 → **117 cartes**. Les 108 |
 | 101 | 236 | `docs/etude/dictionnaire-termes.md` — \| Terminal state \| état terminal \| Un état où le résultat est fixé :… |
-| 107 | 219 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
+| 107 | 220 | `docs/adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md` — Les 146 refus d'OGS + OGN (125 textes… |
 | 119 | 215 | `docs/adr/0030-schema-1-28-istoken-et-tokenscreated.md` — **Décideur** : tranché par les règles 180.1, 186.1… |
 | 404 | 209 | `.agent/plugin.md` — \| `GameSessionScreenlessInterface` \| qu'un jeu qui sait démarrer une partie n'a pas… |
 | 102 | 209 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |

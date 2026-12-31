@@ -41,7 +41,7 @@ final class ReplyTable
      * @param list<array<string, mixed>> $playbooks
      *
      * @return int the times that have issues and whose reply is not in the book ({@see StartWeight}): a DRIFT the line
-     *             always came after is only written beside `plans`, as `heldDrifts`
+     *             always came after, in a playbook derived before every list wrote `heldDrifts`
      */
     public static function missing(array $playbooks): int
     {

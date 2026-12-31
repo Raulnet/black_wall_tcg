@@ -29,9 +29,6 @@ final class DeckPlansTest extends TestCase
 
     private const array POSITIONS = ['first', 'second'];
 
-    /** The bytes of the code before E18/3.1, on the same campaign without its journeys. */
-    private const string WITHOUT = 'b61997172931de8018a737d94a62d9c1f259516c0367e1c5b7c819e947c3e7cb';
-
     public function testTheExampleOfTheContractIsWhatIsDerived(): void
     {
         $matchups = new DeckMatchups();
@@ -128,12 +125,16 @@ final class DeckPlansTest extends TestCase
         self::assertSame([], (new CyberpunkJsonSchemaValidator())->validate($playbook, $schema));
     }
 
-    public function testWithoutAJourneyThePlaybookIsTheOneOfBefore(): void
+    /** No journey, no plan, and nothing else is missing: `heldDrifts` needs none (ADR 0969, reading 12). */
+    public function testWithoutAJourneyOnlyThePlansAreMissing(): void
     {
         $playbook = ShortCampaign::playbook([ShortCampaign::planning(self::silent(...))]);
+        $planned = ShortCampaign::playbook([ShortCampaign::planning()]);
 
         self::assertArrayNotHasKey('plans', $playbook);
-        self::assertSame(self::WITHOUT, hash('sha256', DeckPlaybook::text($playbook)));
+        self::assertStringContainsString('"heldDrifts":[{', DeckPlaybook::text($playbook));
+        unset($planned['plans']);
+        self::assertSame(['fingerprint' => ''] + $planned, ['fingerprint' => ''] + $playbook);
     }
 
     /**
@@ -178,7 +179,7 @@ final class DeckPlansTest extends TestCase
         }
     }
 
-    /** Beside its plans, a start also writes the DRIFTs the line always came after: each game has its reply. */
+    /** A start also writes the DRIFTs the line always came after, plans or not: each game has its reply. */
     public function testAHeldDriftIsWrittenWithTheReplyItHad(): void
     {
         $outcomes = static fn (SimulationCampaign $campaign): array => ShortCampaign::answer(
@@ -198,7 +199,6 @@ final class DeckPlansTest extends TestCase
             $with['held'], ...$with['drifts'], ...$with['heldDrifts'], $with['break'], $with['gameOver'],
         ], 'counter');
         self::assertSame(12, array_sum(array_column($replies, 'games')));
-        unset($with['heldDrifts']);
         self::assertSame($outcomes(ShortCampaign::planning(self::silent(...))), $with);
     }
 

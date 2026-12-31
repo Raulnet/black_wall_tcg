@@ -235,7 +235,10 @@ final class DeckHandsTest extends TestCase
         );
     }
 
-    /** The bytes of the code before E18/3.2 (`d8f80ce6f`), on campaigns that counted no opening hand. */
+    /**
+     * The bytes of a playbook on campaigns that counted no opening hand. The first two moved once since E18/3.2, when every
+     * list came to write `heldDrifts` (ADR 0969, reading 12), and by nothing else: without that key, they are the former ones.
+     */
     #[DataProvider('before')]
     public function testWithoutAnOpeningHandThePlaybookIsTheOneOfBefore(\Closure $campaign, string $bytes): void
     {
@@ -250,11 +253,11 @@ final class DeckHandsTest extends TestCase
     {
         yield 'neither sums nor plans' => [
             ShortCampaign::played(...),
-            'ded74fa1f074e76dd22734fb889cdda588be078d86a1bc8fbe14554c79dc8289',
+            'd910e3075518738c43846f97a4fb1ff1d44c0ed84e319326486e52b3a47fae65',
         ];
         yield 'with its sums' => [
             ShortCampaign::gaining(...),
-            'cddee9786de2bd3ff892c3efbd2f46d455cbd2f39ed9d6ef595b40c1410de156',
+            'e246c84b7fdab96bc4eac9446cd70534bacaeb32710c4dad83e2650b21f987d3',
         ];
         yield 'with its plans' => [
             ShortCampaign::planning(...),

@@ -96,7 +96,7 @@ final class PlansGuardTest extends TestCase
         }, '$.plans.generalist.second'];
     }
 
-    /** The reply of each game of a start is known beside the plans. */
+    /** The reply of each game of a start is known. */
     public function testAHeldDriftThatLosesAReplyIsNamed(): void
     {
         $lost = static function (array &$playbook): void {

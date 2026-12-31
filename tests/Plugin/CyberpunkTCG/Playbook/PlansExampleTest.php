@@ -51,7 +51,7 @@ final class PlansExampleTest extends TestCase
             }
         }
         $book = self::json('document/playbook/playbook-example.json');
-        self::assertSame(['2.0', false], [$book['format'], isset($book['plans'])]);
+        self::assertSame(['2.1', false], [$book['format'], isset($book['plans'])]);
     }
 
     /** @param \Closure(array<string, mixed>): array<string, mixed> $break */
@@ -229,10 +229,10 @@ final class PlansExampleTest extends TestCase
     }
 
     /**
-     * The start whose DRIFT the line always followed, from the short campaign of E17: what E17 writes of it, and the key it
-     * lacks. With it, every game of the start has what the rival played.
+     * The start whose DRIFT the line always followed, from the short campaign of E17: the playbook without plans writes it
+     * too. With it, every game of the start has what the rival played.
      */
-    public function testTheHeldDriftIsTheOneE17LosesTheReplyOf(): void
+    public function testTheHeldDriftGivesTheReplyTheOtherIssuesLack(): void
     {
         $example = self::example()['start'];
         $answer = $example['answer'];
@@ -244,7 +244,6 @@ final class PlansExampleTest extends TestCase
             $example['position'],
         );
         $held = $answer['outcomes']['heldDrifts'];
-        unset($answer['outcomes']['heldDrifts']);
         self::assertNotNull($written);
         self::assertSame($written, $answer);
 
