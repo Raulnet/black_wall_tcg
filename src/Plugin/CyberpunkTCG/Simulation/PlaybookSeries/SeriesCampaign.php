@@ -24,7 +24,7 @@ final readonly class SeriesCampaign
     /** As the command names it. */
     public function label(): string
     {
-        $plays = \count($this->configuration[NamedPlays::KEY] ?? []);
+        $plays = \count(NamedPlays::all($this->configuration));
 
         return \sprintf(
             '%s, graine %d%s',

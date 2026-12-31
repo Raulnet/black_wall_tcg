@@ -1269,7 +1269,7 @@ fn play(cards: &[&str], links: &[(usize, usize, &str)]) -> Value {
 fn naming(limit: usize, plays: &[Value]) -> Result<Asked, String> {
     let plays: Vec<NamedPlay> = serde_json::from_value(json!(plays)).map_err(|error| error.to_string())?;
     let mut asked = asked(limit);
-    asked.name(&plays)?;
+    asked.name(&plays, &[], false)?;
 
     Ok(asked)
 }
@@ -1419,7 +1419,8 @@ fn un_siege_sans_partie_ecrit_ses_chaines_nommees() {
 fn un_play_qui_n_est_pas_une_chaine_est_refuse_avec_sa_raison() {
     let linked = [(1, 0, "equipped")];
     for (plays, said) in [
-        (vec![play(&[A], &[])], "« plays[0] » : 1 carte(s)"),
+        (vec![play(&[], &[])], "« plays[0] » : 0 carte(s)"),
+        (vec![play(&[A], &[])], "« plays[0] » : une carte seule n'a pas de ligne"),
         (vec![play(&[A, B, C, D, A], &linked)], "5 carte(s)"),
         (vec![play(&[A, B], &[])], "rien ne lie la carte 1"),
         (vec![play(&[A, B, C], &linked)], "rien ne lie la carte 2"),
@@ -1439,4 +1440,242 @@ fn un_play_qui_n_est_pas_une_chaine_est_refuse_avec_sa_raison() {
         let why = naming(1, &plays).unwrap_err();
         assert!(why.contains(said), "{said} : {why}");
     }
+}
+
+/// Un play de `journeyPlays` : le même, et son intention.
+fn meant(cards: &[&str], links: &[(usize, usize, &str)], intention: Value) -> Value {
+    let mut play = play(cards, links);
+    play["intention"] = intention;
+
+    play
+}
+
+fn chain() -> Value {
+    json!({"categories": ["chain"]})
+}
+
+fn attacking() -> Value {
+    json!({"categories": ["counter"], "counters": [{"form": "attack", "targets": ["power"]}]})
+}
+
+fn following(mut asked: Asked, plays: &[Value], journey_plays: &[Value]) -> Result<Asked, String> {
+    let [plays, journey_plays]: [Vec<NamedPlay>; 2] =
+        serde_json::from_value(json!([plays, journey_plays])).map_err(|error| error.to_string())?;
+    asked.name(&plays, &journey_plays, true)?;
+
+    Ok(asked)
+}
+
+/// Le parcours du siège 0 dans ces parties, gagnées ou non, contre un adversaire qui ne joue rien.
+fn journeys(asked: &Asked, games: &[(bool, SeatPlays)]) -> Value {
+    let mut recorded = Recorded::default();
+    for (rank, (won, plays)) in games.iter().enumerate() {
+        let ended = Ended {
+            rank,
+            list: rank,
+            winner: Some(u8::from(!won)),
+            position: Position::First,
+            turns: &[plays.clone(), nobody()],
+        };
+        recorded.take_in(asked, &ended);
+    }
+    let seat = SeatCombos::count(asked, &recorded, 0, Position::First, false);
+
+    serde_json::to_value(seat).unwrap()["journeys"].take()
+}
+
+/// Les pools d'un parcours, ses parties, et ses trois issues.
+type ToldRow<'a> = (Vec<Vec<&'a str>>, i64, [i64; 3]);
+
+/// Chaque ligne, dite par les pools de ses pas, et ses parties : toutes, suivies, interrompues, finies avec la partie.
+fn told(journeys: &Value) -> Vec<ToldRow<'_>> {
+    let rows = journeys["rows"].as_array().unwrap().iter();
+    let pool = |step: &'_ Value| -> Vec<String> { serde_json::from_value(step["pool"].clone()).unwrap() };
+    let known = |card: String| catalogue()[usize::from(number(&card))];
+
+    rows.map(|row| {
+        let steps = row["steps"].as_array().unwrap().iter();
+        let steps = steps.map(|step| pool(step).into_iter().map(known).collect()).collect();
+        (steps, row["games"].as_i64().unwrap(), split(row))
+    })
+    .collect()
+}
+
+/// **Un counter d'une seule carte n'est un pas que s'il a agi**, du tour où elle est jouée à son dernier acte, quelle qu'en soit la forme ;
+/// et pas quand elle est déjà dans une chaîne.
+#[test]
+fn un_counter_d_une_seule_carte_est_un_pas_quand_il_a_agi() {
+    let named = [
+        meant(&[A], &[], attacking()),
+        meant(&[B, C], &[(1, 0, "equipped")], chain()),
+        meant(&[C], &[], attacking()),
+    ];
+    let asked = following(countering(100), &[], &named).unwrap();
+    let power: &[(Target, u16)] = &[(Target::Power, 4)];
+    let seat = |acts: Acts| {
+        let own: Turns = &[(&[A], 1), (&[B], 2), (&[C], 4), (&[], 8), (&[], 16)];
+        acting(plays(own, &[(2, 1, Equipped)]), acts, &[0, 1, 2])
+    };
+
+    let silent = journeys(&asked, &[(true, seat(&[]))]);
+    assert_eq!(told(&silent), [(vec![vec![B, C]], 1, [0, 1, 0])]);
+
+    let acts: Acts = &[
+        (0, 1, 2, Stance::Attack, power),
+        (0, 1, 4, Stance::Defend, power),
+        (2, 3, 3, Stance::Attack, power),
+    ];
+    let acted = journeys(&asked, &[(true, seat(acts))]);
+    assert_eq!(
+        told(&acted),
+        [(vec![vec![A]], 1, [1, 0, 0]), (vec![vec![A], vec![B, C]], 1, [0, 1, 0]),]
+    );
+    let alone = &acted["rows"][0];
+    assert_eq!(alone["steps"][0]["intention"], attacking());
+    assert_eq!(alone["gap"], json!({"total": 3, "inWins": 3}));
+    assert_eq!(alone["value"], json!({"total": 8, "inWins": 8}));
+}
+
+/// Depuis chaque carte le plus long ; pas celui dont toutes les cartes servent à un plus long ; le même pas une seule fois.
+#[test]
+fn un_pas_est_le_plus_long_play_nomme_et_ne_s_ecrit_qu_une_fois() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [
+        meant(&[A, B], &equipped, chain()),
+        meant(&[A, B, C], &[(1, 0, "equipped"), (2, 1, "equipped")], chain()),
+        meant(&[B, C], &equipped, chain()),
+        meant(&[C, D], &equipped, chain()),
+    ];
+    let asked = following(countering(100), &named[..2], &named[2..]).unwrap();
+    let own: Turns = &[(&[A], 0), (&[B], 0), (&[C], 0), (&[D], 0), (&[C], 0), (&[D], 0)];
+    let links: Links = &[(1, 0, Equipped), (2, 1, Equipped), (3, 2, Equipped), (5, 4, Equipped)];
+    let read = journeys(&asked, &[(true, plays(own, links)), (false, plays(&[(&[D], 0)], &[]))]);
+
+    assert_eq!(read["named"], json!(4));
+    assert_eq!(read["none"], json!({"games": 1, "wins": 0}));
+    assert_eq!(
+        told(&read),
+        [
+            (vec![vec![A, B, C]], 1, [1, 0, 0]),
+            (vec![vec![A, B, C], vec![C, D]], 1, [0, 1, 0]),
+        ]
+    );
+}
+
+/// La fenêtre du dernier pas se ferme à la fin du troisième tour propre après celui de sa première carte : un pas venu après laisse la
+/// partie dans `interrupted`, et dans la ligne plus longue.
+#[test]
+fn un_pas_venu_apres_la_fermeture_laisse_le_debut_interrompu() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [
+        meant(&[A, B], &equipped, chain()),
+        meant(&[C, D], &equipped, Value::Null),
+    ];
+    let asked = following(countering(100), &[], &named).unwrap();
+    let late: Turns = &[(&[A, B], 0), (&[], 0), (&[], 0), (&[], 0), (&[C, D], 0)];
+    let timely: Turns = &[(&[A, B], 0), (&[], 0), (&[], 0), (&[C, D], 0)];
+    let links: Links = &[(1, 0, Equipped), (3, 2, Equipped)];
+    let both = |own| -> Vec<[i64; 3]> {
+        let read = journeys(&asked, &[(true, plays(own, links))]);
+
+        told(&read).into_iter().map(|row| row.2).collect()
+    };
+
+    assert_eq!(both(late), [[0, 1, 0], [0, 0, 1]]);
+    assert_eq!(both(timely), [[1, 0, 0], [0, 0, 1]]);
+}
+
+/// La coupe : les plus joués d'abord, puis les plus courts ; ce qui n'est pas écrit se compte par nombre de pas.
+#[test]
+fn la_limite_coupe_les_parcours_les_moins_joues() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [meant(&[A, B], &equipped, chain()), meant(&[C, D], &equipped, chain())];
+    let mut limited = countering(100);
+    limited.limit = 2;
+    let asked = following(limited, &[], &named).unwrap();
+    let links: Links = &[(1, 0, Equipped), (3, 2, Equipped)];
+    let long: Turns = &[(&[A, B], 1), (&[C, D], 5)];
+    let games = [
+        (true, plays(long, links)),
+        (true, plays(&[(&[A, B], 3)], &links[..1])),
+        (false, plays(&[(&[C, D], 9)], &links[..1])),
+    ];
+    let read = journeys(&asked, &games);
+
+    assert_eq!(
+        told(&read),
+        [(vec![vec![A, B]], 2, [1, 0, 1]), (vec![vec![C, D]], 1, [0, 0, 1])]
+    );
+    assert_eq!(
+        read["others"],
+        json!([{"length": 2, "distinct": 1, "plays": 1, "value": 5}])
+    );
+}
+
+/// Demandé sans play nommé, le parcours est vide et le dit.
+#[test]
+fn sans_play_nomme_toutes_les_parties_sont_sans_parcours() {
+    let asked = following(asked(100), &[], &[]).unwrap();
+    let games = [(true, plays(&[(&[A, B], 3)], &[(1, 0, Equipped)])), (false, nobody())];
+
+    assert_eq!(
+        journeys(&asked, &games),
+        json!({"named": 0, "none": {"games": 2, "wins": 1}, "rows": [], "others": []})
+    );
+}
+
+#[test]
+fn un_play_du_parcours_qui_ne_tient_pas_est_refuse_avec_sa_raison() {
+    let linked = [(1, 0, "equipped")];
+    let known = meant(&[A, B], &linked, chain());
+    for (plays, journey_plays, said) in [
+        (
+            vec![play(&[A, B], &linked)],
+            vec![],
+            "« plays[0] » : sans « intention »",
+        ),
+        (
+            vec![],
+            vec![play(&[A, B], &linked)],
+            "« journeyPlays[0] » : sans « intention »",
+        ),
+        (
+            vec![meant(&[A], &[], attacking())],
+            vec![],
+            "elle se nomme dans « journeyPlays »",
+        ),
+        (
+            vec![],
+            vec![meant(&[A], &[], chain())],
+            "si son intention est « counter »",
+        ),
+        (
+            vec![],
+            vec![meant(&[A], &[], Value::Null)],
+            "si son intention est « counter »",
+        ),
+        (
+            vec![],
+            vec![meant(&[A, B], &linked, json!({"categories": []}))],
+            "une catégorie au moins",
+        ),
+        (
+            vec![],
+            vec![meant(&[A, B], &linked, json!({"categories": ["counter"]}))],
+            "des counters avec « counter » seulement",
+        ),
+        (
+            vec![known.clone()],
+            vec![known.clone()],
+            "« journeyPlays[0] » : la même chaîne est nommée deux fois",
+        ),
+    ] {
+        let why = following(countering(100), &plays, &journey_plays).unwrap_err();
+        assert!(why.contains(said), "{said} : {why}");
+    }
+    let alone = [meant(&[A], &[], attacking())];
+    let why = following(asked(100), &[], &alone).unwrap_err();
+    assert!(why.contains("se nomme avec « counters »"), "{why}");
+    let why = naming(1, &[known]).unwrap_err();
+    assert!(why.contains("ne se lit qu'avec « journeys »"), "{why}");
 }

@@ -216,6 +216,70 @@ final class NamedPlaysTest extends TestCase
         ];
     }
 
+    /** @param \Closure(array<string, mixed>): array<string, mixed> $break */
+    #[DataProvider('refusedJourneyPlays')]
+    public function testAPlayTheJourneysCannotReadIsRefusedAtItsPath(\Closure $break, string $path, string $said = ''): void
+    {
+        $configuration = self::json('campaign-journeys-vector.json')['configuration'];
+        self::assertSame([], self::refused($configuration));
+        $refused = self::refused($break($configuration));
+
+        self::assertArrayHasKey($path, $refused);
+        self::assertStringContainsString($said, $refused[$path]);
+    }
+
+    /** @return iterable<string, array{0: \Closure, 1: string, 2?: string}> */
+    public static function refusedJourneyPlays(): iterable
+    {
+        $plays = static fn (string $key, array ...$plays): \Closure
+            => static fn (array $configuration): array => [$key => $plays] + $configuration;
+        $parts = static fn (string ...$parts): \Closure
+            => static fn (array $configuration): array => ['synthesis' => $parts] + $configuration;
+        $counter = ['categories' => ['counter'], 'counters' => [['form' => 'attack', 'targets' => ['power']]]];
+        $alone = ['cards' => ['live-with-the-aftermath'], 'links' => [], 'intention' => $counter];
+        $chain = [
+            'cards' => ['river-ward-detective-on-the-hunt', 'zetatech-faceplate'],
+            'links' => [['from' => 1, 'to' => 0, 'form' => 'equipped']],
+            'intention' => ['categories' => ['chain']],
+        ];
+
+        yield 'without the journeys' => [$parts('combos', 'counters'), '$.journeyPlays', '`journeys`'];
+        yield 'journeys without the chains' => [$parts('journeys'), '$.synthesis', '`journeys` ne se demande'];
+        yield 'an intention nothing reads' => [$parts('combos', 'counters'), '$.plays[0].intention', 'qu\'avec `journeys`'];
+        yield 'a line without its intention' => [
+            $plays('plays', array_diff_key($chain, ['intention' => true])),
+            '$.plays[0].intention',
+            'manque',
+        ];
+        yield 'none' => [$plays('journeyPlays'), '$.journeyPlays'];
+        yield 'a play without its intention' => [
+            $plays('journeyPlays', array_diff_key($chain, ['intention' => true])),
+            '$.journeyPlays[0].intention',
+        ];
+        yield 'a card alone that forces a line' => [$plays('plays', $alone), '$.plays[0].cards'];
+        yield 'a card alone that is not a counter' => [
+            $plays('journeyPlays', ['intention' => null] + $alone),
+            '$.journeyPlays[0].cards',
+            'son intention est `counter`',
+        ];
+        yield 'a card alone while no act is counted' => [$parts('combos', 'journeys'), '$.journeyPlays[0].cards', '`counters`'];
+        yield 'a counter that says nothing' => [
+            $plays('journeyPlays', ['intention' => ['categories' => ['counter']]] + $alone),
+            '$.journeyPlays[0].intention',
+            'des counters',
+        ];
+        yield 'the same play under both keys' => [
+            static fn (array $configuration): array => ['plays' => [$chain], 'journeyPlays' => [$chain]] + $configuration,
+            '$.journeyPlays[0]',
+            'deux fois',
+        ];
+        yield 'a play the studied list has no access to' => [
+            static fn (array $configuration): array => ['deck' => 'hanako_control_bbg', 'journeyPlays' => [$chain]] + $configuration,
+            '$.journeyPlays[0].cards',
+            'n\'y a pas accès',
+        ];
+    }
+
     /**
      * @param array<string, mixed> $configuration
      *

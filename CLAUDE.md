@@ -264,7 +264,7 @@ make cyberpunk-search-study-play ARGS=--dry-run                   # what is left
 make cyberpunk-search-study-tables                                # its tables from the stored campaigns (ARGS=--check); cyberpunk-search-study-replay replays ONE, as long as it took
 # The campaigns the playbook is made of (E17/4.3, src/Plugin/CyberpunkTCG/document/study/playbook/README.md): the ten lists, mcts on both sides, one
 # campaign per list; one seed played, 800 games, a trial. --seeds= is required, the volume is chosen by who launches it: 1 is an hour; stopped, it resumes
-make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing names the plays of the library, once derived
+make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left to play; --limit=2, --deck=, -v; --seed=32: another series, which adds up; --pass=weighing names the plays of the library, once derived, and counts the journeys, one campaign per list
 # The book, the library of the plays, its index by cards and one playbook per list, derived from those stored campaigns (E17/4.1, src/Plugin/CyberpunkTCG/document/playbook/README.md); a trial book is tracked
 make cyberpunk-playbook-derive                                    # ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…"; ARGS=--index: the index alone, from the library, no database; make cyberpunk-playbook-derive-check is its guard, campaigns in the database
 make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=bbg"  # a playbook as tables, read from the files

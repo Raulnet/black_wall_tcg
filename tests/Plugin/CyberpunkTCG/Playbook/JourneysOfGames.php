@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 
 /**
  * **The journeys of one seat, derived from the facts of its games** (`document/playbook/README.md#parcours`): the
- * reading of the contract the example is held to. The engine counts none before E18/2.1.
+ * reading of the contract the example, and what the engine counts (`JourneysPlayedTest`), are held to.
  *
  * @phpstan-type Step array{pool: list<string>, intention: mixed}
  * @phpstan-type Time array{ranks: list<int>, step: Step, from: int, to: int, value: int}
@@ -54,18 +55,11 @@ final class JourneysOfGames
     /** @return list<array<string, mixed>> by their steps, a start before what it starts */
     public function rows(): array
     {
-        $names = static fn (array $row): array => array_map(self::name(...), $row['steps']);
         $rows = array_values($this->rows);
-        usort($rows, static function (array $one, array $other) use ($names): int {
-            [$first, $second] = [$names($one), $names($other)];
-            foreach ($first as $place => $name) {
-                if ($name !== ($second[$place] ?? null)) {
-                    return isset($second[$place]) ? strcmp($name, $second[$place]) : 1;
-                }
-            }
-
-            return \count($first) <=> \count($second);
-        });
+        usort($rows, static fn (array $one, array $other): int => SynthesisRows::compare(
+            SynthesisRows::name($one, ['steps']),
+            SynthesisRows::name($other, ['steps']),
+        ));
 
         return array_map(static fn (array $row): array => ['followed' => array_values($row['followed'])] + $row, $rows);
     }

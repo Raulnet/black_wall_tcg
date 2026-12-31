@@ -63,7 +63,7 @@ Dix-neuf tasks : quatorze cadrées le 2026-12-28 et reprises le 2026-12-30, cinq
 
 **Repris par Raulnet le 2026-12-30** ([ADR 0963](../../../adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le parcours relève tous les plays, counters compris ; les plays sont indexés par leurs cartes, d'une carte vers des pools de cartes et d'un pool vers ses plays ; une main ouvre un plan quand elle tient, avec le board, le pool de son premier pas ; une main insuffisante et un plan BREAK sont des croyances de plan, calculées par la fonction ; le relevé suit jusqu'à la fin de la partie, sans fenêtre. Pour le moment l'étape vérifie le fonctionnement de base : les mesures et les ajustements viendront plus tard.
 
-**Restent ouvertes** : [les dix lectures de la 1.6](1.6-le-contrat-de-ce-qu-une-chaine-rapporte.md#lectures), livrée le 2026-12-30, et [les huit de la 2.3](2.3-le-calcul-du-mulligan.md#lectures), livrée le 2026-12-31. Celles de la 1.5, de la 2.4, de la 1.1, de la 1.2, de la 1.3 et de la 1.4 sont tranchées (ADR 0964, 0965, 0967, 0968, 0969, 0970) ; ce qu'une chaîne rapporte est cadré (ADR 0966).
+**Restent ouvertes** : [les huit lectures de la 2.3](2.3-le-calcul-du-mulligan.md#lectures) et [les douze de la 2.1](2.1-le-releve-du-parcours.md#lectures), livrées le 2026-12-31. Celles de la 1.5, de la 2.4, de la 1.1, de la 1.2, de la 1.3, de la 1.4 et de la 1.6 sont tranchées (ADR 0964, 0965, 0967, 0968, 0969, 0970, 0971) ; ce qu'une chaîne rapporte est cadré (ADR 0966).
 
 ## Hors périmètre
 

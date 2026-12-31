@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * **The example of the journeys of a seat, at `3.6`** (cyberpunk E18/1.1, `document/playbook/README.md#parcours`):
  * `journeys-example.json` is held to the schema of a synthesis, to the tracked library its named plays come from, and
- * to the facts of its three games, from which {@see JourneysOfGames} derives it again. Nothing counts a journey before
- * E18/2.1.
+ * to the facts of its three games, from which {@see JourneysOfGames} derives it again. What the engine counts of
+ * them is held by {@see JourneysPlayedTest}.
  */
 final class JourneysExampleTest extends TestCase
 {

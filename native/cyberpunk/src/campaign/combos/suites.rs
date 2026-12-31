@@ -175,10 +175,13 @@ impl Suite {
     /// Le même, la racine seule comprise : le début dont se lisent [les issues](super::issues). Une carte n'en a pas.
     pub(super) fn start(self) -> Option<Suite> {
         let length = self.length();
+        if length < 2 {
+            return None;
+        }
         let cards = u64::MAX << (16 * (LONGEST + 1 - length));
         let pairs = PAIRS.iter().filter(|pair| pair.1 < length - 1).count();
 
-        (length > 1).then(|| Suite {
+        Some(Suite {
             cards: Cards(self.cards.0 & cards),
             links: Between(self.links.0 & ((1 << (8 * pairs)) - 1)),
         })

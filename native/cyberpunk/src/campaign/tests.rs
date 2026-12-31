@@ -1,7 +1,7 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
 //! seule, ses values additionnées, et les synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json`,
 //! `campaign-search-vector.json`, `campaign-combos-vector.json`, `campaign-starts-vector.json`, `campaign-counters-vector.json`,
-//! `campaign-rival-plays-vector.json` et `campaign-named-plays-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
+//! `campaign-rival-plays-vector.json`, `campaign-named-plays-vector.json` et `campaign-journeys-vector.json`, que la garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -334,6 +334,11 @@ fn une_configuration_qui_ne_tient_pas_est_refusee_avec_sa_raison() {
             "unknown variant `outside`",
         ),
         ("/configuration/synthesis", json!(["plans"]), "plans"),
+        (
+            "/configuration/synthesis",
+            json!(["journeys"]),
+            "« journeys » sans « combos »",
+        ),
         ("/configuration/behaviours/deck", json!("mcts"), "mcts"),
         (
             "/configuration/opponents",
@@ -1296,7 +1301,7 @@ fn demander_les_units_n_ajoute_que_leurs_clefs() {
         assert_eq!(written, campaign.play(threads(5)).unwrap().write());
 
         let mut with: Value = serde_json::from_str(&written).unwrap();
-        assert_eq!((&bare["format"], &with["format"]), (&json!(format), &json!(FORMAT)));
+        assert_eq!((&bare["format"], &with["format"]), (&json!(format), &json!(WITH_UNITS)));
         with["format"] = bare["format"].clone();
         assert!(without_units(&mut with) > 0, "{parts:?} : ce test ne garde rien");
         assert_eq!(with, bare, "{parts:?}");
@@ -1363,4 +1368,113 @@ fn une_configuration_ne_nomme_que_des_plays_qu_elle_ecrit() {
     let mut more = one.clone();
     more["value"] = json!(3);
     assert!(with(&["combos"], json!([more])).contains("value"));
+}
+
+/// [`countering`], le parcours demandé, et les plays de l'exemple nommés : une chaîne sur deux dans `plays`, le reste dans `journeyPlays`.
+fn following(parts: &[&str]) -> Map<String, Value> {
+    let mut body = countering(parts);
+    let named: Value = serde_json::from_str(include_str!("../../tests/campaign-journeys-plays.json")).unwrap();
+    let (mut plays, mut journey_plays) = (Vec::new(), Vec::new());
+    for (at, play) in named["plays"].as_array().unwrap().iter().enumerate() {
+        let written = at % 2 == 0 && play["cards"].as_array().unwrap().len() > 1;
+        if written { &mut plays } else { &mut journey_plays }.push(play.clone());
+    }
+    body["configuration"]["plays"] = json!(plays);
+    body["configuration"]["journeyPlays"] = json!(journey_plays);
+
+    body
+}
+
+/// **L'exemple de la fiche E18/1.1**, refait par le moteur : les trois parties lues à la main, puis la campagne des deux premières. La
+/// garde PHP compare l'un à `journeys-example.json` et l'autre à ce que disent les faits de ces deux parties (`JourneysPlayedTest`).
+#[test]
+fn les_parcours_de_l_exemple_sont_ceux_que_le_moteur_releve() {
+    let mut body = following(&["combos", "counters", "journeys"]);
+    body["seed"] = example()["seed"].clone();
+    for key in ["deck", "opponents"] {
+        body[key] = example()[key].clone();
+    }
+    let (plays, journey_plays) = (
+        body["configuration"]["plays"].clone(),
+        body["configuration"]["journeyPlays"].clone(),
+    );
+    body["configuration"] = example()["configuration"].clone();
+    body["configuration"]["synthesis"] = json!(["combos", "counters", "journeys"]);
+    body["configuration"]["plays"] = plays;
+    body["configuration"]["journeyPlays"] = journey_plays;
+    body["combos"]["limit"] = json!(100);
+    let mut longer = body.clone();
+    longer["configuration"]["seeds"] = json!(4);
+    let campaign = read(&longer).unwrap();
+    let asked = campaign.combos.as_ref().unwrap();
+    let mut recorded = Recorded::default();
+    for rank in [0, 1, 3] {
+        let game = campaign.game(rank).unwrap();
+        let played = campaign.count(&campaign.origin(&game), &game).unwrap();
+        let ended = Ended {
+            rank,
+            list: 0,
+            winner: Some(u8::from(played.count.position.wins != 1)),
+            position: Position::First,
+            turns: &played.turns.unwrap(),
+        };
+        recorded.take_in(asked, &ended);
+    }
+    let of = |seat| {
+        let counted = SeatCombos::count(asked, &recorded, seat, Position::First, false);
+        serde_json::to_value(counted).unwrap()["journeys"].take()
+    };
+    let what = "Les parcours des trois parties de l'exemple, puis la campagne des deux premières, vingt-six plays nommés (cyberpunk \
+                E18/2.1) ; CAMPAIGN_WRITE=1 la réécrit.";
+    let written = format!(
+        "{{\"header\":{},\"deck\":{},\"opponent\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{}}}\n",
+        json!({"what": what}),
+        of(0),
+        of(1),
+        body["seed"],
+        body["configuration"],
+        read(&body).unwrap().play(threads(2)).unwrap().write()
+    );
+
+    kept("campaign-journeys-vector.json", &written);
+}
+
+/// **Le parcours n'ajoute que sa clef et son format**, et les noms qui ne servent qu'à lui n'ajoutent aucune ligne : tout le reste est la
+/// même synthèse, à côté de quoi qu'il soit demandé. Rien ne dépend des fils.
+#[test]
+fn demander_le_parcours_n_ajoute_que_sa_clef() {
+    for (parts, format) in [
+        (&["combos", "counters"][..], WITH_NAMED_PLAYS),
+        (&["combos", "starts", "counters", "rival_plays"], WITH_NAMED_PLAYS),
+        (
+            &["combos", "starts", "counters", "rival_plays", "values", "units"],
+            WITH_UNITS,
+        ),
+    ] {
+        let mut bare = following(parts);
+        bare["configuration"].as_object_mut().unwrap().remove("journeyPlays");
+        for play in bare["configuration"]["plays"].as_array_mut().unwrap() {
+            play.as_object_mut().unwrap().remove("intention");
+        }
+        let bare: Value = serde_json::from_str(&read(&bare).unwrap().play(threads(3)).unwrap().write()).unwrap();
+        let campaign = read(&following(&[parts, &["journeys"]].concat())).unwrap();
+        let written = campaign.play(threads(1)).unwrap().write();
+        assert_eq!(written, campaign.play(threads(5)).unwrap().write());
+
+        let mut with: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!((&bare["format"], &with["format"]), (&json!(format), &json!(FORMAT)));
+        with["format"] = bare["format"].clone();
+        let mut steps = 0;
+        let opponents = with["opponents"].as_array_mut().unwrap().iter_mut();
+        let positions = opponents.flat_map(|one| one.as_object_mut().unwrap().values_mut());
+        for combos in positions.filter_map(|position| position.get_mut("combos")) {
+            for seat in ["deck", "opponent"] {
+                let journeys = combos[seat].as_object_mut().unwrap().remove("journeys");
+                let journeys = journeys.expect("chaque siège a son parcours");
+                steps += journeys["rows"].as_array().unwrap().len();
+            }
+        }
+        assert!(steps > 0, "{parts:?} : ce test ne garde rien");
+        assert_eq!(with, bare, "{parts:?}");
+    }
 }

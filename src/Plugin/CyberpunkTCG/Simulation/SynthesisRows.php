@@ -18,6 +18,8 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
  * **The order is the one the engine writes without a rule of its own**: the parts of the name one after the other,
  * `null` first, an integer by its value, a string by its bytes. The targets of a counter are its only exception:
  * a counter is named by theirs, and lists them in {@see SynthesisCounters::TARGETS their own order}.
+ *
+ * The steps of a journey are the one list without an order of its own: they come as they were played.
  */
 final class SynthesisRows
 {
@@ -47,7 +49,12 @@ final class SynthesisRows
         'lines' => ['card', 'form', 'reduced'],
         'counters' => ['form', 'reduced'],
         'reduced' => ['target'],
+        'rows' => ['steps'],
+        'steps' => self::STEP,
     ];
+
+    /** @var list<string> what names a step of a journey, and the one that follows it */
+    private const array STEP = ['pool', 'intention'];
 
     /** @var list<string> the parts of a variant in a name, whatever the order its keys were written in */
     private const array VARIANT = ['deckHand', 'opponentHand', 'first', 'position'];
@@ -117,6 +124,10 @@ final class SynthesisRows
             $name = [...$name, ...match (true) {
                 'links' === $key => self::links($part),
                 'reduced' === $key => array_column($part, 'target'),
+                'steps' === $key => self::steps($part),
+                // A shorter pool comes first whatever its intention.
+                'pool' === $key => [...array_values($part), ''],
+                'intention' === $key => self::intention($part),
                 'target' === $key => [[(int) array_search($part, array_keys(SynthesisCounters::TARGETS), true)]],
                 !\is_array($part) => [$part],
                 array_is_list($part) => $part,
@@ -141,6 +152,37 @@ final class SynthesisRows
     }
 
     /**
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return list<mixed>
+     */
+    private static function steps(array $steps): array
+    {
+        return array_merge(...array_map(static fn (array $step): array => self::name($step, self::STEP), $steps));
+    }
+
+    /**
+     * Its categories, then its counters, each by its form and the ranks of its targets; none is the first of all.
+     *
+     * @param array{categories: list<string>, counters?: list<array{form: string, targets: list<string>}>}|null $intention
+     *
+     * @return list<string>
+     */
+    private static function intention(?array $intention): array
+    {
+        $ranks = array_flip(array_keys(SynthesisCounters::TARGETS));
+
+        return [
+            implode('+', $intention['categories'] ?? []),
+            ...array_map(static fn (array $counter): string => $counter['form'].':'.implode('', array_map(
+                static fn (string $target): int => $ranks[$target],
+                $counter['targets'],
+            )), $intention['counters'] ?? []),
+            '',
+        ];
+    }
+
+    /**
      * @param array<mixed> $node
      * @param list<string> $named the keys that already name the node
      *
@@ -150,14 +192,16 @@ final class SynthesisRows
     {
         foreach ($node as $key => $value) {
             $at = '' === $path ? (string) $key : $path.'.'.$key;
-            // What a counter reduced names it by its targets, and says how much of each.
-            if (\in_array($key, $named, true) && 'reduced' !== $key) {
+            // What a counter reduced names it by its targets, and says how much of each; a step says its turn.
+            if (\in_array($key, $named, true) && !\in_array($key, ['reduced', 'steps'], true)) {
                 continue;
             }
             if (\is_int($value)) {
                 yield [$at, $value];
             } elseif (\is_array($value) && array_is_list($value) && isset(self::NAMES[$key])) {
-                yield from self::rows($value, $at, self::NAMES[$key]);
+                // `followed` names a card after a start, a step after a journey.
+                $keys = isset($value[0]['pool']) ? self::STEP : self::NAMES[$key];
+                yield from self::rows($value, $at, $keys, 'steps' !== $key);
             } elseif (\is_array($value) && !array_is_list($value)) {
                 yield from self::walk($value, $at);
             }
@@ -170,14 +214,14 @@ final class SynthesisRows
      *
      * @return iterable<array{string, int|null}>
      */
-    private static function rows(array $rows, string $path, array $keys): iterable
+    private static function rows(array $rows, string $path, array $keys, bool $ordered): iterable
     {
         $before = null;
         foreach ($rows as $row) {
             \assert(\is_array($row));
             $name = self::name($row, $keys);
             $at = \sprintf('%s[%s]', $path, implode('/', array_map(self::written(...), $name)));
-            if (null !== $before && self::compare($before, $name) >= 0) {
+            if ($ordered && null !== $before && self::compare($before, $name) >= 0) {
                 yield [$at, null];
             }
             yield from self::walk($row, $at, $keys);

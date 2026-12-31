@@ -382,7 +382,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 
 **Un parcours est la suite des plays qu'un siège a joués dans une partie**, dans l'ordre où ils commencent ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md), [ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)). Les lignes d'une synthèse ne disent pas quels plays vont ensemble ; le parcours le dit, et c'est de lui que sortira un plan de jeu.
 
-**Rien ne le compte encore.** Ceci en est le contrat, que [la 2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md) suivra : une clef facultative de plus, `journeys`, à côté de `chains` et de `counters` sous chaque siège, dans le format [`3.6`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
+**Le moteur le compte** quand une campagne [demande `journeys`](../engine/combos.md#nommer-parcours) ([E18/2.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree), `native/cyberpunk/src/campaign/combos/journeys.rs`) : une clef facultative de plus, `journeys`, à côté de `chains` et de `counters` sous chaque siège, dans le format [`3.6`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
 
 <a id="pas"></a>
 ### Un pas, et comment on le reconnaît
@@ -411,6 +411,8 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 
 **Un début de parcours a sa ligne à côté de ses suites**, même s'il n'a qu'un pas. Tout est compté par signature adverse, position et siège, comme le reste de la synthèse. Pour une moyenne, on divise par `games`.
 
+**L'ordre des lignes** est celui de leurs pas : le pool d'abord, puis l'intention, `null` avant les autres. `steps` garde l'ordre où ils ont été joués.
+
 À côté des lignes (`rows`) :
 
 - **`none`** compte les parties où aucun play nommé n'a été reconnu. Avec les lignes d'un seul pas, quand aucune n'est coupée, elles font toutes les parties de la position.
@@ -436,18 +438,19 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 **`games` est la somme des trois.** Un pas peut commencer après la fermeture : la partie est alors dans `interrupted`, et aussi dans la ligne plus longue. Les parties d'une suite moins celles de `followed` disent combien de fois c'est arrivé. DRIFT et BREAK n'y sont pas nommés, [comme pour un début](#debut). Ce qui suit un BREAK est [plus bas](#suite-break).
 
 <a id="nommer-parcours"></a>
-### Les plays à nommer, et ce qui manque pour le compter
+### Les plays à nommer
 
-**Des pools entiers, les plus joués d'abord** dans le playbook de la liste, ceux qui n'y ont jamais été joués ensuite, jusqu'à [200 noms](../engine/combos.md#limite-nommes). Un pool nommé à moitié ferait lire un pas absent là où le siège a joué un autre ordre.
+**Des pools entiers, les plus joués d'abord** dans le playbook de la liste, ceux qui n'y ont jamais été joués ensuite. Un pool nommé à moitié ferait lire un pas absent là où le siège a joué un autre ordre. Les parties d'un pool sont la somme de celles de ses plays, tous adversaires et les deux positions confondus.
 
 - **Un seul jeu de noms par série** : un parcours lu avec d'autres plays nommés est un autre parcours, et leurs parties ne s'additionnent pas.
-- **Un counter d'une seule carte ne peut pas être nommé aujourd'hui** : la configuration et le moteur demandent deux à quatre cartes.
-- **Le moteur ne connaît pas la bibliothèque** : l'intention de chaque play doit lui venir avec son nom.
+- **Tous dans une seule campagne par liste.** [Deux clefs](../engine/combos.md#nommer-parcours) les portent : `plays` force aussi la ligne de la chaîne, 200 au plus, et `journeyPlays` ne sert que le parcours, sans limite. Les premiers pools vont dans `plays` ; dès qu'un pool n'y tient plus en entier, lui et tous les suivants vont dans l'autre.
+- **Un counter d'une seule carte** va dans `journeyPlays` : il n'a pas de ligne de chaîne.
+- **Le moteur ne connaît pas la bibliothèque** : l'intention de chaque play lui vient avec son nom.
 
 <a id="exemple-parcours"></a>
 ### L'exemple
 
-[`journeys-example.json`](journeys-example.json) : les trois parties de [`chains-example.json`](../engine/chains-example.json), *yyr_river* contre *hanako_control_bbg*, avec les vingt-six plays de sept pools nommés. `JourneysExampleTest` le refait depuis les faits de ces parties.
+[`journeys-example.json`](journeys-example.json) : les trois parties de [`chains-example.json`](../engine/chains-example.json), *yyr_river* contre *hanako_control_bbg*, avec les vingt-six plays de sept pools nommés. `JourneysExampleTest` le refait depuis les faits de ces parties, et le moteur le retrouve (`campaign-journeys-vector.json`).
 
 | Partie | Pas, avec le tour où chacun commence | Issue du dernier |
 |---|---|---|

@@ -20,12 +20,15 @@
 //!
 //! [Les plays nommés](named) s'ajoutent à ce que la coupe garde, pour le deck étudié seul : la suite les compte comme elle.
 //!
+//! [Le parcours](journeys), demandé, est un passage à part : les plays nommés que chaque siège a joués dans une partie, à la suite.
+//!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
 
 pub(super) mod count;
 mod counters;
 mod issues;
+mod journeys;
 mod named;
 pub(super) mod record;
 mod replies;
@@ -54,6 +57,8 @@ pub struct Asked {
     pub(super) units: bool,
     /// Les chaînes que la configuration [nomme](named), écrites quelle que soit leur value.
     named: Vec<suites::Suite>,
+    /// Ce que [le parcours](journeys) reconnaît ; `None` : il n'est pas demandé.
+    journeys: Option<journeys::Steps>,
     readings: Readings,
 }
 
@@ -135,13 +140,22 @@ impl Asked {
             rival_plays: false,
             units: false,
             named: Vec::new(),
+            journeys: None,
             readings,
         })
     }
 
-    /// Nomme les plays de la configuration ; `Err` dit lequel n'est pas une chaîne.
-    pub(super) fn name(&mut self, plays: &[NamedPlay]) -> Result<(), String> {
-        self.named = named::chains(plays)?;
+    /// Nomme les plays de la configuration, ceux dont la ligne s'écrit et ceux du seul parcours ; `Err` dit lequel n'en est pas un.
+    /// `journeys` : si le parcours est demandé, même sans play nommé.
+    pub(super) fn name(
+        &mut self,
+        plays: &[NamedPlay],
+        journey_plays: &[NamedPlay],
+        journeys: bool,
+    ) -> Result<(), String> {
+        let names = named::read(plays, journey_plays, journeys, self.counters.is_some())?;
+        self.journeys = journeys.then(|| journeys::Steps::of(names.lines.iter().chain(&names.others)));
+        self.named = names.lines.into_iter().map(|play| play.suite).collect();
 
         Ok(())
     }
