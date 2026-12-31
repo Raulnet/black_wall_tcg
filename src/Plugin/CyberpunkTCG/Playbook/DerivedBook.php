@@ -21,9 +21,11 @@ final readonly class DerivedBook
     /**
      * Read from the playbooks themselves: what a list cites, not what it should.
      *
-     * @return array<string, array{own: list<PlayedCampaign>, faced: list<PlayedCampaign>, left: list<PlayedCampaign>}>
+     * @return array<string, array{own: list<PlayedCampaign>, faced: list<PlayedCampaign>, left: list<PlayedCampaign>,
+     *     unplanned: list<PlayedCampaign>}>
      *     by list: those that studied it and that it cites, those it cites for having been faced there, and those that
-     *     studied it and that it leaves aside
+     *     studied it and that it leaves aside; then, of its own, those its plans do not read ({@see DeckPlans}), none
+     *     when it has no plan
      */
     public function sources(): array
     {
@@ -38,12 +40,19 @@ final readonly class DerivedBook
                     $cited[$campaign['id']] = true;
                 }
             }
-            $of = ['own' => [], 'faced' => [], 'left' => []];
+            $of = ['own' => [], 'faced' => [], 'left' => [], 'unplanned' => []];
+            $planned = [];
+            foreach ($playbook['plans']['generalist'] ?? [] as $answer) {
+                array_push($planned, ...$answer['campaigns'] ?? []);
+            }
             foreach ($this->campaigns as $campaign) {
                 // Two rows of the same games have one `id`: the choice tells them apart.
                 $read = isset($cited[$campaign->id]) && $choice->enters($list, $campaign);
                 if ($list === $campaign->deck) {
                     $of[$read ? 'own' : 'left'][] = $campaign;
+                    if ($read && [] !== $planned && !\in_array($campaign->id, $planned, true)) {
+                        $of['unplanned'][] = $campaign;
+                    }
                 } elseif ($read) {
                     $of['faced'][] = $campaign;
                 }

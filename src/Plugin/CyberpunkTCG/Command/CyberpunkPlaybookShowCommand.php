@@ -6,6 +6,8 @@ namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
 use App\Plugin\CyberpunkTCG\Playbook\BookTable;
+use App\Plugin\CyberpunkTCG\Playbook\PlanTable;
+use App\Plugin\CyberpunkTCG\Playbook\PlayWeight;
 use App\Plugin\CyberpunkTCG\Simulation\CampaignCombos;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -70,10 +72,18 @@ final class CyberpunkPlaybookShowCommand extends Command
             return Command::FAILURE;
         }
         self::head($io, $playbook);
+        foreach (CampaignCombos::POSITIONS as $at) {
+            if (isset($playbook['plans']) && ($position ?? $at) === $at) {
+                $io->section('Le plan par défaut, tous adversaires confondus, '.self::POSITIONS[$at]);
+                self::plans($io, $playbook['plans']['generalist'][$at]);
+            }
+        }
+        $plans = array_column($playbook['plans']['matchups'] ?? [], null, 'signature');
         foreach ($playbook['matchups'] as $matchup) {
             foreach (CampaignCombos::POSITIONS as $at) {
                 if (($opponent ?? $matchup['signature']) === $matchup['signature'] && ($position ?? $at) === $at) {
                     self::matchup($io, $table, $matchup, $at);
+                    self::plans($io, $plans[$matchup['signature']][$at] ?? PlayWeight::UNWRITTEN);
                 }
             }
         }
@@ -88,6 +98,28 @@ final class CyberpunkPlaybookShowCommand extends Command
             '%s n\'existe pas : `make cyberpunk-playbook-derive` l\'écrit, si une campagne étudie cette liste.',
             $file,
         ));
+    }
+
+    /**
+     * Nothing at all when no campaign counted the journeys there.
+     *
+     * @param array<string, mixed> $answer that of a position, in `plans`
+     */
+    private static function plans(SymfonyStyle $io, array $answer): void
+    {
+        if ('weighed' !== $answer['answer']) {
+            return;
+        }
+        ['plans' => $plans, 'once' => $once, 'line' => $line] = PlanTable::of($answer);
+        $io->writeln(\sprintf(
+            '%d plan(s) écrits, dont %d joués dans une seule partie%s',
+            $plans,
+            $once,
+            [] === $line ? '.' : '. Le premier, puis sa ligne, un pas par rang :',
+        ));
+        if ([] !== $line) {
+            $io->table(PlanTable::HEADERS, $line);
+        }
     }
 
     /** @param array<string, mixed> $playbook */

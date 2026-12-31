@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
-use App\Plugin\CyberpunkTCG\Playbook\DeckPlaybook;
-use App\Plugin\CyberpunkTCG\Playbook\PlaybookGuard;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -14,7 +12,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * **The example of the game plans of a list, at `2.1`** (cyberpunk E18/1.3, `document/playbook/README.md#plan`):
  * `plans-example.json` is held to the schema of a playbook, to the facts of its games, from which {@see PlansOfJourneys}
- * derives its plans again, and to the short campaign its start comes from. Nothing derives them before E18/3.1.
+ * derives its plans again, and to the short campaign its start comes from. {@see DeckPlansTest} holds the derivation
+ * of E18/3.1 to that same reading.
  */
 final class PlansExampleTest extends TestCase
 {
@@ -36,10 +35,8 @@ final class PlansExampleTest extends TestCase
         self::assertSame([...$schema['required'], 'plans'], \array_slice($names, 0, \count($schema['required']) + 1));
         self::assertNotContains('heldDrifts', $schema['$defs']['Outcomes']['required']);
 
-        $book = self::book();
-        $book['fingerprint'] = DeckPlaybook::fingerprint($book);
         $library = self::json('document/playbook/playbook-example-library.json');
-        self::assertSame([], iterator_to_array(PlaybookGuard::violations($book, $library)));
+        self::assertSame([], ExampleCampaigns::faults(self::book(), $library));
     }
 
     /** The ten playbooks of the book, and the example of E17: none has a plan, and each is taken as it is. */
@@ -279,8 +276,8 @@ final class PlansExampleTest extends TestCase
         ] + array_intersect_key($followed, ['card' => 0, 'games' => 0, 'wins' => 0, 'value' => 0]), $held[0]);
     }
 
-    /** @return list<array{campaign: string, signature: string, journeys: array<string, mixed>}> */
-    private static function told(): array
+    /** @return list<array{campaign: string, signature: string, journeys: array<string, mixed>}> what its games say */
+    public static function told(): array
     {
         $games = self::games();
         $told = [];

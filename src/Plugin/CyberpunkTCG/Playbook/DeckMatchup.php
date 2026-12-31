@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Plugin\CyberpunkTCG\Playbook;
 
+use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Plugin\CyberpunkTCG\Simulation\CampaignCombos;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboConditions;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboKey;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
+use App\Plugin\CyberpunkTCG\Simulation\NamedPlays;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCounters;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisGains;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisJourneys;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 
 /**
  * What ONE campaign says of a deck list against one signature, at one position (cyberpunk E17/3.2,
@@ -37,6 +41,9 @@ final readonly class DeckMatchup
      * @param Rows               $chains     by name; their games, wins and value are those of the index
      * @param Rows               $starts     by name
      * @param array<string, list<array<string, mixed>>> $alone the counters of one card, by card
+     * @param array<string, mixed>|null $journeys those of the studied deck, `null` when they were not counted: the
+     *                                            rival's are read with the plays named to another list
+     * @param string                    $reading  the same for two campaigns whose journeys add up ({@see DeckPlans})
      */
     public function __construct(
         public string $campaign,
@@ -54,6 +61,8 @@ final readonly class DeckMatchup
         public array $chains,
         public array $starts,
         public array $alone,
+        public ?array $journeys = null,
+        public string $reading = '',
     ) {
     }
 
@@ -128,7 +137,23 @@ final readonly class DeckMatchup
                 $chains['starts'],
             ), 1, 0),
             $alone,
+            'deck' === $seat ? $combos[$seat][SynthesisJourneys::PART] ?? null : null,
+            self::reading($campaign, $seat),
         );
+    }
+
+    /** The plays its journeys were read with, whatever their order, and how its games were played. */
+    private static function reading(SimulationCampaign $campaign, string $seat): string
+    {
+        $configuration = $campaign->getConfiguration();
+        $names = array_map(static fn (array $play): string => json_encode([
+            ComboLinks::name(['links' => ComboLinks::sorted($play['links'])] + $play),
+            SynthesisRows::name($play, ['intention']),
+        ], \JSON_THROW_ON_ERROR), NamedPlays::all($configuration));
+        sort($names, \SORT_STRING);
+        $conditions = ComboConditions::of($configuration, $campaign->getSettings(), $seat);
+
+        return hash('sha256', json_encode([$names, $conditions], \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION));
     }
 
     /**

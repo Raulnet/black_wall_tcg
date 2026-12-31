@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
+use App\Core\Simulation\Entity\SimulationCampaign;
+use App\Plugin\CyberpunkTCG\Playbook\DiscardedPlays;
+use App\Plugin\CyberpunkTCG\Playbook\PlayIndex;
+use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
+use App\Plugin\CyberpunkTCG\Playbook\Tables\BookPage;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\BookRows;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\CounterTables;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\IssueTables;
+use App\Plugin\CyberpunkTCG\Playbook\Tables\PlanTables;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\ReplyTable;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\WeightGaps;
 use PHPUnit\Framework\TestCase;
@@ -61,6 +67,49 @@ final class BookTablesTest extends TestCase
             ReplyTable::of($playbooks),
         );
         self::assertSame(1, ReplyTable::missing($playbooks));
+    }
+
+    /** Beside its plans, a list writes the DRIFT the line always came after, and its reply is counted. */
+    public function testAHeldDriftBringsItsReplyBack(): void
+    {
+        $start = $this->start(2, held: 2);
+        $start['outcomes']['held']['counter'] = $this->reply(1, []);
+        $start['outcomes']['heldDrifts'] = [['card' => 'b', 'games' => 1, 'counter' => $this->reply(1, ['drawn' => 1])]];
+        $playbooks = [$this->playbook('one', [], [$this->row(['a'], $start)])];
+
+        self::assertSame(0, ReplyTable::missing($playbooks));
+        self::assertStringContainsString('`drawn` 1 (50 %)', ReplyTable::of($playbooks));
+    }
+
+    /** A row by position of a list that has plans, and none for the others. */
+    public function testTheDefaultPlanOfAListIsPublished(): void
+    {
+        $planned = ShortCampaign::playbook([ShortCampaign::planning()]);
+        $rows = \array_slice(explode("\n", PlanTables::of([$this->playbook('one', []), $planned])), 2);
+
+        self::assertSame([
+            '| `yyr_river` | premier | `river-ward-detective-on-the-hunt + zetatech-faceplate` | `live-with-the-aftermath` '
+                .'| 6 (25 %) | 2 | 45 | 7 | 0 (0 %) |',
+            '| `yyr_river` | second | `river-ward-detective-on-the-hunt + zetatech-faceplate` | `live-with-the-aftermath` '
+                .'| 8 (33 %) | 2 | 27 | 8 | 2 (25 %) |',
+        ], $rows);
+    }
+
+    /** The section is there when a list has plans, and the page is the one of before when none has. */
+    public function testThePageHasTheSectionOfThePlansOnlyWithPlans(): void
+    {
+        $page = static function (SimulationCampaign $campaign): string {
+            $library = (new PlayLibrary())->of([$campaign], DiscardedPlays::none());
+
+            return (new BookPage($library, [ShortCampaign::derive([$campaign], $library)], PlayIndex::of($library)))->page();
+        };
+        $with = $page(ShortCampaign::planning());
+        $without = $page(ShortCampaign::planning(DeckPlansTest::silent(...)));
+
+        self::assertStringContainsString("<a id=\"plans\"></a>\n## Les plans de jeu", $with);
+        self::assertStringNotContainsString('n\'ont pas de contre dans le livre', $with);
+        self::assertStringNotContainsString('plans de jeu', $without);
+        self::assertStringContainsString('Le playbook ne l\'écrit pas, et son contre part avec lui.', $without);
     }
 
     /** By what it took, whatever the steals; two target sets are two rows; steals nobody counted are not zero. */

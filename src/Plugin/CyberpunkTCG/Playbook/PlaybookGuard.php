@@ -38,6 +38,9 @@ final class PlaybookGuard
         if (DeckPlaybook::startsOf($playbook['plays']) != array_map(self::node(...), $playbook['starts'])) {
             yield '$.starts' => 'pas les débuts de ses plays, une fois chacun et dans l\'ordre';
         }
+        if (isset($playbook['plans'])) {
+            yield from PlansGuard::violations($playbook, array_column($library['campaigns'], 'id'));
+        }
         $plays = array_fill_keys(array_map(ComboLinks::name(...), $playbook['plays']), true);
         foreach (['plays', 'starts'] as $key) {
             foreach ($playbook[$key] as $rank => $row) {
@@ -198,13 +201,39 @@ final class PlaybookGuard
                 yield $path.'.outcomes' => \sprintf('leurs `%s` ne font pas ceux du début', $count);
             }
         }
-        $before = null;
-        foreach ($outcomes['drifts'] as $drift) {
-            $name = SynthesisRows::name($drift, ['card', 'links']);
-            if (null !== $before && SynthesisRows::compare($before, $name) >= 0) {
-                yield $path.'.outcomes.drifts' => 'pas dans l\'ordre de leurs cartes puis de leurs liens, ou un deux fois';
+        foreach (['drifts', 'heldDrifts'] as $key) {
+            $before = null;
+            foreach ($outcomes[$key] ?? [] as $drift) {
+                $name = SynthesisRows::name($drift, ['card', 'links']);
+                if (null !== $before && SynthesisRows::compare($before, $name) >= 0) {
+                    yield $path.'.outcomes.'.$key => 'pas dans l\'ordre de leurs cartes puis de leurs liens, ou un deux fois';
+                }
+                $before = $name;
             }
-            $before = $name;
+        }
+        if (isset($outcomes['heldDrifts'])) {
+            yield from self::heldDrifts($outcomes, $all, $answer['games'], $path.'.outcomes.heldDrifts');
+        }
+    }
+
+    /**
+     * With them, what the rival played is known in every game of the start.
+     *
+     * @param array<string, mixed>        $outcomes
+     * @param array<array<string, mixed>> $all      the issues that make the games of the start
+     *
+     * @return iterable<string, string>
+     */
+    private static function heldDrifts(array $outcomes, array $all, int $games, string $path): iterable
+    {
+        $held = $outcomes['heldDrifts'];
+        $name = static fn (array $drift): string => json_encode([$drift['card'], $drift['links']], \JSON_THROW_ON_ERROR);
+        if ([] !== array_intersect(array_map($name, $held), array_map($name, $outcomes['drifts']))) {
+            yield $path => 'un DRIFT qui a aussi ses propres parties, dans `drifts`';
+        }
+        $replies = array_sum(array_column(array_column([...$all, ...$held], 'counter'), 'games'));
+        if ($replies !== $games || array_sum(array_column($held, 'games')) > $outcomes['held']['games']) {
+            yield $path => \sprintf('les contres font %d parties, le début en a %d', $replies, $games);
         }
     }
 

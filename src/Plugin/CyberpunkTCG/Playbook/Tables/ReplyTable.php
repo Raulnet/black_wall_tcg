@@ -41,7 +41,7 @@ final class ReplyTable
      * @param list<array<string, mixed>> $playbooks
      *
      * @return int the times that have issues and whose reply is not in the book ({@see StartWeight}): a DRIFT the line
-     *             always came after is not written, and neither is its reply
+     *             always came after is only written beside `plans`, as `heldDrifts`
      */
     public static function missing(array $playbooks): int
     {
@@ -89,7 +89,10 @@ final class ReplyTable
     private static function counters(?array $outcomes): array
     {
         return null === $outcomes ? [] : array_column(
-            [$outcomes['held'], ...$outcomes['drifts'], $outcomes['break'], $outcomes['gameOver']],
+            [
+                $outcomes['held'], ...$outcomes['drifts'], ...$outcomes['heldDrifts'] ?? [],
+                $outcomes['break'], $outcomes['gameOver'],
+            ],
             'counter',
         );
     }
