@@ -2,7 +2,7 @@
 
 <a id="serie"></a>
 
-> **Une première série est jouée**, le 2026-12-30 : la première passe, une graine par matchup, dix campagnes à la graine 31, 800 parties, en une heure. [Le livre publié](../../playbook/README.md#livre) en sort. **C'est un essai** : le volume d'une vraie mesure reste à choisir. La seconde passe est jouée pour deux listes, *yyr_river* et *hanako_control_bbg*, 32 graines par matchup à la graine 1001 ; le livre publié n'en est pas encore redérivé. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
+> **Une première série est jouée**, le 2026-12-30 : la première passe, une graine par matchup, dix campagnes à la graine 31, 800 parties, en une heure. **C'est un essai** : le volume d'une vraie mesure reste à choisir. Deux listes, *yyr_river* et *hanako_control_bbg*, ont été rejouées : la première passe encore, huit graines par matchup à la graine 32, puis la seconde, 32 graines par matchup à la graine 1001. [Le livre publié](../../playbook/README.md#livre) en est redérivé le 2026-12-31 : ces deux listes sortent de leur seconde passe seule, les huit autres de la série du 2026-12-30. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
 
 Dix listes contre les dix, `mcts` des deux côtés : les [plays](../../playbook/README.md) sortent des [chaînes](../../engine/combos.md#chaine) que ces campagnes gardent. Née avec la fiche
 [cyberpunk E17/4.3](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.3-les-campagnes-d-e17.md), sur
@@ -41,7 +41,7 @@ de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mes
 - **Deux graines différentes jouent d'autres parties, qui s'additionnent.** À la même graine, ce seraient les mêmes, et [elles ne s'additionnent pas](../../engine/combos.md#additionner).
 - **La commande refuse donc une graine déjà jouée** sous une autre configuration ou d'autres limites, avant de jouer quoi que ce soit : un autre volume prend une autre `--seed=`.
 - **Une liste ne reçoit que les plays auxquels elle a [accès](../../engine/combos.md#acces)**, par [pools entiers, les plus joués d'abord](../../playbook/README.md#nommer-parcours) dans son playbook. Une liste qui n'en a aucun n'a pas de campagne.
-- **Tous ses plays sont nommés dans la même campagne** ([E18/2.1](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree)). Les premiers pools, jusqu'à 200 chaînes, ont leur ligne écrite dans chaque matchup ; les suivants ne servent que le parcours, et leur ligne n'est là que si elle est parmi les `limit` premières. Avec le livre publié, seules *yyr* et *yyr_river* en ont, 330 et 369 chaînes.
+- **Tous ses plays sont nommés dans la même campagne** ([E18/2.1](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.1-le-releve-du-parcours.md#livree)). Les premiers pools, jusqu'à 200 chaînes, ont leur ligne écrite dans chaque matchup ; les suivants ne servent que le parcours, et leur ligne n'est là que si elle est parmi les `limit` premières. Avec le livre publié, ce serait le cas de huit listes, de 241 chaînes pour *ideal_blue_mono_bbb* à 1 302 pour *yyr_river* ; *bbg_meta_2026* et *hanako_control_bbg* en ont 126 et 102.
 - **Le livre a grandi depuis une seconde passe, ou [un play y a été écarté pour tous](../../playbook/README.md#ecarter)** : les noms ne sont plus les mêmes, et la suivante prend une autre graine, `--seed=2001`. Écarter pendant une seconde passe empêche de la reprendre.
 
 <a id="a-brancher"></a>
@@ -102,6 +102,8 @@ make cyberpunk-campaign-launch ARGS="--replay=12 --timeout=14400"   # en rejoue 
 | Durée *(extrapolé)* | 1 h 20 à 2 h 15 | 2 h 15 à 3 h 35 |
 | Synthèse *(extrapolé)* | 13 à 17 Mo | 9 à 12 Mo |
 
+- **Jouées dans la nuit du 2026-12-30**, ces deux campagnes ont pris 1 h 59 et 2 h 18, pour des synthèses de 19,7 et 11,4 Mo : la première dépasse le calcul.
+- **Une autre seconde passe nommerait plus de plays** : le livre publié en donne 1 316 à *yyr_river* et 114 à *hanako_control_bbg*. Sa durée et son poids ne sont pas mesurés.
 - **`--timeout=28800` est à donner** : une campagne plus longue que l'attente, quatre heures par défaut, est perdue, et *hanako_control_bbg* en est trop près.
 - **Une campagne arrêtée recommence à zéro** : à ce volume, un arrêt peut coûter trois heures.
 - **La mesure et ce qui croît** : [E18/4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md#pese).

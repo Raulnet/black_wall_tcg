@@ -4,7 +4,7 @@ Fiche du chantier `cyberpunk`, cochée par Raulnet : dans le navigateur par `mak
 [`.claude/DECOUPAGE.md`](../../../.claude/DECOUPAGE.md#gabarit-validation). Une section par scénario, numérotée, avec
 l'étape qui le livre ; **une observation par ligne**. La fiche naît avec E17 : les étapes d'avant n'y ont pas de scénario.
 
-Préalable commun : la pile démarrée (`make start`), et la base qui porte les dix campagnes du scénario
+Préalable commun : la pile démarrée (`make start`), et la base qui porte les quatorze campagnes du scénario
 `playbook-10-lists`. Une base recréée par `make db` ne les a plus : seules les sections 2 à 5 s'y vérifient.
 
 ## 1. Le livre se dérive et se garde (E17)
@@ -32,7 +32,7 @@ Référence : E17/5.1, [les tables](../../../src/Plugin/CyberpunkTCG/document/pl
 - [ ] **La page dit ce qu'elle mesure**
   - Quand j'ouvre `src/Plugin/CyberpunkTCG/document/playbook/book.md`
   - Alors elle s'annonce comme un livre d'essai
-  - Et elle cite dix campagnes, chacune avec sa graine et ses parties
+  - Et elle cite quatorze campagnes, chacune avec sa graine et ses parties
 - [ ] **Sa garde est verte**
   - Quand je lance `make cyberpunk-playbook-tables-check`
   - Alors elle dit que la page est celle que le livre donne
@@ -65,8 +65,8 @@ une réponse : la ligne attendue s'écrit dans les écarts, et le play de trop [
   - Et la ligne `padre-man-of-the-cross` → `zetatech-faceplate` est celle qu'un joueur attend (12 parties : tenue 2, DRIFT 0, BREAK 4, fin 6)
 - [ ] **`hanako_control_bbg`, contre `bbg` en jouant second**
   - Quand je lance `make cyberpunk-playbook-show DECK=hanako_control_bbg ARGS="--opponent=bbg --position=second"`
-  - Alors la ligne `alt-cunningham-soulkiller-architect` → `memory-relapse` est celle qu'un joueur attend (8 parties : tenue 1, DRIFT 3, BREAK 1, fin 3)
-  - Et la ligne `lizzy-wizzy-delicate-weapon` → `chrome-reverie` est celle qu'un joueur attend (5 parties : tenue 1, DRIFT 3, BREAK 1, fin 0)
+  - Alors la ligne `alt-cunningham-soulkiller-architect` → `peace-offering` est celle qu'un joueur attend (249 parties : tenue 12, DRIFT 77, BREAK 64, fin 96)
+  - Et la ligne `jackie-welles-pour-one-out-for-me` → `lizzy-wizzy-delicate-weapon` est celle qu'un joueur attend (246 parties : tenue 10, DRIFT 44, BREAK 76, fin 116)
 - [ ] **`ideal_blue_mono_bbb`, contre `bbg` en jouant premier**
   - Quand je lance `make cyberpunk-playbook-show DECK=ideal_blue_mono_bbb ARGS="--opponent=bbg --position=first"`
   - Alors la ligne `jackie-welles-pour-one-out-for-me` → `psycho-squad` est celle qu'un joueur attend (16 parties : tenue 2, DRIFT 10, BREAK 4, fin 0)
@@ -93,8 +93,8 @@ une réponse : la ligne attendue s'écrit dans les écarts, et le play de trop [
   - Et la ligne `river-ward-detective-on-the-hunt` → `adrenaline-converter` est celle qu'un joueur attend (8 parties : tenue 1, DRIFT 6, BREAK 0, fin 1)
 - [ ] **`yyr_river`, contre `rrg` en jouant premier**
   - Quand je lance `make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=rrg --position=first"`
-  - Alors la ligne `adam-smasher-ender-of-legends` → `adrenaline-converter` est celle qu'un joueur attend (8 parties : tenue 1, DRIFT 1, BREAK 4, fin 2)
-  - Et la ligne `river-ward-detective-on-the-hunt` → `adrenaline-converter` est celle qu'un joueur attend (8 parties : tenue 3, DRIFT 3, BREAK 1, fin 1)
+  - Alors la ligne `adam-smasher-ender-of-legends` → `adrenaline-converter` est celle qu'un joueur attend (255 parties : tenue 12, DRIFT 60, BREAK 103, fin 80)
+  - Et la ligne `river-ward-detective-on-the-hunt` → `live-with-the-aftermath` est celle qu'un joueur attend (252 parties : tenue 9, DRIFT 166, BREAK 42, fin 35)
 
 ## 5. Le livre se lit par l'API (E17)
 
@@ -111,7 +111,7 @@ compte : se connecter d'abord dans le navigateur, sur `http://localhost:8000`.
 - [ ] **La route d'un play**
   - Quand j'ouvre `/api/cyberpunk_tcg/plays/d42d441518f1`
   - Alors le play est `adam-smasher-ender-of-legends` puis `mantis-blades`
-  - Et quatre listes y répondent `weighed`
+  - Et cinq listes y répondent `weighed`
   - Et les listes sans ses cartes y répondent `no_access`
 
 <a id="ecarter"></a>
@@ -144,9 +144,9 @@ Référence : E17/3.3, [écarter un play](../../../src/Plugin/CyberpunkTCG/docum
 
 ## Limites connues, qui ne sont pas des écarts
 
-- Le livre sort d'une seule graine et de 800 parties : une ligne inattendue peut n'être que du bruit. Elle se note quand même,
+- Pour huit listes, le livre sort d'une seule graine et de 80 parties étudiées par liste : une ligne inattendue peut n'être que du bruit. Elle se note quand même,
   la même relecture servira sur un livre à volume.
-- Les parties entre parenthèses de la section 4 sont celles du livre publié le 2026-12-30 ; un livre redérivé d'autres
+- Les parties entre parenthèses de la section 4 sont celles du livre publié le 2026-12-31 ; un livre redérivé d'autres
   campagnes en a d'autres.
 - Le livre n'a pas d'écran.
 

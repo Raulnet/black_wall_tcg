@@ -106,7 +106,7 @@ final class AfterABreakExampleTest extends TestCase
         self::assertCount(3, $pools);
         self::assertSame($plays, $example['plays'], 'La bibliothèque a été redérivée : after-a-break-example.json '
             .'et `document/playbook/README.md#exemple-suite` sont à refaire depuis elle.');
-        self::assertSame(15, $example['deck']['named']);
+        self::assertSame(20, $example['deck']['named']);
     }
 
     public function testItIsWhatItsGamesSay(): void

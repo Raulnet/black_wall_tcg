@@ -56,7 +56,7 @@ final class JourneysPlayedTest extends TestCase
             $counted = $vector['synthesis']['opponents'][0]['first']['combos'][$seat]['journeys'];
 
             self::assertEquals(
-                ['named' => 26, 'none' => $told->none(), 'rows' => $told->rows(), 'others' => []],
+                ['named' => 35, 'none' => $told->none(), 'rows' => $told->rows(), 'others' => []],
                 $counted,
             );
         }
@@ -109,8 +109,8 @@ final class JourneysPlayedTest extends TestCase
             return $vector;
         }, 'opponent.journeys demandé, pas compté'];
         yield 'another number of plays' => [
-            $journeys(static fn (array $told): array => ['named' => 25] + $told),
-            '25, la configuration en nomme 26',
+            $journeys(static fn (array $told): array => ['named' => 34] + $told),
+            '34, la configuration en nomme 35',
         ];
         yield 'a step nothing names' => [$journeys(static function (array $told): array {
             $told['rows'][0]['steps'][0]['intention'] = null;

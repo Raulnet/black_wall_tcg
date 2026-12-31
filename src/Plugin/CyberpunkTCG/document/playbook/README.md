@@ -252,9 +252,9 @@ Les dix listes contre les dix, par [la commande de la série](../study/playbook/
 | et douze de la seconde passe, une graine | 1 760 | 1 018 | 0,62 Mo | 612 octets |
 | et dix autres, deux graines | 3 360 | 1 291 | 0,82 Mo | 634 octets |
 
-- **Un seul fichier suffit** : une dizaine de Mo demanderait environ quinze mille plays. Au-delà, l'unité à couper est l'arbre, un fichier par première carte. Il y a 44 arbres, et le plus gros, *River Ward*, a 249 plays.
-- **Les liens en font 13 %**, `otherLinks` 1 % ; 105 plays sur 1 291 en ont.
-- **À 200 tirages**, [le livre publié](#livre), dix campagnes d'une graine et 800 parties, a 996 plays et 0,54 Mo, soit 541 octets par play : 60 % de plays de plus qu'à 5 tirages, au même volume.
+- **Un seul fichier suffit** : une dizaine de Mo demanderait environ quinze mille plays. Au-delà, l'unité à couper est l'arbre, un fichier par première carte.
+- **À 200 tirages, [le livre publié](#livre)** a 2 973 plays et 1,82 Mo, soit 610 octets par play. Il a 64 arbres ; le plus gros, *Dexter*, a 220 plays. Les liens en font 13 %, `otherLinks` moins de 1 % : 192 plays en ont.
+- **Le premier livre**, le 2026-12-30, dix campagnes d'une graine et 800 parties : 996 plays et 0,54 Mo, soit 541 octets par play, 60 % de plays de plus qu'à 5 tirages au même volume. Les quatre campagnes ajoutées depuis, 6 400 parties, en ont découvert 1 977 autres.
 - **La dériver** de ces 32 campagnes prend une seconde, et PHP monte à 105 Mo.
 
 <a id="index-des-plays"></a>
@@ -279,7 +279,7 @@ Des cartes en main et sur le board, on arrive ainsi aux plays qu'elles permetten
 
 - **Il ignore les répétitions** : `River Ward → Zetatech → River Ward` est sous le pool de *River Ward* et *Zetatech*. Une carte répétée n'est pas toujours un second exemplaire : *River Ward* activé de nouveau en est un cas. [L'accès d'une liste](../engine/combos.md#acces) ne compte pas non plus les exemplaires, donc une liste qui a les cartes d'un pool a accès à tous ses plays.
 - **Un play est sous un pool et un seul**, celui de toutes ses cartes. `River Ward → Zetatech → Mandibular Upgrade` n'est pas sous le pool de *River Ward* et *Zetatech*.
-- **Une carte seule est un pool quand elle suffit à un play** : un counter d'une carte, ou une chaîne qui ne joue qu'elle, plusieurs fois. *Valentino Street Racer* est aujourd'hui le seul cas du second.
+- **Une carte seule est un pool quand elle suffit à un play** : un counter d'une carte, ou une chaîne qui ne joue qu'elle, plusieurs fois. *Judy Álvarez* et *Valentino Street Racer* sont aujourd'hui les deux cas du second.
 - <a id="pool-adresse"></a>**Il est nommé par ses cartes, et par rien d'autre**, comme un play l'est par ses cartes et ses liens. Si une adresse en a besoin, ce sera l'empreinte de ce nom, calculée [comme celle d'un play](#adresse) sur ses cartes séparées d'une espace, et écrite dans aucun fichier.
 
 <a id="index-carte"></a>
@@ -303,8 +303,8 @@ Tous les plays de la bibliothèque faits de ces cartes et d'aucune autre. Chacun
 
 - **Ce sont des faits relevés, pas un but** : `counter` dit qu'une de ses cartes a pris quelque chose à l'adversaire dans une partie au moins, jamais qu'on l'avait joué pour cela.
 - **Cela sépare les counters des chaînes, et les counters entre eux.** `River Ward → Mandibular Upgrade` a deux plays : posée sur *River Ward*, une chaîne ; jouée par lui, une chaîne et un counter qui défend les Gigs.
-- **Cela ne sépare pas deux chaînes.** Les douze plays de *River Ward* et *Zetatech* ont tous la même intention, `chain`. Sur le premier livre, 186 pools ont plusieurs plays : 60 ont plusieurs intentions, 126 une seule, et dans 104 de ceux-là, soit 289 plays, elle ne dit que `chain`.
-- **Ce qui manque est ce qu'une chaîne rapporte à son siège** : des €$, des cartes, des Gigs ou de la Power, les quatre relevés de [sa value](../engine/combos.md#chiffrer). La synthèse d'une campagne n'en publie que la somme, donc rien ne peut le dire aujourd'hui sans changer le relevé. Le texte des cartes ne le remplace pas : les plays d'un même pool ont les mêmes cartes.
+- **Cela ne sépare pas deux chaînes.** Les dix-sept plays de *River Ward* et *Zetatech* ont tous la même intention, `chain`. Sur [le livre publié](#livre), 679 pools ont plusieurs plays : 357 ont plusieurs intentions, 322 une seule, et dans 250 de ceux-là, soit 748 plays, elle ne dit que `chain`.
+- **Ce qui manque est ce qu'une chaîne rapporte à son siège** : des €$, des cartes, des Gigs ou de la Power, les quatre relevés de [sa value](../engine/combos.md#chiffrer). Cela dépend de l'adversaire, donc ce n'est pas dans l'index : [le poids d'une chaîne](#pese) le porte, dans le playbook d'une liste rejouée par la seconde passe. Le texte des cartes ne le remplace pas : les plays d'un même pool ont les mêmes cartes.
 
 <a id="pool-approche"></a>
 ### Un pool complet, un pool approché
@@ -336,28 +336,28 @@ $pools->of(['river-ward-detective-on-the-hunt', 'zetatech-faceplate']);
 <a id="taille-index"></a>
 ### Sa taille, mesurée
 
-**Le premier livre donne 667 pools pour 85 cartes et 996 plays, et le fichier pèse 395 693 octets**, dont 0,12 Mo pour le premier niveau. Les autres comptes sont dans [les tables du livre](book.md#index), réécrites avec lui. C'est moins que [la bibliothèque](#taille), 0,54 Mo.
+**Le livre publié donne 1 577 pools pour 87 cartes et 2 973 plays, et le fichier pèse 1 286 189 octets**, dont 0,37 Mo pour le premier niveau. Les autres comptes sont dans [les tables du livre](book.md#index), réécrites avec lui. C'est moins que [la bibliothèque](#taille), 1,82 Mo. Le premier livre, le 2026-12-30, donnait 667 pools pour 85 cartes et 996 plays, en 395 693 octets.
 
 | Où il s'écrit | Taille | Ce que cela demande |
 |---|---:|---|
-| **un fichier à part** | 0,40 Mo, dont 0,12 pour le premier niveau | rien d'autre ne change : c'est ce qui est fait |
-| une clef de plus dans la bibliothèque | 0,93 Mo au lieu de 0,54 | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
+| **un fichier à part** | 1,29 Mo, dont 0,37 pour le premier niveau | rien d'autre ne change : c'est ce qui est fait |
+| une clef de plus dans la bibliothèque | 3,10 Mo au lieu de 1,82 *(calculé)* | une bibliothèque `1.3`, d'une autre empreinte : les dix playbooks, qui la citent, sont à redériver des campagnes |
 
-Nommer les plays et les pools par une empreinte de douze caractères ramènerait le fichier à 0,1 Mo, mais il ne se lirait plus sans la bibliothèque à côté.
+Nommer les plays et les pools par une empreinte de douze caractères ramènerait le fichier à 0,2 Mo environ, mais il ne se lirait plus sans la bibliothèque à côté.
 
 <a id="exemple-index"></a>
 ### L'exemple
 
-[`index-example.json`](index-example.json) est l'index du premier livre, réduit aux plays faits de *River Ward*, *Zetatech* et *Mandibular Upgrade* et d'aucune autre carte : quatre pools, dix-neuf plays. `IndexExampleTest` le refait depuis `library.json`. **Dans l'index entier, ces cartes ont plus de pools** : 21, 123 et 95.
+[`index-example.json`](index-example.json) est l'index du livre publié, réduit aux plays faits de *River Ward*, *Zetatech* et *Mandibular Upgrade* et d'aucune autre carte : quatre pools, trente-quatre plays. `IndexExampleTest` le refait depuis `library.json`. **Dans l'index entier, ces cartes ont plus de pools** : 59, 369 et 305.
 
 | Pool | Plays | Ce qui s'y lit |
 |---|---:|---|
 | *Mandibular Upgrade* | 1 | une carte seule : un counter qui défend |
-| *Mandibular Upgrade*, *River Ward* | 2 | mêmes cartes, même ordre, deux liens, deux intentions |
-| les trois | 4 | quatre ordres |
-| ***River Ward*, *Zetatech*** | **12** | neuf ordres, une seule intention |
+| *Mandibular Upgrade*, *River Ward* | 3 | deux plays de mêmes cartes, même ordre, deux liens, deux intentions ; un troisième repose la carte |
+| les trois | 13 | onze ordres, une seule intention |
+| ***River Ward*, *Zetatech*** | **17** | douze ordres, une seule intention |
 
-**Les douze** ; le rang des liens est compté de 0 :
+**Les dix-sept** ; le rang des liens est compté de 0 :
 
 | Ordre | Liens |
 |---|---|
@@ -368,11 +368,16 @@ Nommer les plays et les pools par une empreinte de douze caractères ramènerait
 | `River Ward → Zetatech → River Ward → River Ward` | `1>0:equipped 2>1:triggered 3>1:triggered` |
 | | `0>1:played 2>1:triggered 3>1:triggered` |
 | `River Ward → Zetatech → River Ward → Zetatech` | `1>0:equipped 2>1:triggered 3>0:equipped` |
+| | `1>0:equipped 2>1:triggered 2>3:played` |
+| | `0>1:played 2>1:triggered 2>3:played` |
 | `River Ward → Zetatech → Zetatech` | `1>0:equipped 2>0:equipped` |
 | `River Ward → Zetatech → Zetatech → River Ward` | `1>0:equipped 2>0:equipped 3>1:triggered 3>2:triggered` |
 | `Zetatech → River Ward` | `1>0:triggered` |
 | `Zetatech → River Ward → River Ward` | `1>0:triggered 2>0:triggered` |
 | `Zetatech → River Ward → River Ward → River Ward` | `1>0:triggered 2>0:triggered 3>0:triggered` |
+| `Zetatech → River Ward → River Ward → Zetatech` | `1>0:triggered 2>0:triggered 2>3:played` |
+| `Zetatech → River Ward → Zetatech` | `1>0:triggered 1>2:played` |
+| `Zetatech → River Ward → Zetatech → River Ward` | `1>0:triggered 1>2:played 3>0:triggered` |
 
 <a id="index-un-geste"></a>
 **Un même geste peut faire deux de ces plays.** Quand *River Ward* s'active et joue *Zetatech* sur lui-même, le moteur relève deux liens au même pas : *Zetatech* jouée par l'activation, et posée sur *River Ward*, à la fois où il a été appelé. S'il a été appelé trois tours plus tôt au plus, cela fait `0>1:played` et `1>0:equipped`, deux chaînes.
@@ -388,7 +393,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 <a id="pas"></a>
 ### Un pas, et comment on le reconnaît
 
-**Un pas est [un pool](#pool) et [une intention](#intention)**, et non un play précis : les douze plays de *River Ward* et *Zetatech* sont le même pas. Seuls les plays [nommés à la campagne](../engine/combos.md#nommer) sont reconnus, counters compris.
+**Un pas est [un pool](#pool) et [une intention](#intention)**, et non un play précis : les dix-sept plays de *River Ward* et *Zetatech* sont le même pas. Seuls les plays [nommés à la campagne](../engine/combos.md#nommer) sont reconnus, counters compris.
 
 1. **Depuis chaque carte jouée, le play nommé le plus long** qui commence par elle. À longueur égale : la plus grande value, puis la fenêtre la plus courte, puis les cartes jouées le plus tôt.
 2. **Un play dont toutes les cartes servent déjà à un play plus long n'est pas un pas.** Le début d'un autre n'est donc jamais écrit à part, ni le counter d'une carte qui est déjà dans une chaîne.
@@ -451,7 +456,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 <a id="exemple-parcours"></a>
 ### L'exemple
 
-[`journeys-example.json`](journeys-example.json) : les trois parties de [`chains-example.json`](../engine/chains-example.json), *yyr_river* contre *hanako_control_bbg*, avec les vingt-six plays de sept pools nommés. `JourneysExampleTest` le refait depuis les faits de ces parties, et le moteur le retrouve (`campaign-journeys-vector.json`).
+[`journeys-example.json`](journeys-example.json) : les trois parties de [`chains-example.json`](../engine/chains-example.json), *yyr_river* contre *hanako_control_bbg*, avec les trente-cinq plays de sept pools nommés. `JourneysExampleTest` le refait depuis les faits de ces parties, et le moteur le retrouve (`campaign-journeys-vector.json`).
 
 | Partie | Pas, avec le tour où chacun commence | Issue du dernier |
 |---|---|---|
@@ -464,7 +469,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 - **Une carte sert à deux pas** au rang 1 : la *Zetatech* du premier est aussi celle du troisième.
 - **Le même pas n'est écrit qu'une fois** au rang 3, où *River Ward* et *Zetatech* font deux chaînes au tour 1.
 - **Un play non nommé ne se voit pas** : *Royce*, seul, a fait un counter aux rangs 0 et 3. Nommé, il y serait le dernier pas.
-- **L'adversaire n'a aucune ligne** : aucun des vingt-six plays n'est dans son jeu.
+- **L'adversaire n'a aucune ligne** : aucun des trente-cinq plays n'est dans son jeu.
 
 <a id="suite-break"></a>
 ## La suite d'un BREAK : un nouveau plan, l'ancien rejoint
@@ -536,7 +541,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 <a id="exemple-suite"></a>
 ### L'exemple
 
-[`after-a-break-example.json`](after-a-break-example.json) : les trois vraies parties de [l'exemple du parcours](#exemple-parcours), et **une quatrième écrite à la main**, de rang 1000. Dans les vraies parties lues, aucun pas de deux cartes ou plus n'est rejoué depuis sa première carte. Cette partie montre donc la forme et ne prouve rien du jeu : aucune règle n'y a été vérifiée. Trois pools sont nommés, quinze plays. `AfterABreakExampleTest` refait tout depuis les faits, et le moteur le retrouve (`campaign-after-vector.json`).
+[`after-a-break-example.json`](after-a-break-example.json) : les trois vraies parties de [l'exemple du parcours](#exemple-parcours), et **une quatrième écrite à la main**, de rang 1000. Dans les vraies parties lues, aucun pas de deux cartes ou plus n'est rejoué depuis sa première carte. Cette partie montre donc la forme et ne prouve rien du jeu : aucune règle n'y a été vérifiée. Trois pools sont nommés, vingt plays. `AfterABreakExampleTest` refait tout depuis les faits, et le moteur le retrouve (`campaign-after-vector.json`).
 
 L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est à la fin du tour 4.
 
@@ -592,7 +597,7 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 **La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. **Rien ne l'écrit encore** : c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
 
 <a id="deux-trois"></a>
-**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; le livre publié n'en a aucune.
+**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; dans [le livre publié](#livre), *yyr_river* et *hanako_control_bbg* sont en `2.3`, et chaque poids de leurs chaînes les porte ; les huit autres sont en `2.0`.
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -725,7 +730,7 @@ Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) d
 <a id="drift-tenu"></a>
 #### Le DRIFT que la ligne a toujours suivi
 
-Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre était perdu avec lui** : 132 sur les 3 230 du premier livre.
+Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre est perdu avec lui** : [254 des 37 722](book.md#contres) du livre publié.
 
 **Règle, depuis la `2.1` : ce DRIFT et son contre s'écrivent**, dans `heldDrifts`, à côté de `drifts`.
 
@@ -806,7 +811,9 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
-- **À 200 tirages**, les dix playbooks [publiés](#livre) pèsent 3,4 Mo : 0,12 pour le plus petit, 0,58 pour le plus gros.
+- **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 11,9 Mo**, et le livre entier, bibliothèque et index compris, 15,0 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 5,99, avec 1 316 plays et 407 débuts ; *hanako_control_bbg*, 1,07.
+- **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,32 Mo.
+- **Le premier livre**, le 2026-12-30 : 3,4 Mo pour les dix, 0,12 pour le plus petit, 0,58 pour le plus gros, et 4,3 Mo en tout.
 
 <a id="plan"></a>
 ## Un plan de jeu
@@ -910,12 +917,12 @@ La graine, l'adversaire et le budget d'une campagne se lisent [dans la biblioth�
 <a id="taille-plan"></a>
 ### Sa taille, calculée
 
-Un plan de l'exemple pèse 668 à 2 107 octets, 1 188 en moyenne. Au volume du premier livre, 40 parties par position pour une liste, et 5,6 pas par partie au plus, cela ferait 450 plans dans les matchups et autant au plus dans le généraliste : **1,1 Mo au plus par liste**, quand un playbook en pèse 0,12 à 0,58. C'est un majorant : deux parties qui commencent pareil partagent leurs lignes. Rien n'est mesuré.
+Un plan de l'exemple pèse 668 à 2 107 octets, 1 188 en moyenne. Au volume du premier livre, 40 parties par position pour une liste, et 5,6 pas par partie au plus, cela ferait 450 plans dans les matchups et autant au plus dans le généraliste : **1,1 Mo au plus par liste**, quand un playbook en pesait 0,12 à 0,58. C'est un majorant : deux parties qui commencent pareil partagent leurs lignes. Rien n'est mesuré.
 
 <a id="exemple-plan"></a>
 ### L'exemple
 
-[`plans-example.json`](plans-example.json) : six parties de *yyr_river* en premier, avec les quinze plays nommés de [l'exemple d'un BREAK](#exemple-suite), dont les quatre parties sont reprises. **Deux autres sont écrites à la main**, contre `rrg`, aux rangs 1001 et 1002 : elles montrent la forme, aucune règle n'y a été vérifiée. `PlansExampleTest` refait tout depuis les faits, et le pose dans [le playbook d'exemple](#exemple-playbook).
+[`plans-example.json`](plans-example.json) : six parties de *yyr_river* en premier, avec les vingt plays nommés de [l'exemple d'un BREAK](#exemple-suite), dont les quatre parties sont reprises. **Deux autres sont écrites à la main**, contre `rrg`, aux rangs 1001 et 1002 : elles montrent la forme, aucune règle n'y a été vérifiée. `PlansExampleTest` refait tout depuis les faits, et le pose dans [le playbook d'exemple](#exemple-playbook).
 
 La première campagne est réelle, l'`id` de la seconde, `000000000001`, est inventé. Les vraies parties sont de `baseline`, que la dérivation refuse : l'exemple ne dit rien du deck.
 
@@ -1103,7 +1110,7 @@ Ce que le tableau ci-dessus ne disait pas :
 <a id="main-volume"></a>
 ### Ce qu'il faut de parties, calculé
 
-**Avec une graine par matchup, le volume du livre d'essai, aucune carte n'a de poids** : [la graine fixe la main](../engine/campaign.md#la-graine), donc toutes les parties gardées ont la même, et rien ne se compare. Il faut au moins une main avec la carte et une sans.
+**Avec une graine par matchup, le volume de huit des dix listes du livre publié, aucune carte n'a de poids** : [la graine fixe la main](../engine/campaign.md#la-graine), donc toutes les parties gardées ont la même, et rien ne se compare. Il faut au moins une main avec la carte et une sans.
 
 | Graines par matchup | 1 | 8 | 10 | 14 | 20 | 32 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -1159,7 +1166,7 @@ Les six parties de [l'exemple d'un plan](#exemple-plan) ne pouvaient pas servir 
 - **La sixième carte coûte 23,90 points** : *Satori* valait 6,25, *Heywood* en retire 17,65. Les cinq pièces suffisent encore.
 - **Ouvrir un plan ne suffit pas à garder** : la troisième main ouvre quatre plans, elle est fonctionnelle, et elle tient même la main ultime du plan de rang 0, qui n'a qu'une pièce. La quatrième n'ouvre rien et se garde.
 - **Le double *Bootleg* ne compte qu'une fois**, −12,50.
-- **Combien de croyances, pour la quatrième main** : six par plan, trois par premier pas, deux dont la chance n'est pas nulle. La troisième est le plan de rang 5 : il manque deux cartes, et une seule pioche vient avant le tour 1. Sans aucun tri, dans [l'index entier](#taille-index), cette main et ce board approchent 172 des 260 pools de la liste.
+- **Combien de croyances, pour la quatrième main** : six par plan, trois par premier pas, deux dont la chance n'est pas nulle. La troisième est le plan de rang 5 : il manque deux cartes, et une seule pioche vient avant le tour 1. Sans aucun tri, dans [l'index entier](#taille-index), cette main et ce board approchent 531 des 680 pools de la liste.
 - ***River Ward* est dans `faceDown`** partout où il sert : 8,8 % est la chance de piocher *Zetatech*, pas celle de jouer ce pas au tour 1.
 - **Contre `rrg`**, cinq mains gardées, aucune n'avait *Sketchy Ripper* : pas de poids, donc pas de repioche ni de réponse.
 
@@ -1210,7 +1217,17 @@ docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_cam
 <a id="livre"></a>
 ## Le livre publié
 
-**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value ; ce livre-ci n'en a pas. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
+**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value : deux listes en ont une ligne.
+
+**Il est redérivé le 2026-12-31**, de quatorze campagnes, `mcts` des deux côtés à 200 tirages par décision, par [la règle du choix](#choix-campagnes) :
+
+| Listes | Ce que leur playbook lit | Parties étudiées, par liste |
+|---|---|---:|
+| *yyr_river*, *hanako_control_bbg* | leur [seconde passe](../study/playbook/README.md#passes) seule, 32 graines par matchup à la graine 1001 | 2 560 |
+| les huit autres | la première passe, une graine par matchup, à la graine 31 ; quatre d'entre elles y sont lues aussi comme adversaires | 80 |
+| aucune | la première passe des deux listes rejouées à la graine 32, huit graines par matchup | 640 |
+
+Les deux campagnes de la graine 32 ne servent qu'à la bibliothèque : 577 plays n'ont leur ligne que là, et aucun playbook ne les pèse.
 
 ```bash
 make cyberpunk-playbook-tables          # réécrit book.md depuis les fichiers du livre
@@ -1224,13 +1241,14 @@ make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page
 
 **C'est un livre d'essai** ([ADR 0956](../../../../../docs/adr/0956-les-huit-lectures-des-campagnes-d-e17-sont-validees-leurs-volumes-servent-aux-tests.md)) : il montre que la chaîne passe des campagnes aux tables. Les vraies mesures viendront de simulations à volume.
 
-- **Quel deck est le plus fort.** Les victoires y sont écrites pour peser des plays, sur trop peu de parties pour classer des listes.
-- **Ce qu'une liste pioche d'habitude.** Toutes les campagnes ont une seule graine, la même : une campagne joue huit variantes d'une même graine contre chaque liste. Un play absent n'a peut-être jamais été pioché ([pourquoi](../study/playbook/README.md#courte)).
-- **Ce que vaut un play contre un adversaire.** Une campagne donne 4 parties par signature et par position, 8 quand la signature a deux listes. Une liste seule sous sa signature y ajoute les campagnes des autres, 16 parties au plus. Le play, lui, n'est souvent joué que dans une ou deux.
-- **Quelle ligne suivre.** Elle est la suite de plus grande value totale : une seule partie très forte la désigne. C'est pourquoi [Raulnet relit des lignes](../../../../../docs/tasks/cyberpunk/VALIDATION.md).
+- **Quel deck est le plus fort.** Les victoires y sont écrites pour peser des plays, pas pour classer des listes, et huit listes ont trop peu de parties.
+- **Quelle liste pèse le mieux un play.** Les dix n'ont pas le même échantillon : une moyenne sur vingt parties de *yyr_river* s'y compare à une moyenne sur deux de *yyr*.
+- **Ce qu'une liste pioche d'habitude, pour huit listes.** Leurs campagnes ont une seule graine, la même : une campagne joue huit variantes d'une même graine contre chaque liste. Un play absent n'a peut-être jamais été pioché ([pourquoi](../study/playbook/README.md#courte)). *yyr_river* et *hanako_control_bbg* ont 32 mélanges de leur deck.
+- **Ce que vaut un play contre un adversaire.** À une graine, une campagne donne 4 parties par signature et par position, 8 quand la signature a deux listes. Une liste seule sous sa signature y ajoute les campagnes des autres, 16 parties au plus. Les deux listes rejouées en ont 128, ou 256. Le play, lui, y est rare : la moitié au moins de leurs poids joués le sont dans une à trois parties.
+- **Quelle ligne suivre.** Elle est la suite de plus grande value totale : une seule partie très forte la désigne. À 32 graines, elle est rarement tenue : 11 % des fois pour *yyr_river*, 8 % pour *hanako_control_bbg*. C'est pourquoi [Raulnet relit des lignes](../../../../../docs/tasks/cyberpunk/VALIDATION.md).
 - **Ce que le play a lui-même rapporté.** Sa value est [tout ce qui a changé pendant sa fenêtre](../engine/combos.md#chiffrer), des deux côtés : les autres cartes jouées ces tours-là y sont. Un play qui se finit tard dans une bonne partie paraît fort.
 - **Qu'un contre a causé un BREAK.** Il dit ce que l'adversaire a joué pendant ce temps, rien de plus.
-- **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) les pèserait.
+- **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout : 1 661 des 2 973 plays ne sont pesés pour aucune liste. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) des huit autres listes en pèserait une partie.
 - **Quel plan jouer.** [Un plan de jeu](#plan) a son contrat, et aucun n'est encore dérivé.
 
 <a id="lire"></a>
@@ -1276,7 +1294,7 @@ Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur,
 | `/api/cyberpunk_tcg/playbooks/yyr_river?opponent=bbg&position=first` | les mêmes, et `plays` et `starts` à cette position : chaque play et [sa réponse](#reponses), chaque début avec sa ligne et ses issues |
 | `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
 
-**Une position à la fois** : un playbook pèse jusqu'à 3,3 Mo, une position en est un seizième quand la liste a affronté huit signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
+**Une position à la fois** : un playbook pèse jusqu'à 6,0 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
 
 <a id="api-etiquette"></a>
 **`label` est la seule clef calculée**, sur les deux routes : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.

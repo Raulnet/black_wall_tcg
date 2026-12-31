@@ -1436,7 +1436,7 @@ fn les_parcours_de_l_exemple_sont_ceux_que_le_moteur_releve() {
         let counted = SeatCombos::count(asked, &recorded, seat, Position::First, false);
         serde_json::to_value(counted).unwrap()["journeys"].take()
     };
-    let what = "Les parcours des trois parties de l'exemple, puis la campagne des deux premières, vingt-six plays nommés (cyberpunk \
+    let what = "Les parcours des trois parties de l'exemple, puis la campagne des deux premières, trente-cinq plays nommés (cyberpunk \
                 E18/2.1) ; CAMPAIGN_WRITE=1 la réécrit.";
     let written = format!(
         "{{\"header\":{},\"deck\":{},\"opponent\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{}}}\n",
@@ -1673,7 +1673,7 @@ fn la_suite_des_breaks_de_l_exemple_est_celle_que_le_moteur_releve() {
         json!({"journeys": counted["journeys"].take(), "starts": counted["chains"]["starts"].take()})
     };
     let what = "La suite des BREAK des quatre parties de l'exemple, sur les parcours et sur les débuts des chaînes, puis la campagne des \
-                deux premières, quinze plays nommés (cyberpunk E18/2.2) ; CAMPAIGN_WRITE=1 la réécrit.";
+                deux premières, vingt plays nommés (cyberpunk E18/2.2) ; CAMPAIGN_WRITE=1 la réécrit.";
     let written = format!(
         "{{\"header\":{},\"deck\":{},\"opponent\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{}}}\n",
         json!({"what": what}),
