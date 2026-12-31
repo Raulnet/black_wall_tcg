@@ -1257,6 +1257,30 @@ Les six parties de [l'exemple d'un plan](#exemple-plan) ne pouvaient pas servir 
 - ***River Ward* est dans `faceDown`** partout où il sert : 8,8 % est la chance de piocher *Zetatech*, pas celle de jouer ce pas au tour 1.
 - **Contre `rrg`**, cinq mains gardées, aucune n'avait *Sketchy Ripper* : pas de poids, donc pas de repioche ni de réponse.
 
+<a id="demander"></a>
+## Demander la réponse pour une main
+
+```bash
+make cyberpunk-playbook-hand DECK=yyr_river ARGS="--position=first gorilla-arms zetatech-faceplate mandibular-upgrade offduty-malfini satori-sword-of-saburo sketchy-ripper"
+```
+
+`cyberpunk:playbook:hand` lit les fichiers du livre, ni base ni moteur, et montre [ce que la fonction rend](#main-reponse) ([`AnsweredHand`](../../Playbook/AnsweredHand.php), [`AnswerTable`](../../Playbook/AnswerTable.php)). Une carte se nomme par son slug, répétée autant de fois qu'elle est en main.
+
+| Option | Ce qu'elle dit |
+|---|---|
+| `--position=` | `first` ou `second`, toujours demandée |
+| `--opponent=bbg` | contre cette signature. Sans elle, la réponse vient de tous les adversaires confondus, et la commande le dit |
+| `--board=a,b` | les Legends qui sont là ; sans elle, les trois ; vide, aucune |
+| `--face-up=a` | celles du board qui sont déjà retournées |
+| `--all` | tous les plans et toutes les croyances. Sans elle, les cinq premiers dans l'ordre du livre, les autres comptés |
+| `--format=json` | la question, la réponse entière telle que le contrat l'écrit (`answer`), et son échantillon (`sample`) |
+
+- **Chaque nombre a son échantillon** : les mains gardées d'où sortent les poids, celles qui portaient chaque carte de la main, et les cartes les moins vues de la liste, dont la repioche dépend aussi ; pour un plan, ses parties.
+- **Elle ne juge pas la réponse** : elle dit que rien ne la prouve encore, et renvoie à [la confrontation](#confronter).
+- **Une réponse `NON MESURÉ` est une réponse** : elle sort `0`, les cartes sans poids nommées.
+
+**Est refusé, chaque faute sur sa ligne, avec le main deck de la liste dessous** : [une main ou un board](#calcul-main) qui n'est pas de cette liste, et un adversaire que le playbook n'a pas. Une signature mal écrite ne se lit donc jamais comme un adversaire inconnu. Une liste sans playbook, ou dont le playbook n'a pas de mains, n'a pas de réponse : huit des dix aujourd'hui.
+
 <a id="confronter"></a>
 ## La réponse au mulligan, confrontée aux parties
 
@@ -1444,7 +1468,7 @@ Une table par signature adverse et par position, lue des fichiers, sans base ([`
 - **`library.json`** dit la ligne du fichier d'où copier `cards` et `links` pour [écarter ce play](#ecarter).
 - **[Les counters d'une seule carte](#pese-counter)** ont leur table, une ligne par forme ; `Pris` et `Vols retirés` y sont côte à côte, dans l'ordre de la bibliothèque : rien ne les classe.
 - **[Les plans](#plan), quand la liste en a** : celui par défaut, [tous adversaires confondus](#generaliste), en tête de chaque position ; puis, sous chaque table, celui contre cet adversaire. On y lit **le premier plan, puis sa ligne**, un pas par rang : l'intention, le tour moyen où le pas commence, les parties, et ce qui a suivi. Les autres plans sont comptés, et ne sont que dans le fichier ([`PlanTable`](../../Playbook/PlanTable.php)).
-- **[La main de départ](#main), quand la liste l'a** : les mains gardées et leurs parties, la valeur d'une repioche, ou la carte sans poids qui l'empêche, la main ultime du premier plan, puis une ligne par carte, de la plus lourde à la plus légère, avec son échantillon et ses faits ([`HandTable`](../../Playbook/HandTable.php)). `Plans` compte ceux dont elle est une pièce ; leurs rangs ne sont que dans le fichier. Aucune réponse à une main n'est donnée ici.
+- **[La main de départ](#main), quand la liste l'a** : les mains gardées et leurs parties, la valeur d'une repioche, ou la carte sans poids qui l'empêche, la main ultime du premier plan, puis une ligne par carte, de la plus lourde à la plus légère, avec son échantillon et ses faits ([`HandTable`](../../Playbook/HandTable.php)). `Plans` compte ceux dont elle est une pièce ; leurs rangs ne sont que dans le fichier. La réponse à une main [se demande à part](#demander).
 - **Ce qui n'est pas montré est compté** sous chaque table : les plays que personne n'a joués, et [ceux dont personne n'a écrit la ligne](#reponses). Le contre et les Units ne sont que dans le fichier.
 - **[Ce que chaque play apporte et coûte](#etiquette)** suit la table, en points, quand son poids a ses huit sommes ; les plays joués qui ne les ont pas sont comptés dessous. Si aucun ne les a, rien n'est montré :
 
