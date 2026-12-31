@@ -1,8 +1,8 @@
 {
   "format": "2.0",
-  "fingerprint": "3688e3062ec40d915093de13e8f9b77d730db4e6cf0b12d0050f051ede7e7a32",
+  "fingerprint": "eaf26a17420d5306b30ed5e1dc90f9ddde3da85c275aaa5cfa663c7238a1e597",
   "deck": {"list":"ola_rrg_jackie","signature":"rrg","legends":["adam-smasher-ender-of-legends","jackie-welles-mama-s-favorite","v-streetkid"]},
-  "library": "7e260756d1bafe6b562a9b0ea0f5aaa3c80b9ed9dbd270065cae447f10b8d86d",
+  "library": "9131e4fc1870ca6c4f6dcbda98e74d3b7e623b3b4128ec254199fa5195a5d27b",
   "points": {"eddies":5,"cards":5,"power":1,"gigs":5},
   "matchups": [
     {"signature":"bbb","first":{"campaigns":[{"id":"5fdb1eb31c2c","games":4,"wins":2}]},"second":{"campaigns":[{"id":"5fdb1eb31c2c","games":4,"wins":3}]}},

@@ -1,8 +1,8 @@
 {
   "format": "2.0",
-  "fingerprint": "988b0665aff3a0d737d93cc7e99159250545beb04d69833092584ebd6e7c8215",
+  "fingerprint": "a72447b709c17896ff9a45e6e85c42264137631e11299d391206494bcb737730",
   "deck": {"list":"bbg_meta_2026","signature":"bbg","legends":["alt-cunningham-soulkiller-architect","hanako-arasaka-daughter-of-the-emperor","jackie-welles-pour-one-out-for-me"]},
-  "library": "7e260756d1bafe6b562a9b0ea0f5aaa3c80b9ed9dbd270065cae447f10b8d86d",
+  "library": "9131e4fc1870ca6c4f6dcbda98e74d3b7e623b3b4128ec254199fa5195a5d27b",
   "points": {"eddies":5,"cards":5,"power":1,"gigs":5},
   "matchups": [
     {"signature":"bbb","first":{"campaigns":[{"id":"760f8173872d","games":4,"wins":4}]},"second":{"campaigns":[{"id":"760f8173872d","games":4,"wins":3}]}},
