@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 990 |
 | Fichiers citants | 1 833 |
 | Citations vers un numéro **inexistant** | 2 960 |
-| Candidats que la grammaire ne classe pas | 22 562 |
+| Candidats que la grammaire ne classe pas | 22 563 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 48 699 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 48 709 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 19 545 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | millier | 15 180 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 10 508 | un nombre hors de toute plage du règlement, sans preuve |
-| date | 10 377 | une date `AAAA-MM-JJ` |
+| date | 10 378 | une date `AAAA-MM-JJ` |
 | unite | 639 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 152 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 117 | un pourcentage |
@@ -5068,7 +5068,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 115 | 182 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
 | 206 | 177 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 110 | 171 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
-| 400 | 168 | `CLAUDE.md` — # written there and served, as POST… |
+| 400 | 169 | `CLAUDE.md` — # written there and served, as POST… |
 | 363 | 163 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 144 | 158 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 118 | 154 | `docs/getdesign.md` — \| 118 \| Début \| Automatique \| Récapitulatif, un bouton \| |
@@ -5081,10 +5081,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 537 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 539 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 539 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
-| 546 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 546 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 546 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
-| 548 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |
+| 538 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 540 | 475 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 540 | 482 | 475-482 — an object's current Might, recomputed on every read from printed characteristics, |
+| 547 | 480 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 547 | 481 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 547 | 479.2 | dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since |
+| 549 | 479.4.b | cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers |

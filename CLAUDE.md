@@ -268,6 +268,7 @@ make cyberpunk-playbook-series ARGS="--seeds=1 --dry-run"         # what is left
 # The book, the library of the plays, its index by cards and one playbook per list, derived from those stored campaigns (E17/4.1, src/Plugin/CyberpunkTCG/document/playbook/README.md); a trial book is tracked
 make cyberpunk-playbook-derive                                    # ARGS=--dry-run, ARGS="--deck=yyr", ARGS="--scenario=…"; ARGS=--index: the index alone, from the library, no database; make cyberpunk-playbook-derive-check is its guard, campaigns in the database
 make cyberpunk-playbook-show DECK=yyr_river ARGS="--opponent=bbg"  # a playbook as tables, read from the files
+make cyberpunk-playbook-hand DECK=yyr_river ARGS="--position=first CARD CARD CARD CARD CARD CARD"  # keep or change these six cards (slugs), the plans they open or approach, each number with its sample, from the files; --opponent=bbg, --board=, --face-up=, --all, --format=json
 make cyberpunk-playbook-mulligan DECK=yyr_river                    # its mulligan answers confronted, hand by hand, with the stored campaigns it cites; writes nothing; without DECK, the counts of every list that has its hands; ARGS="--opponent=bbg"
 make cyberpunk-playbook-tables                                    # the tables of the whole book, document/playbook/book.md, from its files alone: after each derivation; make cyberpunk-playbook-tables-check is its guard
 # Every state of the 100 measured games and of the fixture points, with their facts, exported by the engine,
