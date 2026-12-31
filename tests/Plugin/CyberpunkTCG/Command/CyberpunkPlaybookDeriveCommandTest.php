@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Entity\SimulationCampaign;
 use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\Command\CyberpunkPlaybookDeriveCommand;
@@ -232,6 +233,41 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         self::assertSame(Command::INVALID, $show->execute(['--position' => 'third'] + $asked));
     }
 
+    /**
+     * Cyberpunk E18/2.6: the sums are written, held by `--check`, and shown as what a chain brings and costs; a playbook
+     * derived without them shows nothing of it.
+     */
+    public function testWhatAChainBringsInIsWrittenHeldAndShown(): void
+    {
+        $this->store(ShortCampaign::STUDIED);
+        $this->derives(Command::SUCCESS, []);
+        $show = new CommandTester(new CyberpunkPlaybookShowCommand(new BookFiles($this->root)));
+        $asked = ['list' => ShortCampaign::STUDIED, '--opponent' => 'bbg', '--position' => 'first'];
+        self::assertSame(Command::SUCCESS, $show->execute($asked));
+        self::assertStringNotContainsString('apporte', $show->getDisplay());
+
+        $this->keep(ShortCampaign::gaining(seed: 13, game: $this->game, scenario: $this->scenario));
+        $this->derives(Command::SUCCESS, []);
+        $file = BookFiles::playbook(ShortCampaign::STUDIED);
+        $text = $this->written()[$file];
+        self::assertStringContainsString('"format": "2.3"', $text);
+        foreach ($this->written() as $derived) {
+            self::assertStringNotContainsString('apporte', $derived);
+            self::assertStringNotContainsString('"label"', $derived);
+        }
+        self::assertSame(Command::SUCCESS, $show->execute($asked));
+        $shown = $show->getDisplay();
+        self::assertStringContainsString('apporte : gagne des cartes (30), gagne de la Power (20)', $shown);
+        self::assertStringContainsString('coûte : laisse l\'adversaire gagner des cartes (35)', $shown);
+        self::assertStringContainsString('Sans ces deux listes : 5 play(s) joués', $shown);
+
+        $touched = str_replace('"cardsGained":{"total":6,', '"cardsGained":{"total":7,', $text);
+        self::assertNotSame($text, $touched);
+        file_put_contents($this->path($file), $touched);
+        $this->derives(Command::FAILURE, ['--check' => true], '1 fichier(s) ne sont pas');
+        self::assertSame($touched, $this->written()[$file]);
+    }
+
     /** @param array<string, mixed> $options */
     private function derives(int $status, array $options, string $saying = ''): void
     {
@@ -252,12 +288,16 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         bool $indexed = true,
         array $settings = [],
     ): void {
-        $campaign = ShortCampaign::played(
+        $this->keep(ShortCampaign::played(
             seed: $seed,
             settings: ['deck' => $deck] + $settings,
             game: $this->game,
             scenario: $scenario ?? $this->scenario,
-        );
+        ), $indexed);
+    }
+
+    private function keep(SimulationCampaign $campaign, bool $indexed = true): void
+    {
         $campaign->setStatus(SimulationCampaignStatus::Finished);
         $this->manager->persist($campaign);
         $this->manager->flush();

@@ -29,6 +29,8 @@ final class ShortCampaign
 {
     public const string STUDIED = 'yyr_river';
 
+    private const string GAINS = __DIR__.'/../../../../src/Plugin/CyberpunkTCG/document/engine/gains-example.json';
+
     /**
      * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change   of its synthesis
      * @param array<string, mixed>                                        $settings of its configuration
@@ -48,6 +50,68 @@ final class ShortCampaign
         return (new SimulationCampaign($game ?? new Game(), $settings + $of['configuration'], $seed, $scenario))
             ->setSettings($of['settings'])
             ->setSynthesis(null === $change ? $of['synthesis'] : $change($of['synthesis']));
+    }
+
+    /**
+     * The same campaign, had it asked `gains` (cyberpunk E18/2.6): sums that give each value back, made up here, and beside
+     * them, first against `bbg`, the chain of {@see gained()} with the sums of its two real games.
+     *
+     * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change of its synthesis, afterwards
+     */
+    public static function gaining(
+        ?\Closure $change = null,
+        int $seed = 12,
+        ?Game $game = null,
+        ?string $scenario = null,
+    ): SimulationCampaign {
+        return self::played(static function (array $synthesis) use ($change): array {
+            $synthesis['format'] = '3.8';
+            foreach ($synthesis['opponents'] as $rank => $opponent) {
+                foreach (['first', 'second'] as $position) {
+                    foreach (['deck', 'opponent'] as $seat) {
+                        $suites = &$synthesis['opponents'][$rank][$position]['combos'][$seat]['chains']['suites'];
+                        $suites = array_map(self::summed(...), $suites);
+                        unset($suites);
+                    }
+                }
+            }
+            $suites = &$synthesis['opponents'][0]['first']['combos']['deck']['chains']['suites'];
+            $suites[] = self::gained()['row'] + $suites[0];
+            unset($suites);
+
+            return null === $change ? $synthesis : $change($synthesis);
+        }, $seed, ['synthesis' => ['combos', 'starts', 'counters', 'rival_plays', 'units', 'gains']], 5, $game, $scenario);
+    }
+
+    /** @return array<string, mixed> *River Ward* then *Zetatech*, of `gains-example.json`: its `row` and its `label` */
+    public static function gained(): array
+    {
+        $example = json_decode((string) file_get_contents(self::GAINS), true, 512, \JSON_THROW_ON_ERROR);
+        foreach ($example['chains']['deck'] as $chain) {
+            if (['river-ward-detective-on-the-hunt', 'zetatech-faceplate'] === $chain['row']['cards']) {
+                return $chain;
+            }
+        }
+        throw new \LogicException('The example has not this chain.');
+    }
+
+    /**
+     * @param array<string, mixed> $row of a chain
+     *
+     * @return array<string, mixed> with, a game, two cards against one, a Gig against one lost, an €$ of the rival, and
+     *     the Power that makes the value
+     */
+    private static function summed(array $row): array
+    {
+        $of = static fn (int $a, int $power): array => ['total' => $a * $row['games'] + $power * $row['value']['total'],
+            'inWins' => $a * $row['wins'] + $power * $row['value']['inWins']];
+
+        return $row + [
+            'eddiesGained' => $of(0, 0), 'rivalEddiesGained' => $of(1, 0),
+            'cardsGained' => $of(2, 0), 'rivalCardsGained' => $of(1, 0),
+            'gigsGained' => $of(1, 0), 'rivalGigsGained' => $of(-1, 0),
+            'powerGained' => $of(-10, 1), 'rivalPowerGained' => $of(0, 0),
+        ];
     }
 
     /**

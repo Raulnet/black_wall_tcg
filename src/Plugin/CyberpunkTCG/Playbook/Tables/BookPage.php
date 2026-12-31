@@ -39,6 +39,7 @@ final readonly class BookPage
             '<a id="listes"></a>'."\n".'## Les plays et les débuts de chaque liste', $this->lists(),
             '<a id="index"></a>'."\n".'## Les plays rangés par leurs cartes', $this->index(),
             '<a id="issues"></a>'."\n".'## La ligne tenue, le DRIFT et le BREAK', $this->issues(),
+            ...$this->labels(),
             '<a id="contres"></a>'."\n".'## Les contres les plus joués', $this->replies(),
             '<a id="counters"></a>'."\n".'## Les counters d\'une seule carte', $this->counters(),
             '<a id="ecarts"></a>'."\n".'## Les plays que deux listes pèsent le plus différemment', $this->gaps(),
@@ -187,6 +188,25 @@ final readonly class BookPage
                 $thin['single'],
             ),
         ]);
+    }
+
+    /** @return list<string> the title and the section, none when no weight carries its sums */
+    private function labels(): array
+    {
+        ['played' => $played, 'labelled' => $labelled] = LabelTable::count($this->playbooks);
+
+        return 0 === $labelled ? [] : [
+            '<a id="etiquettes"></a>'."\n".'## Ce que des chaînes apportent et coûtent',
+            \sprintf(
+                'Pour chaque liste, son poids de plus grande [value](../engine/combos.md#chiffrer) parmi ceux dont on '
+                .'sait [ce qu\'ils rapportent]('.self::README.'#etiquette), en points, victoires et défaites ensemble : '
+                .'%s des %d poids joués. Les points de « Apporte » moins ceux de « Coûte » font la value. **« Coûte » '
+                .'ne dit pas que la chaîne en est la cause** : la value est celle des tours, pas des cartes.',
+                self::share($labelled, $played),
+                $played,
+            ),
+            LabelTable::of($this->playbooks),
+        ];
     }
 
     private function replies(): string

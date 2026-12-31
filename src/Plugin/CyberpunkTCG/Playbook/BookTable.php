@@ -141,6 +141,41 @@ final readonly class BookTable
         return $rows;
     }
 
+    /**
+     * What each chain {@see chains()} gives a weight brings and costs (`document/playbook/README.md#etiquette`).
+     *
+     * @return array{labels: list<array{play: string, value: int, brings: string, costs: string}>, without: int} those
+     *     whose weight carries the eight sums, in the order of the library, and how many do not
+     */
+    public function labels(string $signature, string $position): array
+    {
+        $labels = [];
+        $without = 0;
+        foreach ($this->answers('plays', $signature, $position) as $name => $answer) {
+            // Eight zeros nobody played do not say that it brings nothing.
+            if (0 === ($answer['games'] ?? 0)) {
+                continue;
+            }
+            $label = ChainLabel::of($answer, $this->playbook['points']);
+            if (null === $label) {
+                ++$without;
+                continue;
+            }
+            $labels[] = [
+                'play' => \sprintf(
+                    '%s (%s)',
+                    implode(' → ', $this->nodes[$name]['cards']),
+                    ComboLinks::of($this->nodes[$name]['links']),
+                ),
+                'value' => $answer['value']['total'],
+                'brings' => ChainLabel::text($label['brings']),
+                'costs' => ChainLabel::text($label['costs']),
+            ];
+        }
+
+        return ['labels' => $labels, 'without' => $without];
+    }
+
     /** @return array{never: int, unwritten: int} the plays {@see chains()} and {@see counters()} leave out, and why */
     public function silent(string $signature, string $position): array
     {

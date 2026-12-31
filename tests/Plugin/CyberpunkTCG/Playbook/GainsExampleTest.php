@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
+use App\Plugin\CyberpunkTCG\Playbook\ChainLabel;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchema;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -247,8 +248,14 @@ final class GainsExampleTest extends TestCase
         foreach (self::chains() as [, $chain]) {
             $label = self::label($chain['row']);
             self::assertSame($label, $chain['label'], implode(' ', $chain['row']['cards']));
+            self::assertSame($label, ChainLabel::of($chain['row'], self::example()['points']));
             $points = array_map(static fn (array $list): int => array_sum(array_column($list, 'points')), $label);
             self::assertSame($chain['row']['value']['total'], $points['brings'] - $points['costs']);
+        }
+        // The sixteen words, those no chain of the example has included.
+        foreach ([3, -3] as $total) {
+            $row = array_fill_keys(array_keys(self::GAINS), ['total' => $total]);
+            self::assertSame(self::label($row), ChainLabel::of($row, self::example()['points']));
         }
         self::assertSame(['brings' => [], 'costs' => []], self::label(array_fill_keys(array_keys(self::GAINS), ['total' => 0])));
     }

@@ -25,6 +25,18 @@ final class SynthesisGains
 
     private const array NOTHING = ['total' => 0, 'inWins' => 0];
 
+    /** @return list<string> the eight sums, in the order they are written */
+    public static function keys(): array
+    {
+        return array_merge(...array_values(self::CHAIN));
+    }
+
+    /** @param array<string, mixed> $row whether it carries the eight, zeros included */
+    public static function isWritten(array $row): bool
+    {
+        return [] === array_diff_key(array_flip(self::keys()), $row);
+    }
+
     /** @param array<string, mixed> $configuration */
     public static function isAsked(array $configuration): bool
     {
@@ -59,22 +71,35 @@ final class SynthesisGains
     public static function violations(array $chains, array $points, string $path): iterable
     {
         foreach ($chains['suites'] as $row) {
-            $written = self::written($row);
-            if ([] === $written) {
-                continue;
-            }
-            $missing = array_diff(array_merge(...array_values(self::CHAIN)), array_keys($written));
-            if ([] !== $missing) {
-                yield self::at($path, $row) => \sprintf(
-                    'les huit sommes de ce qu\'elle rapporte, ou aucune : il manque %s',
-                    implode(', ', $missing),
-                );
-            } elseif (0 === $row['games'] && self::gained($written)) {
-                yield self::at($path, $row) => 'des gains sans partie';
-            } elseif (self::weighed($row, $points) != $row['value']) {
-                yield self::at($path, $row) => 'ce qu\'elle rapporte, pesé par `points`, ne redonne pas sa value';
+            $fault = self::fault($row, $points);
+            if (null !== $fault) {
+                yield self::at($path, $row) => $fault;
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $row    of a synthesis, or the weight of a playbook that adds some up
+     * @param array<string, int>   $points
+     *
+     * @return string|null what is wrong with its eight sums, `null` when they hold or when it has none
+     */
+    public static function fault(array $row, array $points): ?string
+    {
+        $written = self::written($row);
+        $missing = array_diff(self::keys(), array_keys($written));
+
+        return match (true) {
+            [] === $written => null,
+            [] !== $missing => \sprintf(
+                'les huit sommes de ce qu\'elle rapporte, ou aucune : il manque %s',
+                implode(', ', $missing),
+            ),
+            0 === $row['games'] && self::gained($written) => 'des gains sans partie',
+            self::weighed($row, $points) != $row['value']
+                => 'ce qu\'elle rapporte, pesé par `points`, ne redonne pas sa value',
+            default => null,
+        };
     }
 
     /** @param array<string, array{total: int, inWins: int}> $written */
@@ -114,7 +139,7 @@ final class SynthesisGains
      */
     private static function written(array $row): array
     {
-        return array_intersect_key($row, array_flip(array_merge(...array_values(self::CHAIN))));
+        return array_intersect_key($row, array_flip(self::keys()));
     }
 
     /** @param array<string, mixed> $row */
