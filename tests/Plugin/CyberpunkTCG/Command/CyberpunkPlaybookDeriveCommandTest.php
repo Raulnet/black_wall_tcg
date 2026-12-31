@@ -268,6 +268,41 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         self::assertSame($touched, $this->written()[$file]);
     }
 
+    /**
+     * Cyberpunk E18/2.7: `--dry-run` says which campaigns each list is derived from and which are left, `--check` holds the
+     * same choice, and a list that was replayed cites its second pass alone.
+     */
+    public function testAReplayedListIsDerivedFromItsSecondPassAloneAndDryRunSaysSo(): void
+    {
+        $first = $this->keep(ShortCampaign::played(game: $this->game, scenario: $this->scenario));
+        $other = $this->keep(ShortCampaign::faced(game: $this->game, scenario: $this->scenario));
+        $this->derives(Command::SUCCESS, ['--dry-run' => true], "yyr_river {$first} {$other} —");
+        self::assertStringContainsString("hanako_control_bbg {$other} {$first} —", $this->said());
+        self::assertStringContainsString('Dans aucun playbook : —.', $this->said());
+
+        $left = $this->keep(ShortCampaign::played(seed: 13, game: $this->game, scenario: $this->scenario));
+        $second = $this->keep(ShortCampaign::replayed(game: $this->game, scenario: $this->scenario));
+        $this->derives(Command::SUCCESS, ['--dry-run' => true], "yyr_river {$second}* — {$first}, {$left}");
+        self::assertStringContainsString("hanako_control_bbg {$other} {$first} —", $this->said());
+        self::assertStringContainsString("Dans aucun playbook : {$left}.", $this->said());
+        self::assertSame([], $this->written());
+        $this->derives(Command::SUCCESS, ['--dry-run' => true, '--deck' => ShortCampaign::STUDIED], "{$second}*");
+        self::assertStringNotContainsString('Dans aucun playbook', $this->said());
+
+        $this->derives(Command::SUCCESS, []);
+        self::assertStringNotContainsString('seconde passe', $this->said());
+        $this->derives(Command::SUCCESS, ['--check' => true], 'sont ceux que les campagnes en base donnent');
+        $written = $this->written();
+        $library = json_decode($written[BookFiles::LIBRARY], true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame([12, 12, 13, 1001], array_column($library['campaigns'], 'seed'));
+        $river = json_decode($written[BookFiles::playbook(ShortCampaign::STUDIED)], true, 512, \JSON_THROW_ON_ERROR);
+        foreach ($river['matchups'] as $matchup) {
+            foreach (['first', 'second'] as $position) {
+                self::assertSame([$library['campaigns'][3]['id']], array_column($matchup[$position]['campaigns'], 'id'));
+            }
+        }
+    }
+
     /** @param array<string, mixed> $options */
     private function derives(int $status, array $options, string $saying = ''): void
     {
@@ -296,7 +331,8 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         ), $indexed);
     }
 
-    private function keep(SimulationCampaign $campaign, bool $indexed = true): void
+    /** @return int its number in the database */
+    private function keep(SimulationCampaign $campaign, bool $indexed = true): int
     {
         $campaign->setStatus(SimulationCampaignStatus::Finished);
         $this->manager->persist($campaign);
@@ -307,6 +343,8 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         }
         $this->manager->clear();
         $this->game = $this->manager->find(Game::class, $this->game->getId()) ?? self::fail('No game.');
+
+        return (int) $campaign->getId();
     }
 
     /** The first chain of the library, set aside for every deck. */

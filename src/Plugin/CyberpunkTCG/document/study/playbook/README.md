@@ -2,7 +2,7 @@
 
 <a id="serie"></a>
 
-> **Une première série est jouée**, le 2026-12-30 : la première passe, une graine par matchup, dix campagnes à la graine 31, 800 parties, en une heure. [Le livre publié](../../playbook/README.md#livre) en sort. **C'est un essai** : le volume d'une vraie mesure reste à choisir. La seconde passe n'est pas jouée. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
+> **Une première série est jouée**, le 2026-12-30 : la première passe, une graine par matchup, dix campagnes à la graine 31, 800 parties, en une heure. [Le livre publié](../../playbook/README.md#livre) en sort. **C'est un essai** : le volume d'une vraie mesure reste à choisir. La seconde passe est jouée pour deux listes, *yyr_river* et *hanako_control_bbg*, 32 graines par matchup à la graine 1001 ; le livre publié n'en est pas encore redérivé. Cette page dit ce qu'elle joue, [ce qu'elle coûte](#cout) et [ce qu'une série courte ne permet pas de lire](#courte).
 
 Dix listes contre les dix, `mcts` des deux côtés : les [plays](../../playbook/README.md) sortent des [chaînes](../../engine/combos.md#chaine) que ces campagnes gardent. Née avec la fiche
 [cyberpunk E17/4.3](../../../../../../docs/tasks/cyberpunk/E17-playbook/4.3-les-campagnes-d-e17.md), sur
@@ -26,7 +26,7 @@ l'[ADR 0928](../../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-q
 de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), `after`, [la suite de chaque BREAK](../../playbook/README.md#suite-break), et `gains`, [ce que chaque chaîne rapporte](../../engine/combos.md#gains), et `opening_hand`, [la main de départ](../../engine/synthesis.md#main) gardée ou changée, au format `3.8`.
 
 <a id="demande-gains"></a>
-**La première passe ne demande ni `gains` ni `opening_hand`** : ses campagnes déjà jouées, aux graines 31 et 32, se reconnaissent à leur configuration, et une part de plus les ferait refuser. **Un poids du livre n'aura donc ces sommes que là où aucune campagne sans elles n'a écrit sa ligne** ([ce que cela laisse à la 4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md#suite)).
+**La première passe ne demande ni `gains` ni `opening_hand`** : ses campagnes déjà jouées, aux graines 31 et 32, se reconnaissent à leur configuration, et une part de plus les ferait refuser. **Seule une liste rejouée par la seconde passe a donc ces sommes dans son playbook**, et elle les a partout : [il ne sort que de cette passe](../../playbook/README.md#choix-campagnes).
 
 <a id="passes"></a>
 ## Deux passes
@@ -47,7 +47,7 @@ de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mes
 <a id="a-brancher"></a>
 ### Entre les deux, dériver
 
-La seconde passe lit `Resources/Plays/library.json`, que [`make cyberpunk-playbook-derive`](../../playbook/README.md#deriver) écrit depuis la première ; sans lui, elle le dit et sort non nul. Puis le livre se redérive des deux passes. Un play écarté pour tous les decks n'est pas nommé, un counter d'une seule carte l'est
+La seconde passe lit `Resources/Plays/library.json`, que [`make cyberpunk-playbook-derive`](../../playbook/README.md#deriver) écrit depuis la première ; sans lui, elle le dit et sort non nul. Puis le livre se redérive : [une liste rejouée sort de sa seconde passe seule](../../playbook/README.md#choix-campagnes), les autres de la première, et la bibliothèque des deux. Un play écarté pour tous les decks n'est pas nommé, un counter d'une seule carte l'est
 ([`BookPlays`](../../../Simulation/PlaybookSeries/BookPlays.php)).
 
 **La chaîne entière est essayée à 5 tirages par décision** : dix campagnes, un livre de 622 plays, les douze de la seconde passe, alors coupée en tranches de 200 plays, un livre de 1 018. Le livre et les campagnes ont été supprimés.
