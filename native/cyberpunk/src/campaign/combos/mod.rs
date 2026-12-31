@@ -22,9 +22,12 @@
 //!
 //! [Le parcours](journeys), demandé, est un passage à part : les plays nommés que chaque siège a joués dans une partie, à la suite.
 //!
+//! [La suite d'un BREAK](after), demandée avec lui, complète ses lignes et les issues des débuts : le nouveau plan ouvert, l'ancien rejoint.
+//!
 //! **Le partage des fils n'y change rien** : un siège d'une position est compté par un seul fil, sur toutes ses parties, et ce
 //! qu'il additionne ne dépend pas de leur ordre.
 
+mod after;
 pub(super) mod count;
 mod counters;
 mod issues;
@@ -59,6 +62,8 @@ pub struct Asked {
     named: Vec<suites::Suite>,
     /// Ce que [le parcours](journeys) reconnaît ; `None` : il n'est pas demandé.
     journeys: Option<journeys::Steps>,
+    /// Si elle demande [la suite d'un BREAK](after), que ces pas font lire.
+    pub(super) after: bool,
     readings: Readings,
 }
 
@@ -141,6 +146,7 @@ impl Asked {
             units: false,
             named: Vec::new(),
             journeys: None,
+            after: false,
             readings,
         })
     }

@@ -32,8 +32,8 @@ mod tests;
 
 pub use configuration::{Behaviours, Configuration, Opponents, Part, Player, Variant};
 pub use synthesis::{
-    FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_COUNTERS, WITH_NAMED_PLAYS, WITH_RIVAL_PLAYS,
-    WITH_SEARCH, WITH_STARTS, WITH_UNITS, WITHOUT_SEARCH,
+    FORMAT, Gap, Position, Score, Side, Synthesis, WITH_COMBOS, WITH_COUNTERS, WITH_JOURNEYS, WITH_NAMED_PLAYS,
+    WITH_RIVAL_PLAYS, WITH_SEARCH, WITH_STARTS, WITH_UNITS, WITHOUT_SEARCH,
 };
 
 use std::fmt;
@@ -147,6 +147,7 @@ impl Campaign {
         if let Some(combos) = &mut combos {
             combos.rival_plays = configuration.asks(Part::RivalPlays);
             combos.units = configuration.asks(Part::Units);
+            combos.after = configuration.asks(Part::After);
             combos.name(
                 configuration.plays.as_deref().unwrap_or_default(),
                 configuration.journey_plays.as_deref().unwrap_or_default(),

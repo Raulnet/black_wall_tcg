@@ -57,7 +57,7 @@ final class SeriesPlanTest extends TestCase
         $campaign = self::plan(1)->campaign('yyr_river', SeriesPass::Weighing->seed(), [[self::PLAY], [self::COUNTER]]);
 
         self::assertSame([], CampaignProvider::on(new MockHttpClient())->violations($campaign->configuration));
-        self::assertSame([...SeriesPlan::SYNTHESIS, 'journeys'], $campaign->configuration['synthesis']);
+        self::assertSame([...SeriesPlan::SYNTHESIS, 'journeys', 'after'], $campaign->configuration['synthesis']);
         self::assertSame([self::PLAY], $campaign->configuration['plays']);
         self::assertSame([self::COUNTER], $campaign->configuration['journeyPlays']);
         self::assertStringContainsString(', 2 play(s)', $campaign->label());

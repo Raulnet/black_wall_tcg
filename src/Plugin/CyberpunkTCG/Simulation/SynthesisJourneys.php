@@ -32,11 +32,7 @@ final class SynthesisJourneys
     {
         $asked = self::isAsked($configuration);
         $plays = $asked ? NamedPlays::all($configuration) : [];
-        $steps = [];
-        foreach ($plays as $play) {
-            $step = ['pool' => PlayIndex::pool($play['cards']), 'intention' => $play['intention'] ?? null];
-            $steps[self::name($step)] = true;
-        }
+        $steps = $asked ? self::named($configuration) : [];
         foreach (SynthesisCombos::SEATS as $seat) {
             $at = \sprintf('%s.%s.%s', $path, $seat, self::PART);
             $journeys = $combos[$seat][self::PART] ?? null;
@@ -59,6 +55,22 @@ final class SynthesisJourneys
                 yield \sprintf('%s.rows[%s]', $at, $name) => 'un pas qu\'aucun play nommé ne fait';
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $configuration
+     *
+     * @return array<string, true> the steps its named plays make, by their name
+     */
+    public static function named(array $configuration): array
+    {
+        $steps = [];
+        foreach (NamedPlays::all($configuration) as $play) {
+            $step = ['pool' => PlayIndex::pool($play['cards']), 'intention' => $play['intention'] ?? null];
+            $steps[self::name($step)] = true;
+        }
+
+        return $steps;
     }
 
     /**
@@ -193,13 +205,13 @@ final class SynthesisJourneys
     }
 
     /** @param array<array<string, mixed>> $steps in the order they were played */
-    private static function steps(array $steps): string
+    public static function steps(array $steps): string
     {
         return implode(' > ', array_map(self::name(...), $steps));
     }
 
     /** @param array<string, mixed> $step its pool and its intention */
-    private static function name(array $step): string
+    public static function name(array $step): string
     {
         return implode('/', array_map(strval(...), SynthesisRows::name($step, ['pool', 'intention'])));
     }

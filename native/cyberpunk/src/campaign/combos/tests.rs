@@ -1679,3 +1679,170 @@ fn un_play_du_parcours_qui_ne_tient_pas_est_refuse_avec_sa_raison() {
     let why = naming(1, &[known]).unwrap_err();
     assert!(why.contains("ne se lit qu'avec « journeys »"), "{why}");
 }
+
+/// La suite du BREAK d'un parcours d'un seul pas, le premier, dans cette partie : ses `opened`, ses `rejoined`, l'un et l'autre écrits.
+fn sequel(named: &[Value], seat: SeatPlays) -> [Vec<Value>; 2] {
+    let mut asked = following(countering(100), &[], named).unwrap();
+    asked.after = true;
+    let read = journeys(&asked, &[(true, seat)]);
+    let after = &read["rows"][0]["interrupted"]["after"];
+
+    ["opened", "rejoined"].map(|fact| after[fact].as_array().unwrap().clone())
+}
+
+/// Un retour écrit : sa façon, sa carte, son écart, son pont, et si le nouveau plan avait commencé avant.
+fn back(row: &Value) -> (&str, Option<&str>, i64, Vec<&str>, i64) {
+    let bridge = row["bridge"]["cards"].as_array().unwrap().iter();
+    let bridge: Vec<&str> = bridge.map(|one| one["card"].as_str().unwrap()).collect();
+    assert_eq!(row["bridge"]["none"], json!(i64::from(bridge.is_empty())));
+
+    (
+        row["from"].as_str().unwrap(),
+        row.get("card").map(|card| card.as_str().unwrap()),
+        row["gaps"][0]["turns"].as_i64().unwrap(),
+        bridge,
+        row["afterOpened"]["games"].as_i64().unwrap(),
+    )
+}
+
+/// `A`, `B` au tour 1 : sa fenêtre se ferme à la fin du tour 4. Sans fenêtre ensuite, un retour huit tours plus tard compte ; un pas
+/// rejoué avant la fermeture ne compte nulle part.
+#[test]
+fn un_plan_rejoue_apres_la_fermeture_est_rejoint_depuis_sa_premiere_carte() {
+    let named = [meant(&[A, B], &[(1, 0, "equipped")], chain())];
+    let again = |turn: usize| {
+        let mut own: Vec<(&[&str], i64)> = vec![(&[], 0); 13];
+        own[0].0 = &[A, B];
+        own[turn - 1].0 = &[A, B];
+        own[turn - 1].1 = 7;
+        sequel(&named, plays(&own, &[(1, 0, Equipped), (3, 2, Equipped)]))
+    };
+
+    let [opened, rejoined] = again(12);
+    assert!(opened.is_empty(), "le même plan n'est jamais nouveau");
+    assert_eq!(back(&rejoined[0]), ("start", None, 8, vec![], 0));
+    assert_eq!(rejoined[0]["value"], json!({"total": 7, "inWins": 7}));
+    assert_eq!(
+        again(4),
+        [Vec::<Value>::new(), vec![]],
+        "avant la fermeture, il n'y a pas encore de BREAK"
+    );
+}
+
+/// Une carte se lie à l'ancien plan : `left`, et laquelle ; un lien fait trop tard n'en est pas un. Seul le premier retour s'écrit.
+#[test]
+fn une_carte_liee_apres_la_fermeture_rejoint_la_ou_le_plan_a_ete_quitte() {
+    let named = [meant(&[A, B], &[(1, 0, "equipped")], chain())];
+    let own: Turns = &[
+        (&[A, B], 0),
+        (&[], 0),
+        (&[], 0),
+        (&[], 0),
+        (&[D, D], 0),
+        (&[C], 4),
+        (&[A, B], 9),
+    ];
+    let links: Links = &[(1, 0, Equipped), (4, 0, Equipped), (6, 5, Equipped)];
+
+    let [_, rejoined] = sequel(&named, plays(own, links));
+    assert_eq!(rejoined.len(), 1);
+    assert_eq!(back(&rejoined[0]), ("left", Some(C), 2, vec![D], 0));
+    assert_eq!(rejoined[0]["value"]["total"], json!(4));
+
+    let mut late = plays(own, links);
+    late.links.links[1].turn = 7;
+    let [_, rejoined] = sequel(&named, late);
+    assert_eq!(back(&rejoined[0]), ("start", None, 3, vec![C, D], 0));
+}
+
+/// Au même tour, la première carte jouée dit l'ordre ; si une seule carte ouvre et rejoint, le retour est premier.
+#[test]
+fn un_nouveau_plan_et_un_retour_au_meme_tour_se_rangent_par_leur_premiere_carte() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [meant(&[A, B], &equipped, chain()), meant(&[C, D], &equipped, chain())];
+    let at_five = |cards, links: &[(u16, u16, Form)]| {
+        let own: Turns = &[(&[A, B], 0), (&[], 0), (&[], 0), (&[], 0), (cards, 5)];
+        sequel(&named, plays(own, &[&[(1, 0, Equipped)], links].concat()))
+    };
+
+    let [opened, rejoined] = at_five(&[C, D, C], &[(3, 2, Equipped), (4, 0, Equipped)]);
+    assert_eq!(
+        (&opened[0]["pool"], opened[0]["gaps"][0]["turns"].as_i64()),
+        (&json!([C, D]), Some(1))
+    );
+    assert_eq!(back(&rejoined[0]), ("left", Some(C), 1, vec![C, D], 1));
+
+    let [opened, rejoined] = at_five(&[C, D], &[(3, 2, Equipped), (2, 0, Equipped)]);
+    assert_eq!(opened.len(), 1);
+    assert_eq!(back(&rejoined[0]), ("left", Some(C), 1, vec![], 0), "la même carte");
+}
+
+/// La même carte rejoue le plan et se lie à l'ancien : depuis sa première carte l'emporte.
+#[test]
+fn la_meme_carte_qui_rejoint_des_deux_facons_rejoint_depuis_le_debut() {
+    let named = [meant(&[A, B], &[(1, 0, "equipped")], chain())];
+    let own: Turns = &[(&[A, B], 0), (&[], 0), (&[], 0), (&[], 0), (&[A], 1), (&[B], 3)];
+    let links: Links = &[(1, 0, Equipped), (2, 1, Triggered), (3, 2, Equipped)];
+
+    let [_, rejoined] = sequel(&named, plays(own, links));
+    assert_eq!(rejoined.len(), 1);
+    assert_eq!(back(&rejoined[0]), ("start", None, 1, vec![], 0));
+    assert_eq!(rejoined[0]["value"]["total"], json!(3), "jusqu'à sa dernière carte");
+}
+
+/// Un parcours de deux pas est rejoint par son dernier, rejoué, là où il a été quitté ; et par son premier, depuis le début.
+#[test]
+fn un_parcours_de_deux_pas_est_rejoint_par_l_un_ou_par_l_autre() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [meant(&[A, B], &equipped, chain()), meant(&[C, D], &equipped, chain())];
+    let mut asked = following(countering(100), &[], &named).unwrap();
+    asked.after = true;
+    let of = |cards| {
+        let own: Turns = &[(&[A, B], 0), (&[C, D], 0), (&[], 0), (&[], 0), (&[], 0), (cards, 0)];
+        let links: Links = &[(1, 0, Equipped), (3, 2, Equipped), (5, 4, Equipped)];
+        let read = journeys(&asked, &[(true, plays(own, links))]);
+        let row = &read["rows"][1];
+        assert_eq!(row["steps"].as_array().unwrap().len(), 2);
+        row["interrupted"]["after"]["rejoined"][0].clone()
+    };
+
+    assert_eq!(back(&of(&[C, D])), ("left", Some(C), 1, vec![], 0));
+    assert_eq!(back(&of(&[A, B])), ("start", None, 1, vec![], 0));
+}
+
+/// Un début de chaîne a son BREAK à sa première fois ; son nouveau plan est un pas nommé qui n'est pas lui.
+#[test]
+fn la_suite_d_un_debut_part_de_sa_premiere_fois() {
+    let equipped = [(1, 0, "equipped")];
+    let named = [meant(&[A, B], &equipped, chain()), meant(&[C, D], &equipped, chain())];
+    let mut asked = following(countering(100), &[], &named).unwrap();
+    asked.after = true;
+    // `A` suivi de `B` dans l'autre partie : `A`, `B` est une chaîne, et `A` son début. Ici `A` est seul, deux fois.
+    let own: Turns = &[(&[A], 0), (&[], 0), (&[], 0), (&[], 0), (&[C, D], 1), (&[A], 2)];
+    let games = [
+        plays(own, &[(2, 1, Equipped)]),
+        plays(&[(&[A, B], 5)], &[(1, 0, Equipped)]),
+    ];
+    let mut recorded = Recorded::default();
+    for (rank, seat) in games.into_iter().enumerate() {
+        let ended = Ended {
+            rank,
+            list: 0,
+            winner: Some(0),
+            position: Position::First,
+            turns: &[seat, nobody()],
+        };
+        recorded.take_in(&asked, &ended);
+    }
+    let seat = SeatCombos::count(&asked, &recorded, 0, Position::First, true);
+    let written = serde_json::to_value(seat).unwrap();
+    let starts = written["chains"]["starts"].as_array().unwrap();
+    let interrupted = &start(starts, &[A])["interrupted"];
+
+    assert_eq!(interrupted["games"], json!(1));
+    assert_eq!(interrupted["after"]["opened"][0]["pool"], json!([C, D]));
+    assert_eq!(
+        back(&interrupted["after"]["rejoined"][0]),
+        ("start", None, 2, vec![C, D], 1)
+    );
+}

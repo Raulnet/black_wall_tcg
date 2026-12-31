@@ -97,6 +97,9 @@ pub enum Part {
     /// Le parcours de chaque siège, la suite des plays nommés qu'il a joués dans une partie ; il est à côté des chaînes de
     /// [`Part::Combos`].
     Journeys,
+    /// La suite d'un BREAK : le nouveau plan ouvert et l'ancien rejoint ; il lui faut [`Part::Journeys`], dont un pas est un plan.
+    /// Elle complète aussi les issues de [`Part::Starts`], si elles sont demandées.
+    After,
 }
 
 impl Behaviours {
@@ -166,6 +169,12 @@ impl Configuration {
                 "« synthesis » demande « rival_plays » sans « starts », dont ce sont les issues, et « counters », \
                  qui en marque les cartes"
                     .to_owned(),
+            );
+        }
+
+        if read.asks(Part::After) && !read.asks(Part::Journeys) {
+            return Err(
+                "« synthesis » demande « after » sans « journeys », dont un pas est le nouveau plan".to_owned(),
             );
         }
 

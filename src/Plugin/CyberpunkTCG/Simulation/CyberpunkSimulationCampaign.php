@@ -73,39 +73,41 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
                 $refused[] = self::violation($path, $message);
             }
         }
-        if (SynthesisStarts::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
-            $refused[] = self::violation(
-                '$.synthesis',
-                '`starts` ne se demande qu\'avec `combos` : ses lignes sont les débuts des chaînes écrites',
-            );
-        }
-        if (SynthesisCounters::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
-            $refused[] = self::violation(
-                '$.synthesis',
-                '`counters` ne se demande qu\'avec `combos` : une chaîne dit si elle est aussi un counter',
-            );
-        }
-        if (SynthesisRivalPlays::isAsked($configuration)
-            && !(SynthesisStarts::isAsked($configuration) && SynthesisCounters::isAsked($configuration))) {
-            $refused[] = self::violation(
-                '$.synthesis',
-                '`rival_plays` ne se demande qu\'avec `starts`, dont il lit les issues, et `counters`, qui en marque les cartes',
-            );
-        }
-        if (SynthesisUnits::isAsked($configuration) && !SynthesisUnits::hasLines($configuration)) {
-            $refused[] = self::violation(
-                '$.synthesis',
-                '`units` ne se demande qu\'avec `values` ou `combos`, dont il complète les lignes',
-            );
-        }
-        if (SynthesisJourneys::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
-            $refused[] = self::violation(
-                '$.synthesis',
-                '`journeys` ne se demande qu\'avec `combos`, qui en porte l\'échelle et la limite',
-            );
+        foreach (self::unread($configuration) as $message) {
+            $refused[] = self::violation('$.synthesis', $message);
         }
 
         return $refused;
+    }
+
+    /**
+     * What a synthesis asks and nothing it asks beside would carry.
+     *
+     * @param array<string, mixed> $configuration
+     *
+     * @return iterable<string>
+     */
+    private static function unread(array $configuration): iterable
+    {
+        if (SynthesisStarts::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            yield '`starts` ne se demande qu\'avec `combos` : ses lignes sont les débuts des chaînes écrites';
+        }
+        if (SynthesisCounters::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            yield '`counters` ne se demande qu\'avec `combos` : une chaîne dit si elle est aussi un counter';
+        }
+        if (SynthesisRivalPlays::isAsked($configuration)
+            && !(SynthesisStarts::isAsked($configuration) && SynthesisCounters::isAsked($configuration))) {
+            yield '`rival_plays` ne se demande qu\'avec `starts`, dont il lit les issues, et `counters`, qui en marque les cartes';
+        }
+        if (SynthesisUnits::isAsked($configuration) && !SynthesisUnits::hasLines($configuration)) {
+            yield '`units` ne se demande qu\'avec `values` ou `combos`, dont il complète les lignes';
+        }
+        if (SynthesisJourneys::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            yield '`journeys` ne se demande qu\'avec `combos`, qui en porte l\'échelle et la limite';
+        }
+        if (SynthesisAfter::isAsked($configuration) && !SynthesisJourneys::isAsked($configuration)) {
+            yield '`after` ne se demande qu\'avec `journeys`, dont un pas est le nouveau plan';
+        }
     }
 
     public function settings(float $timeout): array

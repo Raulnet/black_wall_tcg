@@ -6,8 +6,8 @@ namespace App\Tests\Plugin\CyberpunkTCG\Playbook;
 
 /**
  * **What follows a BREAK, for one seat, derived from the facts of its games**
- * (`document/playbook/README.md#suite-break`): the reading of the contract the example is held to. The engine counts
- * none before E18/2.2.
+ * (`document/playbook/README.md#suite-break`): the reading of the contract the example, and what the
+ * engine counts (`AfterABreakPlayedTest`), are held to.
  *
  * @phpstan-import-type Step from JourneysOfGames
  * @phpstan-import-type Time from JourneysOfGames

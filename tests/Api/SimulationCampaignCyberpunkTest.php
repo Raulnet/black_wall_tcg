@@ -135,7 +135,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
                 return self::health();
             }
             $asked = json_decode($options['body'], true)['progressEvery'] ?? null;
-            $envelope = '{"contract":"1.4","content":"3.6",';
+            $envelope = '{"contract":"1.4","content":"3.7",';
 
             return new MockResponse([
                 $envelope . '"progress":{"done":0,"total":16}}' . "\n",
@@ -276,7 +276,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
         $this->call(202, 'POST', self::PATH . "/{$id}/launch");
         $this->engine->setResponseFactory(static fn (string $method): MockResponse => 'GET' === $method
             ? self::health()
-            : new MockResponse('{"contract":"1.4","content":"3.6","result":'
+            : new MockResponse('{"contract":"1.4","content":"3.7","result":'
                 . json_encode(self::vector()['synthesis'], \JSON_THROW_ON_ERROR) . '}'));
         $this->play($id);
     }
@@ -290,7 +290,7 @@ final class SimulationCampaignCyberpunkTest extends WebTestCase
 
     private static function health(): MockResponse
     {
-        return new MockResponse('{"contract":"1.4","games":{"cyberpunk_tcg":"3.6"},"threads":1,'
+        return new MockResponse('{"contract":"1.4","games":{"cyberpunk_tcg":"3.7"},"threads":1,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":12}}}');
     }
 

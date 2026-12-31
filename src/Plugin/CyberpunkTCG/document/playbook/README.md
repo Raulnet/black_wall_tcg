@@ -470,7 +470,7 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 
 **Après un BREAK, deux faits se relèvent, jusqu'à la fin de la partie** ([ADR 0963](../../../../../docs/adr/0963-les-plays-sont-indexes-par-leurs-cartes-le-parcours-releve-tous-les-plays-et-un-plan-hors-de-portee-est-une-croyance-de-plan.md)) : le nouveau plan que le siège ouvre, et l'ancien, s'il est rejoint. Aucun n'empêche l'autre, et il n'y a pas de fenêtre.
 
-**Rien ne les compte encore.** Ceci en est le contrat, que [la 2.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md) suivra : une clef facultative de plus, `after`, dans `interrupted`, au format [`3.7`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
+**Le moteur les compte** quand une campagne [demande `after`](../engine/combos.md#demander-suite) ([E18/2.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md#livree), `native/cyberpunk/src/campaign/combos/after.rs`) : une clef facultative de plus, `after`, dans `interrupted`, au format [`3.7`](../engine/synthesis.md#versions) de [`CampaignSynthesis.schema.json`](../../Resources/Schema/CampaignSynthesis.schema.json). Les synthèses d'avant restent valides.
 
 <a id="ancien-plan"></a>
 ### L'ancien plan, et le tour du BREAK
@@ -500,7 +500,8 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 - **Rejoué, c'est avec des cartes toutes jouées après le BREAK.** Une Legend activée de nouveau est [un nouveau play](../engine/combos.md#action).
 - **`left` dit quelle carte**, `card`, et c'est tout ce que la synthèse sait : elle ne connaît [aucune ligne](../engine/combos.md#drift-break). Le playbook, qui la connaît, dira si cette carte était celle de la ligne.
 - **De même, un plan de jeu dira si le nouveau pas était celui qu'il attendait.** Venu trop tard, ce pas est ici un nouveau plan ; pour le plan, c'est un retour sur sa ligne.
-- **La même carte peut faire les deux retours** : `start` l'emporte.
+- **La même carte peut faire les deux retours** : `start` l'emporte. Et si elle se lie à l'ancien plan tout en commençant à rejouer le dernier pas, c'est le lien qui se lit : la value s'arrête à son tour.
+- **De deux fois qui partent de la même carte**, on lit celle que [le parcours](#pas) lirait : la plus longue, puis la plus grande value.
 
 **Chaque fait, à lui seul, fait toutes les parties interrompues** : les lignes d'`opened` et `notOpened`, ou celles de `rejoined` et `notRejoined`. Les deux ne s'additionnent pas entre eux.
 
@@ -528,12 +529,13 @@ La partie de rang 3 de [`chains-example.json`](../engine/chains-example.json) le
 - **Le retour se lit dans toutes les fois où un play nommé a été joué**, celles que le parcours ne garde pas comprises.
 - **Le nouveau plan se lit dans le parcours.** Un pas déjà joué plus tôt n'est jamais nouveau : si le siège revient alors à un autre plan qu'il avait quitté, c'est la ligne de cet autre plan qui le dit.
 - **Sur une ligne de parcours, `opened` est le pas suivant du parcours**, venu après la fermeture. Ses parties sont celles de la ligne plus longue d'un pas, moins celles de `followed` : `opened` y ajoute l'écart et la value.
+- **Un counter d'une seule carte n'est rejoué que s'il a encore agi**, comme il n'est [un pas](#pas) que s'il a agi.
 - **Un pas rejoué avant la fermeture ne compte nulle part** : il n'y a pas encore eu de BREAK, et il ne prolonge pas la fenêtre.
 
 <a id="exemple-suite"></a>
 ### L'exemple
 
-[`after-a-break-example.json`](after-a-break-example.json) : les trois vraies parties de [l'exemple du parcours](#exemple-parcours), et **une quatrième écrite à la main**, de rang 1000. Dans les vraies parties lues, aucun pas de deux cartes ou plus n'est rejoué depuis sa première carte. Cette partie montre donc la forme et ne prouve rien du jeu : aucune règle n'y a été vérifiée. Trois pools sont nommés, quinze plays. `AfterABreakExampleTest` refait tout depuis les faits.
+[`after-a-break-example.json`](after-a-break-example.json) : les trois vraies parties de [l'exemple du parcours](#exemple-parcours), et **une quatrième écrite à la main**, de rang 1000. Dans les vraies parties lues, aucun pas de deux cartes ou plus n'est rejoué depuis sa première carte. Cette partie montre donc la forme et ne prouve rien du jeu : aucune règle n'y a été vérifiée. Trois pools sont nommés, quinze plays. `AfterABreakExampleTest` refait tout depuis les faits, et le moteur le retrouve (`campaign-after-vector.json`).
 
 L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est à la fin du tour 4.
 

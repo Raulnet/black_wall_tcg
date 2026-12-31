@@ -51,6 +51,9 @@ final class SynthesisRows
         'reduced' => ['target'],
         'rows' => ['steps'],
         'steps' => self::STEP,
+        'opened' => self::STEP,
+        // Without a card, the old plan was joined from its first one: that row comes first.
+        'rejoined' => ['card', 'from'],
     ];
 
     /** @var list<string> what names a step of a journey, and the one that follows it */
@@ -199,8 +202,12 @@ final class SynthesisRows
             if (\is_int($value)) {
                 yield [$at, $value];
             } elseif (\is_array($value) && array_is_list($value) && isset(self::NAMES[$key])) {
-                // `followed` names a card after a start, a step after a journey.
-                $keys = isset($value[0]['pool']) ? self::STEP : self::NAMES[$key];
+                // `followed` names a card after a start, a step after a journey; `gaps`, two variants, or turns after a BREAK.
+                $keys = match (true) {
+                    isset($value[0]['pool']) => self::STEP,
+                    isset($value[0]['turns']) && 'gaps' === $key => ['turns'],
+                    default => self::NAMES[$key],
+                };
                 yield from self::rows($value, $at, $keys, 'steps' !== $key);
             } elseif (\is_array($value) && !array_is_list($value)) {
                 yield from self::walk($value, $at);

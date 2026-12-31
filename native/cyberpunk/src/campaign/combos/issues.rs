@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Serialize, Serializer};
 
+use super::after::{After, Break, Replay};
+use super::journeys::Steps;
 use super::record::Seen;
 use super::replies::{Interval, Replies};
 use super::suites::{self, Board, Hashing, LONGEST, Suite};
@@ -39,6 +41,9 @@ struct Unfollowed {
     /// Non demandé, sa clef n'est pas écrite ; comme celle d'une branche.
     #[serde(skip_serializing_if = "Option::is_none")]
     counter: Option<Replies>,
+    /// [La suite](super::after) d'un BREAK, sur `interrupted` seule ; non demandée, ou sans partie, sa clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after: Option<After>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize)]
@@ -103,6 +108,11 @@ struct Met {
     read: Option<Interval>,
     /// À sa première fois tout court, la fenêtre s'est fermée avant la fin de la partie.
     closed: bool,
+    /// Le tour où elle se ferme, et les rangs de ses cartes cette fois-là.
+    closing: usize,
+    first: [usize; LONGEST],
+    /// Sa première fois commencée après.
+    again: Option<Replay>,
     /// À sa première fois suivie.
     next: Option<Next>,
     /// Toutes les branches jouées, à toutes ses fois.
@@ -110,11 +120,12 @@ struct Met {
 }
 
 /// Les issues des débuts de ces chaînes, dans l'ordre des débuts ; `written` porte aussi ceux d'au moins deux cartes. `rival_plays` :
-/// avec [le contre](super::replies) de chacune.
+/// avec [le contre](super::replies) de chacune ; `sequels` : avec [la suite](super::after) de chaque BREAK, lue par ces pas.
 pub(super) fn count<'a>(
     written: impl Iterator<Item = Suite>,
     games: impl Iterator<Item = Seen<'a>>,
     rival_plays: bool,
+    sequels: Option<&Steps>,
 ) -> Vec<Start> {
     let starts: BTreeSet<Suite> = written.filter_map(Suite::start).collect();
     let at: HashMap<Suite, usize, Hashing> = starts.iter().enumerate().map(|(at, &start)| (start, at)).collect();
@@ -122,7 +133,11 @@ pub(super) fn count<'a>(
     let mut met: Vec<Met> = rows.iter().map(|_| Met::default()).collect();
     let mut board = Board::default();
     for game in games {
-        board.read(&game);
+        // Lire ses pas remplit aussi le plateau.
+        let told = sequels.map(|steps| (steps, steps.told(&mut board, &game)));
+        if told.is_none() {
+            board.read(&game);
+        }
         let mut reading = Reading {
             game: &game,
             board: &board,
@@ -137,6 +152,18 @@ pub(super) fn count<'a>(
         }
         for (row, met) in rows.iter_mut().zip(&mut met) {
             let met = std::mem::take(met);
+            if let Some((steps, told)) = told.as_ref().filter(|_| met.is_interrupted()) {
+                let broken = Break {
+                    game: &game,
+                    board: &board,
+                    closing: met.closing,
+                    left: &met.first[..row.cards.length()],
+                    new: told.opened(met.closing, row.cards),
+                    start: met.again,
+                    last: None,
+                };
+                row.interrupted.after.get_or_insert_default().take_in(steps, &broken);
+            }
             if let Some(read) = met.read {
                 row.take_in(met, read, &game);
             }
@@ -160,9 +187,17 @@ impl Reading<'_> {
         let (board, game) = (self.board, self.game);
         let from = board.plays[ranks[0]].0;
         let after = ranks[length - 1];
-        if self.met[start].read.is_none() {
-            self.met[start].read = Some(Interval::closed(after, from + WIDEST));
-            self.met[start].closed = game.finished(from + WIDEST);
+        let met = &mut self.met[start];
+        if met.read.is_none() {
+            met.read = Some(Interval::closed(after, from + WIDEST));
+            met.closed = game.finished(from + WIDEST);
+            met.closing = from + WIDEST;
+            met.first = *ranks;
+        } else if met.again.is_none() && from > met.closing {
+            met.again = Some(Replay {
+                rank: ranks[0],
+                to: board.plays[after].0,
+            });
         }
         for (next, &(to, card)) in board.plays.iter().enumerate().skip(after + 1) {
             if to - from > WIDEST {
@@ -190,11 +225,19 @@ impl Reading<'_> {
     }
 }
 
+impl Met {
+    /// Joué, sans qu'aucune carte ait suivi, et la fenêtre fermée avant la fin de la partie.
+    fn is_interrupted(&self) -> bool {
+        self.next.is_none() && self.closed
+    }
+}
+
 impl Start {
     fn of(cards: Suite, rival_plays: bool) -> Start {
         let unfollowed = || Unfollowed {
             games: Games::default(),
             counter: rival_plays.then(Replies::default),
+            after: None,
         };
 
         Start {
