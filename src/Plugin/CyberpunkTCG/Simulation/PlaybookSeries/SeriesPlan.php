@@ -28,6 +28,9 @@ final readonly class SeriesPlan
     /** What the book reads (`document/study/playbook/README.md#demande`); victories are always counted. */
     public const array SYNTHESIS = ['combos', 'starts', 'counters', 'rival_plays', 'units'];
 
+    /** The opening hand of the studied deck, which the second pass alone asks (`document/engine/synthesis.md#main`). */
+    private const string OPENING_HAND = 'opening_hand';
+
     /** How many plays may force their line in a campaign (`document/engine/combos.md#limite-nommes`). */
     public const int PLAYS = 200;
 
@@ -89,8 +92,8 @@ final readonly class SeriesPlan
 
     /**
      * The campaign of one list. With the plays of the book, it also asks the journeys, what follows their
-     * BREAK and what a chain brings in, and names every one of them: a journey read with other names is another one
-     * (ADR 0967).
+     * BREAK, what a chain brings in and the opening hand (cyberpunk E18/4.3), and names every one of them: a journey read
+     * with other names is another one (ADR 0967).
      *
      * The first pass asks none of these: its configuration is what {@see played()} recognises a stored campaign by.
      *
@@ -114,6 +117,7 @@ final readonly class SeriesPlan
                 SynthesisJourneys::PART,
                 SynthesisAfter::PART,
                 SynthesisGains::PART,
+                self::OPENING_HAND,
             );
             $configuration += self::named($pools);
         }

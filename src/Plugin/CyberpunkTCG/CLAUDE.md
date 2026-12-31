@@ -185,7 +185,7 @@ de la mise en place à la victoire.
 - **L'étude de la recherche** joue les dix listes sous trois scénarios, `mcts` contre `mcts`, `baseline` contre `mcts`, `mcts` contre `baseline`, au volume de
   `native_config.json` (`Simulation/SearchStudy/`, `cyberpunk:search:study`). Elle est prête et **pas encore jouée** : ses tables ne portent que trois parties d'essai — [l'étude](document/study/search/README.md).
 - **Les campagnes dont sortira le playbook** jouent les dix listes, `mcts` des deux côtés, au nombre de graines qu'on lui donne (`Simulation/PlaybookSeries/`,
-  `cyberpunk:playbook:series`, `make cyberpunk-playbook-series`). La première passe découvre ; la seconde nomme les plays du livre, une fois celui-ci dérivé, et relève les parcours —
+  `cyberpunk:playbook:series`, `make cyberpunk-playbook-series`). La première passe découvre ; la seconde nomme les plays du livre, une fois celui-ci dérivé, et relève les parcours et les mains de départ —
   [la série et son coût](document/study/playbook/README.md).
 - **Le moteur lit un deck sans base** : le port du corpus imprimé servi par l'export des cartes, une liste lue en trois
   Legends et un main deck tenus à 7.3, et l'état d'origine d'une partie — [le deck d'une

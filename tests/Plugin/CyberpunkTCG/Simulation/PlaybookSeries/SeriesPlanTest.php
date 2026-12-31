@@ -53,13 +53,13 @@ final class SeriesPlanTest extends TestCase
         self::assertSame('playbook-2-lists', self::plan(3)->scenario());
     }
 
-    public function test_the_second_pass_names_the_plays_asks_the_journeys_and_plays_other_seeds(): void
+    public function test_the_second_pass_names_the_plays_asks_the_journeys_and_the_opening_hand_and_plays_other_seeds(): void
     {
         $campaign = self::plan(1)->campaign('yyr_river', SeriesPass::Weighing->seed(), [[self::PLAY], [self::COUNTER]]);
 
         self::assertSame([], CampaignProvider::on(new MockHttpClient())->violations($campaign->configuration));
         self::assertSame(
-            [...SeriesPlan::SYNTHESIS, 'journeys', 'after', 'gains'],
+            [...SeriesPlan::SYNTHESIS, 'journeys', 'after', 'gains', 'opening_hand'],
             $campaign->configuration['synthesis'],
         );
         self::assertSame([self::PLAY], $campaign->configuration['plays']);

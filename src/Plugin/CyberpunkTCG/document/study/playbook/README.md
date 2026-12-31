@@ -23,17 +23,17 @@ l'[ADR 0928](../../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-q
 
 <a id="demande"></a>
 **Ce qu'elle demande à la synthèse** : `combos`, `starts`, `counters`, `rival_plays` et `units`, au [format `3.5`](../../engine/synthesis.md#versions). Les victoires se comptent toujours. **`values` n'est pas demandée** : le livre ne la lit pas, `units` se contente
-de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), `after`, [la suite de chaque BREAK](../../playbook/README.md#suite-break), et `gains`, [ce que chaque chaîne rapporte](../../engine/combos.md#gains), au format `3.8`.
+de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), `after`, [la suite de chaque BREAK](../../playbook/README.md#suite-break), et `gains`, [ce que chaque chaîne rapporte](../../engine/combos.md#gains), et `opening_hand`, [la main de départ](../../engine/synthesis.md#main) gardée ou changée, au format `3.8`.
 
 <a id="demande-gains"></a>
-**La première passe ne demande pas `gains`** : ses campagnes déjà jouées, aux graines 31 et 32, se reconnaissent à leur configuration, et une part de plus les ferait refuser. **Un poids du livre n'aura donc ces sommes que là où aucune campagne sans elles n'a écrit sa ligne** ([ce que cela laisse à la 4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md#suite)).
+**La première passe ne demande ni `gains` ni `opening_hand`** : ses campagnes déjà jouées, aux graines 31 et 32, se reconnaissent à leur configuration, et une part de plus les ferait refuser. **Un poids du livre n'aura donc ces sommes que là où aucune campagne sans elles n'a écrit sa ligne** ([ce que cela laisse à la 4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md#suite)).
 
 <a id="passes"></a>
 ## Deux passes
 
 | | `--pass=discovery`, par défaut | `--pass=weighing` |
 |---|---|---|
-| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup, et relève [le parcours](../../playbook/README.md#parcours) de chaque partie, la suite de ses BREAK et ce que rapporte chaque chaîne |
+| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup, et relève [le parcours](../../playbook/README.md#parcours) de chaque partie, la suite de ses BREAK, ce que rapporte chaque chaîne et la main de départ |
 | Sa première graine | 31 | 1001 |
 | Ses campagnes | une par liste | une par liste, à la même graine pour toutes |
 | Ce qu'elle attend | rien | [la bibliothèque](#a-brancher), dérivée de la première |
@@ -92,6 +92,19 @@ make cyberpunk-campaign-launch ARGS="--replay=12 --timeout=14400"   # en rejoue 
 **Seconde passe**, au même nombre de graines : **autant de campagnes et de parties que la première**, une par liste. À une graine, dix campagnes et 800 parties.
 
 - **Une synthèse y pèse** 2,8 Mo avec 76 plays nommés et 4,0 avec 200, à une graine, mesuré sur `yyr`.
+
+<a id="cout-mains"></a>
+**À 32 graines par matchup, 2 560 parties**, le volume qu'il faut pour que [presque chaque carte ait un poids en main](../../playbook/README.md#main-volume) :
+
+| | *yyr_river* | *hanako_control_bbg* |
+|---|---:|---:|
+| Plays nommés | 383 | 49 |
+| Durée *(extrapolé)* | 1 h 20 à 2 h 15 | 2 h 15 à 3 h 35 |
+| Synthèse *(extrapolé)* | 13 à 17 Mo | 9 à 12 Mo |
+
+- **`--timeout=28800` est à donner** : une campagne plus longue que l'attente, quatre heures par défaut, est perdue, et *hanako_control_bbg* en est trop près.
+- **Une campagne arrêtée recommence à zéro** : à ce volume, un arrêt peut coûter trois heures.
+- **La mesure et ce qui croît** : [E18/4.3](../../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/4.3-la-serie-d-e17-rejouee.md#pese).
 
 <a id="courte"></a>
 ## Ce qu'une série courte ne permet pas de lire
