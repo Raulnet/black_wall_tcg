@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**895 ADR.**
+**901 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -901,3 +901,9 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0969](0969-les-douze-lectures-du-contrat-d-un-plan-de-jeu-sont-validees.md) | 2026-12-30 | acceptée | Les douze lectures du contrat d'un plan de jeu sont validées |
 | [0970](0970-les-quatorze-lectures-du-contrat-de-la-main-sont-validees-une-legend-face-cachee-compte-sur-le-board-et-la-main-ultime-peut-etre-plus-courte-que-six.md) | 2026-12-30 | acceptée | Les quatorze lectures du contrat de la main sont validées, une Legend face cachée compte sur le board et la main ultime peut être plus courte que six |
 | [0971](0971-les-dix-lectures-du-contrat-de-ce-qu-une-chaine-rapporte-sont-validees-un-gain-se-compte-au-dessus-de-ce-que-la-regle-donne.md) | 2026-12-31 | acceptée | Les dix lectures du contrat de ce qu'une chaîne rapporte sont validées, un gain se compte au-dessus de ce que la règle donne |
+| [0972](0972-les-huit-lectures-du-calcul-du-mulligan-sont-validees-la-reponse-se-demande-au-tour-0-sur-un-board-de-legends.md) | 2026-12-31 | acceptée | Les huit lectures du calcul du mulligan sont validées, la réponse se demande au tour 0, sur un board de Legends |
+| [0973](0973-les-douze-lectures-du-releve-du-parcours-sont-validees-un-pool-qui-ne-tient-plus-sous-la-limite-perd-sa-ligne-garantie.md) | 2026-12-31 | acceptée | Les douze lectures du relevé du parcours sont validées, un pool qui ne tient plus sous la limite perd sa ligne garantie |
+| [0974](0974-les-dix-lectures-du-releve-de-la-suite-d-un-break-sont-validees-tous-les-ponts-sont-ecrits.md) | 2026-12-31 | acceptée | Les dix lectures du relevé de la suite d'un BREAK sont validées, tous les ponts sont écrits |
+| [0975](0975-les-six-lectures-du-releve-de-ce-qu-une-chaine-rapporte-sont-validees-seule-la-seconde-passe-demande-les-sommes.md) | 2026-12-31 | acceptée | Les six lectures du relevé de ce qu'une chaîne rapporte sont validées, seule la seconde passe demande les sommes |
+| [0976](0976-les-six-lectures-des-sommes-dans-le-playbook-et-de-l-etiquette-sont-validees-un-playbook-porte-la-plus-petite-version-qui-dit-son-contenu.md) | 2026-12-31 | acceptée | Les six lectures des sommes dans le playbook et de l'étiquette sont validées, un playbook porte la plus petite version qui dit son contenu |
+| [0977](0977-les-trois-lectures-de-la-serie-rejouee-sont-validees-les-deux-listes-rejouees-se-derivent-de-leurs-seules-campagnes.md) | 2026-12-31 | acceptée | Les trois lectures de la série rejouée sont validées, les deux listes rejouées se dérivent de leurs seules campagnes |
