@@ -11,6 +11,7 @@ use App\Plugin\CyberpunkTCG\Playbook\PlayLibrary;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\BookPage;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\BookRows;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\CounterTables;
+use App\Plugin\CyberpunkTCG\Playbook\Tables\HandTables;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\IssueTables;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\PlanTables;
 use App\Plugin\CyberpunkTCG\Playbook\Tables\ReplyTable;
@@ -95,6 +96,30 @@ final class BookTablesTest extends TestCase
         ], $rows);
     }
 
+    /** A row by position of a list that has its hands; a card without a weight is named, and there is no redraw. */
+    public function testTheOpeningHandOfAListIsPublished(): void
+    {
+        $dealt = ShortCampaign::playbook([ShortCampaign::dealing()]);
+        $rows = fn (array $playbook): array => \array_slice(
+            explode("\n", HandTables::of([$this->playbook('one', []), $playbook])),
+            2,
+        );
+        self::assertSame([
+            '| `yyr_river` | premier | `6th-street-recruits` 37,50 (8 mains), `dexter-deshawn-one-last-chance` 21,14 (7 '
+                .'mains), `johnny-silverhand-never-stop-fighting` 20,91 (10 mains) | `river-ward-detective-on-the-hunt + '
+                .'zetatech-faceplate` (39,4 %) | 31 | 26 (41 %) | 7,70 | — |',
+            '| `yyr_river` | second | `6th-street-recruits` 41,67 (8 mains), `meredith-stout-stone-cold-corpo` 35,71 (4 '
+                .'mains), `dexter-deshawn-one-last-chance` 14,86 (7 mains) | `live-with-the-aftermath` (39,4 %) | 31 | '
+                .'20 (31 %) | 3,40 | — |',
+        ], $rows($dealt));
+
+        $dealt['hands']['generalist']['first'] = ['answer' => 'unwritten'];
+        $dealt['hands']['generalist']['second']['redraw'] = null;
+        $dealt['hands']['generalist']['second']['cards'][0]['weight'] = null;
+        self::assertCount(1, $rows($dealt));
+        self::assertStringEndsWith('| — | `6th-street-recruits` |', $rows($dealt)[0]);
+    }
+
     /** The section is there when a list has plans, and the page is the one of before when none has. */
     public function testThePageHasTheSectionOfThePlansOnlyWithPlans(): void
     {
@@ -105,10 +130,13 @@ final class BookTablesTest extends TestCase
         };
         $with = $page(ShortCampaign::planning());
         $without = $page(ShortCampaign::planning(DeckPlansTest::silent(...)));
+        $dealt = $page(ShortCampaign::dealing());
 
         self::assertStringContainsString("<a id=\"plans\"></a>\n## Les plans de jeu", $with);
         self::assertStringNotContainsString('n\'ont pas de contre dans le livre', $with);
         self::assertStringNotContainsString('plans de jeu', $without);
+        self::assertStringNotContainsString('La main de départ', $with);
+        self::assertStringContainsString("<a id=\"mains\"></a>\n## La main de départ", $dealt);
         self::assertStringContainsString('Le playbook ne l\'écrit pas, et son contre part avec lui.', $without);
     }
 

@@ -19,6 +19,7 @@ use App\Plugin\CyberpunkTCG\Deck\CyberpunkRam;
  * - `$type` is the card type as the corpus writes it (`Legend`, `Unit`, `Gear`, `Program`): 7.3 sorts a deck by it.
  * - `$color` and `$ram` are its RAM value (3.20.1, 3.20.1.2: the RAM's colour is the card's), read by 7.3.4 — `null`
  *   RAM for a card that prints none, which is not a RAM of 0.
+ * - `$sellTag` is whether it prints a Sell Tag (3.12.1). 7.3 does not read it: the opening hand of a playbook does.
  *
  * No cost, no power, no text: 7.3 reads none of them.
  */
@@ -31,6 +32,7 @@ final readonly class PrintedCard
         public string $type,
         public ?CyberpunkColor $color,
         public ?int $ram,
+        public bool $sellTag = false,
     ) {
     }
 

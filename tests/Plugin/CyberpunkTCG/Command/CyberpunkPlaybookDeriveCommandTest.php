@@ -345,6 +345,32 @@ final class CyberpunkPlaybookDeriveCommandTest extends KernelTestCase
         self::assertStringContainsString("yyr_river {$first}*, {$other}* — —", $this->said());
     }
 
+    /** Cyberpunk E18/3.2: the weights are written, held by `--check` and shown, against an opponent and all of them. */
+    public function testTheOpeningHandOfAListIsWrittenHeldAndShown(): void
+    {
+        $this->keep(ShortCampaign::dealing(game: $this->game, scenario: $this->scenario));
+        $this->derives(Command::SUCCESS, []);
+        $this->derives(Command::SUCCESS, ['--check' => true], 'sont ceux que les campagnes en base donnent');
+        $file = BookFiles::playbook(ShortCampaign::STUDIED);
+        $text = $this->written()[$file];
+        $hands = json_decode($text, true, 512, \JSON_THROW_ON_ERROR)['hands'];
+
+        $show = new CommandTester(new CyberpunkPlaybookShowCommand(new BookFiles($this->root)));
+        $asked = ['list' => ShortCampaign::STUDIED, '--opponent' => 'bbg', '--position' => 'first'];
+        self::assertSame(Command::SUCCESS, $show->execute($asked));
+        $shown = (string) preg_replace('/\s+/', ' ', $show->getDisplay());
+        $redraw = str_replace(['.', '-'], [',', '−'], \sprintf('%.2f', $hands['matchups'][0]['first']['redraw']));
+        self::assertStringContainsString(
+            "La main de départ : 31 mains gardées, 32 parties, 9 victoires. Une repioche vaut {$redraw}.",
+            $shown,
+        );
+        self::assertStringContainsString('31 mains gardées, 64 parties, 26 victoires', $shown);
+        self::assertStringContainsString('La main ultime du premier plan : ', $shown);
+
+        file_put_contents($this->path($file), preg_replace('/"weight":-?\d/', '"weight":9', $text, 1));
+        $this->derives(Command::FAILURE, ['--check' => true], '1 fichier(s) ne sont pas');
+    }
+
     /** @param array<string, mixed> $options */
     private function derives(int $status, array $options, string $saying = ''): void
     {

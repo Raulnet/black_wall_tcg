@@ -6,6 +6,7 @@ namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
 use App\Plugin\CyberpunkTCG\Playbook\BookTable;
+use App\Plugin\CyberpunkTCG\Playbook\HandTable;
 use App\Plugin\CyberpunkTCG\Playbook\PlanTable;
 use App\Plugin\CyberpunkTCG\Playbook\PlayWeight;
 use App\Plugin\CyberpunkTCG\Simulation\CampaignCombos;
@@ -76,14 +77,17 @@ final class CyberpunkPlaybookShowCommand extends Command
             if (isset($playbook['plans']) && ($position ?? $at) === $at) {
                 $io->section('Le plan par défaut, tous adversaires confondus, '.self::POSITIONS[$at]);
                 self::plans($io, $playbook['plans']['generalist'][$at]);
+                self::hands($io, $playbook['hands'] ?? null, $playbook['hands']['generalist'][$at] ?? []);
             }
         }
         $plans = array_column($playbook['plans']['matchups'] ?? [], null, 'signature');
+        $hands = array_column($playbook['hands']['matchups'] ?? [], null, 'signature');
         foreach ($playbook['matchups'] as $matchup) {
             foreach (CampaignCombos::POSITIONS as $at) {
                 if (($opponent ?? $matchup['signature']) === $matchup['signature'] && ($position ?? $at) === $at) {
                     self::matchup($io, $table, $matchup, $at);
                     self::plans($io, $plans[$matchup['signature']][$at] ?? PlayWeight::UNWRITTEN);
+                    self::hands($io, $playbook['hands'] ?? null, $hands[$matchup['signature']][$at] ?? []);
                 }
             }
         }
@@ -120,6 +124,31 @@ final class CyberpunkPlaybookShowCommand extends Command
         if ([] !== $line) {
             $io->table(PlanTable::HEADERS, $line);
         }
+    }
+
+    /**
+     * Nothing at all when no campaign counted the opening hand there.
+     *
+     * @param array<string, mixed>|null $hands  those of the playbook
+     * @param array<string, mixed>      $answer that of a position
+     */
+    private static function hands(SymfonyStyle $io, ?array $hands, array $answer): void
+    {
+        if (null === $hands || 'weighed' !== ($answer['answer'] ?? null)) {
+            return;
+        }
+        $io->writeln(\sprintf(
+            'La main de départ : %d mains gardées, %d parties, %d victoires. %s.',
+            $answer['kept']['hands'],
+            $answer['kept']['games'],
+            $answer['kept']['wins'],
+            HandTable::redraw($answer),
+        ));
+        $ultimate = HandTable::ultimate($answer);
+        if (null !== $ultimate) {
+            $io->writeln('La main ultime du premier plan : '.$ultimate.'.');
+        }
+        $io->table(HandTable::HEADERS, HandTable::of($answer, $hands['cards']));
     }
 
     /** @param array<string, mixed> $playbook */

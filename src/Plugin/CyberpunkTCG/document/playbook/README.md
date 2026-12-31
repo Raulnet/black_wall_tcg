@@ -14,7 +14,7 @@ l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Les plans d'une liste en sortent.
 - **[Un plan de jeu](#plan)**, la suite des plays qu'une liste vise dans le temps, est une part de son playbook, avec [son exemple](#exemple-plan). [La dérivation](#plans-derives) l'écrit pour une liste dont une campagne a relevé le parcours.
-- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). [`Mulligan`](#calcul-main) calcule la réponse ; rien ne dérive encore les poids.
+- **[La main de départ](#main)**, le poids de chaque carte dans une main et la réponse au mulligan qui s'en calcule, est une autre part du playbook, avec [son exemple](#exemple-main). [La dérivation](#main-derivee) l'écrit pour une liste dont une campagne a relevé la main de départ, et [`Mulligan`](#calcul-main) calcule la réponse.
 - **Le fichier tenu à la main**, [les plays écartés](#ecarter), a le sien.
 - **Les exemples** : [`plays-example.json`](plays-example.json), en `1.0` ; [`library-example.json`](library-example.json), en `1.2`, [avec ses liens](#exemple-chaines) ; et [un playbook](#exemple-playbook) avec sa bibliothèque, dérivés d'une vraie campagne courte.
 
@@ -583,7 +583,7 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 <a id="format-playbook"></a>
 **Un playbook écrit la version de ce qu'il porte, pas la dernière qui existe** ([`PlaybookFormat`](../../Playbook/PlaybookFormat.php)). Un playbook à qui rien n'est ajouté reste donc en `2.0`, le même à l'octet, et [`BookReader`](../../Playbook/BookReader.php) lit les quatre versions : un playbook en `2.3` se lit à côté des autres sans les redériver, pourvu qu'ils sortent de la même bibliothèque.
 
-- **Ajouter une clef suffit** : la dérivation écrit `plans` et `heldDrifts` quand elle a un parcours, la 3.2 écrira `hands`, et la version suit. [La garde](#garde-playbook) refuse un `format` qui n'est pas celui du contenu.
+- **Ajouter une clef suffit** : la dérivation écrit `plans` et `heldDrifts` quand elle a un parcours, `hands` quand elle a une main de départ, et la version suit. [La garde](#garde-playbook) refuse un `format` qui n'est pas celui du contenu.
 - **La version ne dit pas tout** : en `2.3`, un poids peut n'avoir aucune des huit sommes, et `plans` ou `hands` manquer. Qui lit regarde la clef, jamais le numéro.
 
 <a id="deux-zero"></a>
@@ -594,7 +594,7 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 **La `2.1` ne fait qu'ajouter** deux clefs facultatives, [`plans`](#plan) et, dans les issues d'un début, [`heldDrifts`](#drift-tenu). Ce qui lisait la `2.0` y trouve ses clefs au même sens, et les playbooks publiés restent valides tels quels. La dérivation écrit les deux ensemble, pour [une liste qui a des plans](#plans-derives) ([E18/3.1](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.1-les-plans-d-un-deck-derives.md#livree)).
 
 <a id="deux-deux"></a>
-**La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. **Rien ne l'écrit encore** : c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
+**La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. La dérivation l'écrit pour [une liste dont une campagne a relevé la main de départ](#main-derivee) ([E18/3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md#livree)).
 
 <a id="deux-trois"></a>
 **La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; dans [le livre publié](#livre), *yyr_river* et *hanako_control_bbg* sont en `2.3`, et chaque poids de leurs chaînes les porte ; les huit autres sont en `2.0`.
@@ -730,7 +730,7 @@ Une carte du contre qui a fait [un counter](../engine/combos.md#contre-marque) d
 <a id="drift-tenu"></a>
 #### Le DRIFT que la ligne a toujours suivi
 
-Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre est perdu avec lui** : [254 des 37 722](book.md#contres) du livre publié.
+Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes les parties. La ligne est alors comptée tenue, et il ne reste aucune partie à ce DRIFT. **Son contre est perdu avec lui** : [107 des 37 722](book.md#contres) du livre publié, dans les huit listes sans plans. Les deux autres en ont retrouvé 147, 140 pour *yyr_river* et 7 pour *hanako_control_bbg*.
 
 **Règle, depuis la `2.1` : ce DRIFT et son contre s'écrivent**, dans `heldDrifts`, à côté de `drifts`.
 
@@ -789,7 +789,7 @@ Un DRIFT dont il ne reste aucune partie n'entre pas dans `drifts` ; une liste qu
 - **Est refusée, avec son nom**, une campagne [qui n'entre pas dans la bibliothèque](#derivee), que celle-ci ne cite pas, qui manque, ou qui n'a pas compté [le contre](../engine/combos.md#demander-contre) : il se lirait comme un adversaire qui n'a rien joué.
 
 <a id="garde-playbook"></a>
-[`PlaybookGuard`](../../Playbook/PlaybookGuard.php) tient ce que le schéma ne sait pas dire, et la dérivation s'arrête si elle trouve quelque chose : les deux empreintes, l'ordre, des plays et des campagnes que la bibliothèque porte, les débuts, une ligne qui part de son début, et des issues qui font ses parties. Depuis la `2.3`, aussi : [un `format`](#format-playbook) qui est celui du contenu, les huit sommes ou aucune, et une value qu'elles redonnent. Avec [`heldDrifts`](#drift-tenu) : des contres qui font toutes les parties du début. Avec [`plans`](#plan) : [sa propre garde](#plan-garde).
+[`PlaybookGuard`](../../Playbook/PlaybookGuard.php) tient ce que le schéma ne sait pas dire, et la dérivation s'arrête si elle trouve quelque chose : les deux empreintes, l'ordre, des plays et des campagnes que la bibliothèque porte, les débuts, une ligne qui part de son début, et des issues qui font ses parties. Depuis la `2.3`, aussi : [un `format`](#format-playbook) qui est celui du contenu, les huit sommes ou aucune, et une value qu'elles redonnent. Avec [`heldDrifts`](#drift-tenu) : des contres qui font toutes les parties du début. Avec [`plans`](#plan) : [sa propre garde](#plan-garde). Avec [`hands`](#main) : [la sienne](#main-garde).
 
 <a id="ecart-local"></a>
 ### Un écart limité à une liste
@@ -811,7 +811,7 @@ Les dix listes, par [la commande de la série](../study/playbook/README.md#jouer
 - **C'est la seconde passe qui pèse** : elle nomme les plays, donc presque chacun reçoit un poids dans chaque matchup, un vrai zéro compris. La part pesée passe de 15 à 83 %.
 - **Les plus gros sont *yyr* et *yyr_river***, 3,3 et 3,2 Mo. Le second porte 699 plays et 181 débuts : les plays en font les quatre cinquièmes, le contre à peine 5 %. L'estimation d'avant, 5 à 7 Mo au plus, le mettait aux trois quarts.
 - **Aucune coupe n'est proposée.** Dériver une liste prend 1,3 à 2,4 s et 200 Mo au plus, dont l'essentiel à relire les 34 campagnes.
-- **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 11,9 Mo**, et le livre entier, bibliothèque et index compris, 15,0 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 5,99, avec 1 316 plays et 407 débuts ; *hanako_control_bbg*, 1,07.
+- **À 200 tirages, les dix playbooks [publiés](#livre) pèsent 16,5 Mo**, et le livre entier, bibliothèque et index compris, 19,6 Mo. Le plus petit, *bbg_meta_2026*, en fait 0,23 ; le plus gros, *yyr_river*, 8,27, avec 1 316 plays et 407 débuts ; *hanako_control_bbg*, 3,37. Sans [leurs plans](#taille-plan), ces deux-là en faisaient 5,99 et 1,07. Un Mo est ici un million d'octets.
 - **Une liste que personne n'a rejouée grossit aussi**, sans un poids de plus : chaque play que la bibliothèque gagne et dont elle a les cartes y ajoute ses positions `unwritten`. *yyr* est passé de 0,57 à 1,32 Mo.
 - **Le premier livre**, le 2026-12-30 : 3,4 Mo pour les dix, 0,12 pour le plus petit, 0,58 pour le plus gros, et 4,3 Mo en tout.
 
@@ -989,7 +989,7 @@ Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
 
 **Le livre écrit ce que pèse chaque carte dans une main, et ce que vaut une repioche ; garder ou changer se calcule** ([ADR 0930](../../../../../docs/adr/0930-un-plan-de-jeu-est-une-suite-de-plays-dans-le-temps-decouverte-par-le-parcours-des-parties-et-le-mulligan-se-calcule-des-poids-des-cartes.md)). Toute main a donc sa réponse, même jamais vue en partie, tant que ses cartes ont un poids.
 
-**[`Mulligan`](../../Playbook/Mulligan.php) calcule [la réponse](#main-reponse)**, sans base ni campagne. Ce qu'il lit est une clef facultative de plus, `hands`, au format [`2.2`](#deux-deux) d'un playbook : **rien ne l'écrit encore**, c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
+**[`Mulligan`](../../Playbook/Mulligan.php) calcule [la réponse](#main-reponse)**, sans base ni campagne. Ce qu'il lit est une clef facultative de plus, `hands`, au format [`2.2`](#deux-deux) d'un playbook, que [la dérivation](#main-derivee) écrit.
 
 | Clef de `hands` | Ce qu'elle porte |
 |---|---|
@@ -1020,7 +1020,7 @@ Le plan *River Ward*, *Zetatech*, commencé au tour 1 :
 weight = 100 × (wins / games − (kept.wins − wins) / (kept.games − games))
 ```
 
-- **Un second exemplaire ne compte pas** : la synthèse dit qu'une carte est là, jamais combien de fois.
+- **Un second exemplaire ne compte pas** : deux *Bootleg* pèsent comme un. [Ce que cela ignore](#main-doublon).
 - **`hands` est le vrai échantillon** : la même main sert contre chaque liste, donc beaucoup de parties peuvent ne montrer qu'une main ou deux.
 - **Aucun plancher** : un poids tiré d'une seule main s'écrit comme un autre, avec son échantillon à côté.
 
@@ -1143,10 +1143,44 @@ Ce que le tableau ci-dessus ne disait pas :
 
 **L'index des plays n'est pas lu** : un plan porte ses propres pools, et peut nommer celui d'[un play écarté](#plan-ecarts), que l'index n'a plus. Sur un pool que les deux ont, ils répondent pareil.
 
+<a id="main-derivee"></a>
+### Comment elle se dérive
+
+[`DeckHands`](../../Playbook/DeckHands.php) lit le grain [`hands`](../engine/synthesis.md#main) de la synthèse, une ligne par main exacte ; [`PositionHands`](../../Playbook/PositionHands.php) additionne ces mains et pèse chaque carte ; [`HandWeights`](../../Playbook/HandWeights.php) en tire la repioche et les mains ultimes, comme pour [la réponse](#calcul-main). **Les mêmes campagnes donnent les mêmes octets.**
+
+- **Seul compte le sort `kept`** : une main changée, ou reçue par le mulligan, n'y est pas.
+- **Sans main de départ, pas de `hands`** : le playbook est le même qu'avant, à l'octet. Seule [la seconde passe](../study/playbook/README.md#demande-gains) la demande.
+- **Une position dont aucune main n'a été gardée** répond `unwritten`.
+- **Les cartes, leurs exemplaires et leur Sell Tag** viennent de la liste et du corpus suivis.
+
+<a id="main-union"></a>
+**Une main se compte une fois, ses parties à chaque fois.** La graine distribue la même main contre chaque adversaire. `hands` dans le généraliste est donc le nombre de mains différentes, pas la somme des signatures : 32 mains contre sept signatures font 32 mains, pas 224. `games` et `wins`, eux, s'additionnent.
+
+<a id="main-groupe"></a>
+**Plusieurs campagnes s'additionnent si elles sont [jouées pareil](../engine/combos.md#additionner)** : mêmes joueurs, même budget, mêmes variantes. Sinon, un seul groupe est lu, [comme pour les plans](#plans-groupe). **Mais les plays nommés n'y comptent pas** : ils ne changent aucune partie. Une série rejouée avec plus de plays nommés ajoute donc ses mains, même quand les plans ne la lisent pas.
+
+<a id="main-doublon"></a>
+**Ce que le poids ignore : le second exemplaire.** La synthèse le montre pourtant, puisque son grain `hands` écrit chaque exemplaire. C'est le contrat qui le compte pour rien, et l'échantillon ne permet guère mieux :
+
+| Exemplaires dans 40 cartes | Mains qui en ont deux ou plus | Sur 32 mains |
+|---|---:|---:|
+| trois | 5,4 % | 1,7 |
+| deux | 1,9 % | 0,6 |
+
+Un poids du doublon tiendrait sur une ou deux mains. L'erreur, elle, touche beaucoup de mains : 13 des 32 de *yyr_river* et 23 des 32 de *hanako_control_bbg* ont au moins un doublon. Leur valeur compte la carte une fois, alors que le second exemplaire peut aider ou encombrer.
+
 <a id="main-garde"></a>
 ### Ce que le schéma ne tient pas
 
-À la garde de la 3.2 : les poids, la repioche et les chances recalculés ; les cartes, celles de la liste et dans le même ordre ; les rangs, ceux de plans écrits ; une main ultime par plan ; `functional`, le premier pas du premier plan généraliste.
+[`HandsGuard`](../../Playbook/HandsGuard.php), que [`PlaybookGuard`](../../Playbook/PlaybookGuard.php) appelle, arrête la dérivation si l'un de ces points manque :
+
+- **les nombres calculés** : chaque poids, chaque repioche, chaque main ultime et sa chance, et `functional`, refaits des comptes écrits par le calcul même de [la réponse](#calcul-main) ;
+- **les faits** : `plans` et `otherPlay`, relus des plans et des plays du fichier ;
+- **les comptes possibles** : ceux d'une carte, et ceux des mains sans elle, tiennent dans les mains gardées ; celles-ci tiennent dans les parties des campagnes citées ;
+- **les sommes** : le généraliste additionne les parties des signatures ; ses mains, entre la plus grande et la somme ;
+- **l'ordre** : les cartes dans celui des octets, sans doublon ni Legend, les mêmes partout ; les signatures et les campagnes dans le leur.
+
+**Elle ne relit pas la liste** : que `cards` soit bien son main deck est tenu par la dérivation, qui l'y lit.
 
 <a id="main-volume"></a>
 ### Ce qu'il faut de parties, calculé
@@ -1159,7 +1193,19 @@ Ce que le tableau ci-dessus ne disait pas :
 
 Ce sont ses six cartes en un seul exemplaire qui décident. Avant cela, `redraw` vaut `null` et la réponse est `unmeasured`, dans le généraliste aussi : contre chaque adversaire, ce sont les mêmes mains. **C'est le minimum pour répondre, pas pour bien répondre** : un poids y tient encore sur une ou deux mains.
 
-**La taille** : une position de l'exemple pèse 3 Ko. Pour sept signatures et le généraliste, cela fait 50 Ko par liste, plus une main ultime par plan, 0,2 Mo au plus pour [les 900 plans](#taille-plan) du majorant.
+<a id="main-gorilla"></a>
+**_yyr_river_ est tombé dans les 3 %.** Les 32 mains de la graine 1001 n'ont jamais *Gorilla Arms*, qu'elle a en un exemplaire. Sa repioche vaut donc `null` partout, et toute main y est `unmeasured` ; ses 18 autres cartes ont un poids. *hanako_control_bbg* les a tous. Une seule graine de plus suffit si elle distribue cette carte, et la 1005 le fait.
+
+<a id="main-taille"></a>
+**La taille**, sur la campagne d'essai de [la taille d'un plan](#taille-plan), jouée par `baseline`, à la graine et avec les plays de la seconde passe :
+
+| | *yyr_river* | *hanako_control_bbg* |
+|---|---:|---:|
+| les cartes et leurs poids | 0,06 Mo | 0,05 Mo |
+| une main ultime par plan, 1 818 et 1 938 plans | 0,21 Mo | 0,23 Mo |
+| `hands` | **0,26 Mo** | **0,27 Mo** |
+
+**Bornée par les plans, jamais par les parties** : les poids ont une ligne par carte et par position, seize positions pour sept signatures, et la main ultime suit les plans, que [la limite](#taille-plan) borne à 2 800. Posée dans les deux fichiers publiés, dont les plans sont un peu plus nombreux et plus courts, elle les porterait de 8,27 à 8,54 Mo et de 3,37 à 3,60. La dérivation n'y met pas une seconde.
 
 <a id="exemple-main"></a>
 ### L'exemple
@@ -1258,7 +1304,7 @@ docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_cam
 <a id="livre"></a>
 ## Le livre publié
 
-**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value : deux listes en ont une ligne.
+**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value : deux listes en ont une ligne. Quand une liste a [ses mains](#main-derivee), une autre donne ses trois cartes de plus grand poids, sa main fonctionnelle, sa repioche et les cartes sans poids.
 
 **Il est redérivé le 2026-12-31**, de quatorze campagnes, `mcts` des deux côtés à 200 tirages par décision, par [la règle du choix](#choix-campagnes) :
 
@@ -1291,6 +1337,7 @@ make cyberpunk-playbook-tables-check    # n'écrit rien, sort non nul si la page
 - **Qu'un contre a causé un BREAK.** Il dit ce que l'adversaire a joué pendant ce temps, rien de plus.
 - **Qu'un play est mauvais parce qu'il n'est pas pesé.** Sa ligne n'est pas écrite, c'est tout : 1 661 des 2 973 plays ne sont pesés pour aucune liste. Beaucoup n'ont été vus que chez l'adversaire, sous une signature à deux listes, où [rien ne dit laquelle a joué](#playbook-derive). [La seconde passe](../study/playbook/README.md#passes) des huit autres listes en pèserait une partie.
 - **Quel plan jouer.** [Les plans](#plans-derives) ne sortent que pour une liste rejouée par la seconde passe, et beaucoup n'ont été joués qu'une fois. Le premier est celui de plus grande value totale, comme pour une ligne.
+- **Quelle main garder.** Un poids tient sur 32 mains au plus, les mêmes contre chaque liste ; celui d'une carte en un exemplaire, sur quelques-unes.
 
 <a id="lire"></a>
 ## Lire le livre d'une liste
@@ -1315,6 +1362,7 @@ Une table par signature adverse et par position, lue des fichiers, sans base ([`
 - **`library.json`** dit la ligne du fichier d'où copier `cards` et `links` pour [écarter ce play](#ecarter).
 - **[Les counters d'une seule carte](#pese-counter)** ont leur table, une ligne par forme ; `Pris` et `Vols retirés` y sont côte à côte, dans l'ordre de la bibliothèque : rien ne les classe.
 - **[Les plans](#plan), quand la liste en a** : celui par défaut, [tous adversaires confondus](#generaliste), en tête de chaque position ; puis, sous chaque table, celui contre cet adversaire. On y lit **le premier plan, puis sa ligne**, un pas par rang : l'intention, le tour moyen où le pas commence, les parties, et ce qui a suivi. Les autres plans sont comptés, et ne sont que dans le fichier ([`PlanTable`](../../Playbook/PlanTable.php)).
+- **[La main de départ](#main), quand la liste l'a** : les mains gardées et leurs parties, la valeur d'une repioche, ou la carte sans poids qui l'empêche, la main ultime du premier plan, puis une ligne par carte, de la plus lourde à la plus légère, avec son échantillon et ses faits ([`HandTable`](../../Playbook/HandTable.php)). `Plans` compte ceux dont elle est une pièce ; leurs rangs ne sont que dans le fichier. Aucune réponse à une main n'est donnée ici.
 - **Ce qui n'est pas montré est compté** sous chaque table : les plays que personne n'a joués, et [ceux dont personne n'a écrit la ligne](#reponses). Le contre et les Units ne sont que dans le fichier.
 - **[Ce que chaque play apporte et coûte](#etiquette)** suit la table, en points, quand son poids a ses huit sommes ; les plays joués qui ne les ont pas sont comptés dessous. Si aucun ne les a, rien n'est montré :
 
@@ -1336,7 +1384,7 @@ Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur,
 | `/api/cyberpunk_tcg/playbooks/yyr_river?opponent=bbg&position=first` | les mêmes, et `plays` et `starts` à cette position : chaque play et [sa réponse](#reponses), chaque début avec sa ligne et ses issues |
 | `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
 
-**Une position à la fois** : un playbook pèse jusqu'à 6,0 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
+**Une position à la fois** : un playbook pèse jusqu'à 8,3 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
 
 <a id="api-etiquette"></a>
 **`label` est la seule clef calculée**, sur les deux routes : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.

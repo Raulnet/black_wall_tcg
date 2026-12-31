@@ -125,8 +125,45 @@ final class ShortCampaign
         ?Game $game = null,
         ?string $scenario = null,
     ): SimulationCampaign {
+        return self::stored('short-journeys.json', $change, $seed, $settings, $game, $scenario);
+    }
+
+    /**
+     * A third real campaign, that counted its opening hands too (cyberpunk E18/3.2): the same lists and the same plays,
+     * 192 games at seed 6, 32 seeds, each hand kept in both positions, then changed when playing first.
+     *
+     * `short-hands.json` is stripped as the one of {@see planning()}, which also says why it is said to be of `mcts`, but
+     * for the grains `hands` and `presence` of its opening hands.
+     *
+     * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change   of its synthesis
+     * @param array<string, mixed>                                        $settings of its configuration
+     */
+    public static function dealing(
+        ?\Closure $change = null,
+        int $seed = 6,
+        array $settings = [],
+        ?Game $game = null,
+        ?string $scenario = null,
+    ): SimulationCampaign {
+        return self::stored('short-hands.json', $change, $seed, $settings + [
+            'behaviours' => ['deck' => 'mcts', 'opponent' => 'mcts'],
+        ], $game, $scenario);
+    }
+
+    /**
+     * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change
+     * @param array<string, mixed>                                        $settings
+     */
+    private static function stored(
+        string $file,
+        ?\Closure $change,
+        int $seed,
+        array $settings,
+        ?Game $game,
+        ?string $scenario,
+    ): SimulationCampaign {
         /** @var array{configuration: array<string, mixed>, settings: array<string, array<string, int>>, synthesis: array<string, mixed>} $of */
-        $of = json_decode((string) file_get_contents(__DIR__.'/short-journeys.json'), true, 512, \JSON_THROW_ON_ERROR);
+        $of = json_decode((string) file_get_contents(__DIR__.'/'.$file), true, 512, \JSON_THROW_ON_ERROR);
 
         return (new SimulationCampaign($game ?? new Game(), $settings + $of['configuration'], $seed, $scenario))
             ->setSettings($of['settings'])

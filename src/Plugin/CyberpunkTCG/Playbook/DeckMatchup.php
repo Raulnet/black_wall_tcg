@@ -44,6 +44,8 @@ final readonly class DeckMatchup
      * @param array<string, mixed>|null $journeys those of the studied deck, `null` when they were not counted: the
      *                                            rival's are read with the plays named to another list
      * @param string                    $reading  the same for two campaigns whose journeys add up ({@see DeckPlans})
+     * @param list<array{hand: list<string>, games: int, wins: int}>|null $kept the opening hands the studied deck
+     *                                            kept, `null` when its campaign did not count them
      */
     public function __construct(
         public string $campaign,
@@ -63,6 +65,7 @@ final readonly class DeckMatchup
         public array $alone,
         public ?array $journeys = null,
         public string $reading = '',
+        public ?array $kept = null,
     ) {
     }
 
@@ -139,7 +142,27 @@ final readonly class DeckMatchup
             $alone,
             'deck' === $seat ? $combos[$seat][SynthesisJourneys::PART] ?? null : null,
             self::reading($campaign, $seat),
+            'deck' === $seat && isset($played['openingHand']) ? self::kept($played['openingHand']['hands']) : null,
         );
+    }
+
+    /**
+     * Neither a hand that was changed nor the one a mulligan brought (`document/playbook/README.md#main-derivee`).
+     *
+     * @param list<array<string, mixed>> $hands one row by exact hand
+     *
+     * @return list<array{hand: list<string>, games: int, wins: int}>
+     */
+    private static function kept(array $hands): array
+    {
+        $kept = [];
+        foreach ($hands as ['hand' => $hand, 'kept' => $of]) {
+            if (0 !== $of['games']) {
+                $kept[] = ['hand' => $hand, 'games' => $of['games'], 'wins' => $of['wins']];
+            }
+        }
+
+        return $kept;
     }
 
     /** The plays its journeys were read with, whatever their order, and how its games were played. */

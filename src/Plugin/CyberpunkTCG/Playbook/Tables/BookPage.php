@@ -41,6 +41,7 @@ final readonly class BookPage
             '<a id="issues"></a>'."\n".'## La ligne tenue, le DRIFT et le BREAK', $this->issues(),
             ...$this->labels(),
             ...$this->plans(),
+            ...$this->hands(),
             '<a id="contres"></a>'."\n".'## Les contres les plus joués', $this->replies(),
             '<a id="counters"></a>'."\n".'## Les counters d\'une seule carte', $this->counters(),
             '<a id="ecarts"></a>'."\n".'## Les plays que deux listes pèsent le plus différemment', $this->gaps(),
@@ -220,6 +221,23 @@ final readonly class BookPage
             .'lui. **Un plan joué une seule fois n\'est que le parcours d\'une partie** : leur part dit combien les parties '
             .'se dispersent. Les plans contre chaque adversaire sont dans le playbook.',
             PlanTables::of($this->playbooks),
+        ];
+    }
+
+    /** @return list<string> the title and the section, none when no list has its hands */
+    private function hands(): array
+    {
+        $dealt = array_any($this->playbooks, static fn (array $playbook): bool => isset($playbook['hands']));
+
+        return !$dealt ? [] : [
+            '<a id="mains"></a>'."\n".'## La main de départ',
+            'Pour chaque liste dont une campagne a relevé [la main de départ]('.self::README.'#main), tous adversaires '
+            .'confondus. **Le poids d\'une carte** est ce que sa présence change au taux de victoire des mains gardées, '
+            .'en points. **Mains** dit combien de mains différentes le fondent, et c\'est le vrai échantillon : la même '
+            .'main est jouée contre chaque liste. [Une main fonctionnelle]('.self::README.'#main-fonctionnelle) ouvre '
+            .'le plan par défaut. Une repioche n\'a pas de valeur dès qu\'une carte est sans poids, et le mulligan '
+            .'n\'a alors pas de réponse.',
+            HandTables::of($this->playbooks),
         ];
     }
 
