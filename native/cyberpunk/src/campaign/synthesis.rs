@@ -21,18 +21,22 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `after`, et `journeys` avec elle, quoi qu'elle demande d'autre : la suite d'un
-/// BREAK, sur les parcours et sur les débuts des chaînes.
-pub const FORMAT: &str = "3.7";
+/// Le format courant, écrit quand la configuration demande `gains`, quoi qu'elle demande d'autre : ce que chaque chaîne rapporte, relevé par
+/// relevé.
+pub const FORMAT: &str = "3.8";
 
-/// Le format d'une campagne qui demande `journeys` sans `after` : le parcours de chaque siège, à côté des chaînes.
+/// Le format d'une campagne qui demande `after` sans `gains`, et `journeys` avec elle : la suite d'un BREAK, sur les parcours et sur les
+/// débuts des chaînes.
+pub const WITH_AFTER: &str = "3.7";
+
+/// Le format d'une campagne qui demande `journeys` sans `after` ni `gains` : le parcours de chaque siège, à côté des chaînes.
 pub const WITH_JOURNEYS: &str = "3.6";
 
-/// Le format d'une campagne qui demande `units` sans `journeys` : le nombre d'Units et les vols possibles, à côté de la Power.
+/// Le format d'une campagne qui demande `units` sans `journeys` ni `gains` : le nombre d'Units et les vols possibles, à côté de la Power.
 pub const WITH_UNITS: &str = "3.5";
 
-/// Le format d'une campagne qui nomme des plays sans demander `journeys` ni `units` : leurs lignes, marquées `named`, et leurs débuts, même à zéro
-/// partie.
+/// Le format d'une campagne qui nomme des plays sans demander `gains`, `journeys` ni `units` : leurs lignes, marquées `named`, et leurs débuts, même
+/// à zéro partie.
 pub const WITH_NAMED_PLAYS: &str = "3.4";
 
 /// Le format d'une campagne qui demande `rival_plays` sans nommer de play : ce que l'adversaire a joué pendant chaque issue d'un début,
@@ -361,8 +365,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.asks(Part::After) {
+            format: if configuration.asks(Part::Gains) {
                 FORMAT
+            } else if configuration.asks(Part::After) {
+                WITH_AFTER
             } else if configuration.asks(Part::Journeys) {
                 WITH_JOURNEYS
             } else if configuration.asks(Part::Units) {

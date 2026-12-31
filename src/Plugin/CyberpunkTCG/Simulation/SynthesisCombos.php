@@ -63,6 +63,11 @@ final class SynthesisCombos
                 $configuration,
                 \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key()),
             );
+            yield from SynthesisGains::unanswered(
+                $chains,
+                $configuration,
+                \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key()),
+            );
             yield from SynthesisStarts::unanswered($chains, $configuration, $at);
             yield from SynthesisRivalPlays::unanswered($chains, $configuration, $at);
         }
@@ -90,6 +95,7 @@ final class SynthesisCombos
             $at = \sprintf('%s.%s.%s', $path, $seat, ComboDefinition::Chain->key());
             yield from self::chains($chains, $position['combos']['limit'], $at);
             yield from SynthesisNamedPlays::violations($chains, $at);
+            yield from SynthesisGains::violations($chains, $position['combos']['points'], $at);
             yield from SynthesisStarts::violations($chains, $position['games'], $at.'.starts');
             $games = array_column($chains['suites'], 'games');
             if ([] !== $games && max($games) > $position['games']) {

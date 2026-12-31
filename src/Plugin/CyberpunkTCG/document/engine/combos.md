@@ -562,7 +562,7 @@ La position est celle du **deck étudié** : sous `first`, l'adversaire joue sec
 | `gap` | [l'écart](#ecart) : les tours entre sa première carte et sa dernière | `games` : **l'écart moyen** |
 | `powerPlayed`, `eddiesSpent`, `rivalPowerDefeated`, `gigsStolen` | [les quatre mesures](#mesures) du siège | `games` |
 | `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained` | [les Units et les vols possibles](#units) gagnés sur la fenêtre, par le siège et par l'autre ; absentes sans `units` | `games` |
-| `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…` | [ce que la chaîne rapporte](#gains), relevé par relevé, pour le siège et pour l'autre ; un contrat, que rien n'écrit encore | `games` |
+| `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…` | [ce que la chaîne rapporte](#gains), relevé par relevé, pour le siège et pour l'autre ; absentes sans `gains` | `games` |
 | `opponentLists` | dans les parties de combien de listes de cette signature adverse elle a été jouée | la longueur de `lists` |
 | `examples` | [quelques rangs](#exemples) | — |
 | `opens` | [les racines qu'elle a ouvertes](#ouvre) : `card`, `games`, `wins` ; `[]` quand il n'y en a pas | `games` de la ligne |
@@ -618,7 +618,7 @@ Demandés par `units`, à côté des mesures. **[Deux relevés](../values/README
 <a id="gains"></a>
 ### Ce qu'une chaîne rapporte : huit sommes
 
-**La value fond quatre relevés en un nombre ; ces huit sommes les rendent** ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Demandées par `gains`. **C'est un contrat : rien ne les compte encore**, c'est à [E18/2.5](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md).
+**La value fond quatre relevés en un nombre ; ces huit sommes les rendent** ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Une campagne les compte quand [sa configuration les demande](#demander-gains), par `gains` ([E18/2.5](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md#livree)).
 
 | [Relevé](#chiffrer) | Ce que le siège gagne | Ce que l'autre gagne pendant ce temps | Un gain de 1 vaut |
 |---|---|---|---:|
@@ -659,7 +659,7 @@ value = 5 × (eddiesGained − rivalEddiesGained)
 | une [issue](#issues) d'un début, `then` compris | non | sa value est prise à une autre fois, la première suivie. Dans [l'essai](#taille-issues), environ 40 Ko de plus par position, sur 23 |
 | un [counter](counters.md#ligne) d'une seule carte | non | ce qu'il prend est déjà dit cible par cible, dans `reduced`. 32 Ko pour cent lignes |
 
-**Ces poids sont des calculs**, faits sur l'exemple ; la 2.5 mesure.
+**Ces poids sont des calculs**, faits sur l'exemple. Mesuré sur une campagne courte, une ligne de chaîne prend 317 à 321 octets de plus ([la mesure](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.5-le-releve-de-ce-qu-une-chaine-rapporte.md#pese)).
 
 <a id="demander-gains"></a>
 **`gains` est un nom de plus dans `synthesis`**, qui se demande avec `combos` ; sans elle, la configuration est refusée au chemin `$.synthesis`, même avec `values`, qui porte déjà ces relevés tour par tour. Elle ne demande rien d'autre, `units` non plus. **La synthèse est alors au format `3.8`**, mineur, quoi que la campagne demande d'autre. Sans elle, rien ne change, à l'octet.
@@ -667,7 +667,7 @@ value = 5 × (eddiesGained − rivalEddiesGained)
 <a id="exemple-gains"></a>
 #### L'exemple
 
-[`gains-example.json`](gains-example.json) reprend [les deux parties](#exemple) de rangs 0 et 1. **Ce qui y est écrit à la main** : `games`, l'écart à la règle de chaque tour, recopié de [la table des avances](#avances). Les sommes et les étiquettes en sont calculées, par un script hors du dépôt, puis de nouveau par `GainsExampleTest`, qui tient aussi ces écarts contre
+[`gains-example.json`](gains-example.json) reprend [les deux parties](#exemple) de rangs 0 et 1. **Ce qui y est écrit à la main** : `games`, l'écart à la règle de chaque tour, recopié de [la table des avances](#avances). Les sommes et les étiquettes en sont calculées, par un script hors du dépôt, puis de nouveau par `GainsExampleTest` ; le moteur les relève sur ces deux parties, et `GainsPlayedTest` tient ses sept lignes à celles-ci. Le premier tient aussi ces écarts contre
 ceux que le moteur a relevés. Les sept chaînes sont des plays de la bibliothèque :
 
 | Chaîne | Tours | €$ | Cartes | Gigs | Power | Value |
@@ -1070,7 +1070,7 @@ donc aucune table n'est proposée.
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), `3.6` dès qu'elle demande [`journeys`](#nommer-parcours), `3.7` dès qu'elle demande [`after`](#demander-suite), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), `3.6` dès qu'elle demande [`journeys`](#nommer-parcours), `3.7` dès qu'elle demande [`after`](#demander-suite), et `3.8` dès qu'elle demande [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
@@ -1377,6 +1377,14 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - les vols possibles d'un tour ne peuvent pas venir de cette Power et de ce nombre d'Units ;
 - un counter a retiré plus de vols que de Power, ou une chaîne sans partie a gagné quelque chose.
 
+<a id="gardes-gains"></a>
+**Celle de ce qu'une chaîne rapporte** ([`SynthesisGains`](../../Simulation/SynthesisGains.php)) refuse une synthèse où :
+
+- une chaîne n'a pas [les huit sommes](#gains) alors que `gains` est demandée, ou en a sans qu'elle le soit ;
+- elle n'en a qu'une partie : les huit, ou aucune ;
+- pesées par `points`, elles ne redonnent pas [sa value](#gains-garde), sur toutes les parties ou dans les victoires ;
+- une chaîne sans partie a gagné quelque chose.
+
 Elle ne relit pas les faits. **L'exemple tient le reste** : `ChainsExampleTest` compare ce que le moteur relève et ce qu'il compte à [`chains-example.json`](chains-example.json), et `CombosExampleTest` la requête à celle que PHP envoie.
 
 <a id="memoire"></a>
@@ -1391,7 +1399,7 @@ passe donc deux fois sur les parties, une fois qu'elles sont toutes jouées :
 
 **[Les issues](#issues) ajoutent un passage entre les deux**, quand elles sont demandées : la coupe dit quels débuts lire, et chacun se lit sur toutes les cartes liées de chaque partie. Rien n'y est tenu par partie : ce qui grandit est le nombre de branches différentes, environ 100 octets par ligne de `followed` et 80 par ligne de `then`.
 
-Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 28 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main, à quoi [les counters](counters.md#memoire) demandés ajoutent 0,1 à 0,2 Ko, et [le contre](#contre) 0,2 à 0,3 Ko, 8 octets par play et par {Blocker} utilisé des deux sièges. [Les Units et les vols possibles](#units) demandés ajoutent 4 octets par tour, 40 à 50 par partie. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
+Seuls les tours joués, leurs liens et les cartes mises en main s'accumulent avec les parties, et rien ne les borne. Une partie y tient en 40 octets, plus 28 par tour, 2 par carte jouée, 6 par lien fait à temps et 10 par carte mise en main, à quoi [les counters](counters.md#memoire) demandés ajoutent 0,1 à 0,2 Ko, et [le contre](#contre) 0,2 à 0,3 Ko, 8 octets par play et par {Blocker} utilisé des deux sièges. [Les Units et les vols possibles](#units) demandés ajoutent 4 octets par tour, 40 à 50 par partie ; [ce qu'une chaîne rapporte](#gains), 8 octets par tour. **Ce que cela coûte n'est pas mesuré** ([les commandes](../../../../../docs/tasks/cyberpunk/E17-playbook/2.8-le-releve-des-liens-reels.md#mesurer)). Les nombres qui suivent sont ceux du format `2.0`, où une partie gardait environ 3 Ko, à 8 fils, suites hors du graphe comptées, une signature et une position, *yyr_river* contre *hanako_control_bbg* en `baseline` :
 
 | Parties | Sans `combos` | Avec | Mémoire la plus haute, avec |
 |---:|---:|---:|---:|

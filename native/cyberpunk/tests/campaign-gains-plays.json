@@ -1,0 +1,14 @@
+{
+ "header": {"what": "Les sept plays de l'exemple de combos.md#gains, ceux de chaque siège (cyberpunk E18/2.5) ; écrit une fois."},
+ "deck": [
+  {"cards": ["dexter-deshawn-one-last-chance", "live-with-the-aftermath"], "links": [{"from": 1, "to": 0, "form": "targeted"}]},
+  {"cards": ["river-ward-detective-on-the-hunt", "mantis-blades"], "links": [{"from": 1, "to": 0, "form": "equipped"}]},
+  {"cards": ["river-ward-detective-on-the-hunt", "zetatech-faceplate"], "links": [{"from": 1, "to": 0, "form": "equipped"}]},
+  {"cards": ["royce-don-t-call-me-simon", "live-with-the-aftermath"], "links": [{"from": 1, "to": 0, "form": "targeted"}]},
+  {"cards": ["zetatech-faceplate", "river-ward-detective-on-the-hunt"], "links": [{"from": 1, "to": 0, "form": "triggered"}]}
+ ],
+ "opponent": [
+  {"cards": ["jackie-welles-pour-one-out-for-me", "jacked-in-voodoo-boy"], "links": [{"from": 1, "to": 0, "form": "triggered"}]},
+  {"cards": ["jackie-welles-pour-one-out-for-me", "maman-brigitte-spirit-of-death"], "links": [{"from": 1, "to": 0, "form": "triggered"}]}
+ ]
+}

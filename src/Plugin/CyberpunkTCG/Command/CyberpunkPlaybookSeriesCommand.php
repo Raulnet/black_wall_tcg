@@ -36,7 +36,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * - **`--seeds` has no default**: the volume is a choice of who launches it;
  * - **`--pass=weighing`** names to each campaign the plays of the book its list has access to ({@see BookPlays}) and
- *   asks its journeys, and what follows each BREAK;
+ *   asks its journeys, what follows each BREAK, and what a chain brings in;
  * - **`--seed`** plays another series, which adds up with the first. A seed whose games are already stored under another
  *   configuration is refused before anything is played: the same games are never added twice.
  *

@@ -7,8 +7,9 @@ namespace App\Plugin\CyberpunkTCG\Simulation;
 use App\Plugin\CyberpunkTCG\Schema\CyberpunkJsonSchemaValidator;
 
 /**
- * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4, 2.10, E18/2.1, 2.2): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the
- * order of its rows ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
+ * The guard of a synthesis (cyberpunk E14/1.2, E16/1.1, E16/3.1, E15/3.2, 3.3, E17/2.8, 2.1, 2.9, 2.2, 2.4, 2.10,
+ * E18/2.1, 2.2, 2.5): its form, `Resources/Schema/CampaignSynthesis.schema.json`; the order of its rows
+ * ({@see SynthesisRows}); its sums ({@see SynthesisSums}); and that it answers its configuration.
  * Its document is `document/engine/synthesis.md`.
  *
  * It counts nothing: what counts is the Rust engine (E14/2.2, 2.4), and what stores is the launcher (E14/3.3).
@@ -23,7 +24,10 @@ final readonly class CyberpunkCampaignSynthesis
     /** The format that carries `search`: the engine writes it when a seat searches, and only then. */
     private const string WITH_SEARCH = '1.2';
 
-    /** The format of a campaign that asks what follows a BREAK (cyberpunk E18/2.2), whatever else it asks. */
+    /** The format of a campaign that asks what a chain brings in (cyberpunk E18/2.5), whatever else it asks. */
+    public const string WITH_GAINS = '3.8';
+
+    /** The format of a campaign that asks what follows a BREAK (cyberpunk E18/2.2) without what a chain brings in. */
     public const string WITH_AFTER = '3.7';
 
     /** The format of a campaign that asks the journeys of a seat (cyberpunk E18/2.1) without what follows a BREAK. */
@@ -138,8 +142,14 @@ final readonly class CyberpunkCampaignSynthesis
         $counted = SynthesisUnits::isAsked($configuration);
         $told = SynthesisJourneys::isAsked($configuration);
         $sequel = SynthesisAfter::isAsked($configuration);
-        if ($sequel !== (self::WITH_AFTER === $synthesis['format'])) {
-            yield '$.format' => 'le format 3.7 est celui d\'une campagne qui demande `after`, et d\'elle seule';
+        $gained = SynthesisGains::isAsked($configuration);
+        if ($gained !== (self::WITH_GAINS === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.8 est celui d\'une campagne qui demande `gains`, et d\'elle seule';
+        } elseif ($gained) {
+            // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
+        } elseif ($sequel !== (self::WITH_AFTER === $synthesis['format'])) {
+            yield '$.format' => 'le format 3.7 est celui d\'une campagne qui demande `after` sans `gains`, '
+                .'et d\'elle seule';
         } elseif ($sequel) {
             // Ce qu'elle demande d'autre se lit à ses clefs, que chaque garde tient.
         } elseif ($told !== (self::WITH_JOURNEYS === $synthesis['format'])) {

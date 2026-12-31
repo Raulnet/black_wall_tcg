@@ -48,7 +48,7 @@ final class SimulationSettingsCyberpunkTest extends WebTestCase
         is_dir(\dirname($file)) || mkdir(\dirname($file), recursive: true);
         is_file($file) && unlink($file);
         $this->engine->setResponseFactory(static fn (): MockResponse => new MockResponse(
-            '{"contract":"1.4","games":{"cyberpunk_tcg":"3.7"},"threads":1,'
+            '{"contract":"1.4","games":{"cyberpunk_tcg":"3.8"},"threads":1,'
             . '"settings":{"cyberpunk_tcg":{"maxThreads":12,"search":{"campaignPlayouts":null,"exploration":1.4142135623730951,"playouts":null}}}}',
         ));
     }
