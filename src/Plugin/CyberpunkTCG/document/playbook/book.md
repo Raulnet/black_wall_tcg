@@ -110,6 +110,18 @@ Pour chaque liste, son poids de plus grande [value](../engine/combos.md#chiffrer
 | `hanako_control_bbg` | `alt-cunningham-soulkiller-architect` → `les-e-le-mens` | `0>1:played` | `rrg` | premier | retire des €$ à l'adversaire (215), gagne des cartes (210), retire des Gigs à l'adversaire (180), gagne des Gigs (155), gagne de la Power (51), retire de la Power à l'adversaire (30) | perd des €$ (220), laisse l'adversaire gagner des cartes (25) | 48 | 596 |
 | `yyr_river` | `johnny-silverhand-never-stop-fighting` → `adrenaline-converter` | `1>0:equipped` | `yyr` | premier | gagne de la Power (339), retire des €$ à l'adversaire (215), gagne des Gigs (190), gagne des cartes (145), retire des Gigs à l'adversaire (35) | perd des €$ (240), laisse l'adversaire gagner de la Power (188), laisse l'adversaire gagner des cartes (155) | 25 | 341 |
 
+<a id="plans"></a>
+## Les plans de jeu
+
+Le [plan par défaut](README.md#generaliste) de chaque liste qui a des plans : celui de plus grande value, tous adversaires confondus. Sa ligne est le plan plus long, de plus grande value, qui commence par lui. **Un plan joué une seule fois n'est que le parcours d'une partie** : leur part dit combien les parties se dispersent. Les plans contre chaque adversaire sont dans le playbook.
+
+| Liste | Position | Plan par défaut | Sa ligne, ensuite | Parties | Victoires | Value | Plans écrits | joués une seule fois |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `hanako_control_bbg` | premier | `les-e-le-mens` | `alt-cunningham-soulkiller-architect + les-e-le-mens` | 292 (23 %) | 207 | 2998 | 311 | 129 (41 %) |
+| `hanako_control_bbg` | second | `les-e-le-mens` | `alt-cunningham-soulkiller-architect + les-e-le-mens` | 282 (22 %) | 153 | 2611 | 301 | 125 (42 %) |
+| `yyr_river` | premier | `adrenaline-converter + sketchy-ripper` | `secondhand-bombus` | 20 (2 %) | 11 | 305 | 352 | 173 (49 %) |
+| `yyr_river` | second | `6th-street-recruits + mantis-blades + satori-sword-of-saburo` | `mantis-blades + river-ward-detective-on-the-hunt` | 13 (1 %) | 5 | 302 | 287 | 112 (39 %) |
+
 <a id="contres"></a>
 ## Les contres les plus joués
 
@@ -117,15 +129,15 @@ Un [contre](../engine/combos.md#contre) est tout ce que l'adversaire a joué ent
 
 | Adversaire | Fois | Rien joué | Ses Legends | Ses autres cartes |
 | --- | --- | --- | --- | --- |
-| `bbb` | 3820 | 700 (18 %) | `alt-cunningham-soulkiller-architect` 2327 (61 %)<br>`v-corporate-exile` 1733 (45 %)<br>`jackie-welles-pour-one-out-for-me` 1017 (27 %) | `lizzy-wizzy-delicate-weapon` 514 (13 %)<br>`maman-brigitte-spirit-of-death` 510 (13 %)<br>`les-e-le-mens` 462 (12 %)<br>`rogue-amendiares-queen-of-the-afterlife` 456 (12 %)<br>`psycho-squad` 453 (12 %) |
-| `bbg` | 7786 | 1385 (18 %) | `alt-cunningham-soulkiller-architect` 5055 (65 %)<br>`hanako-arasaka-daughter-of-the-emperor` 4428 (57 %)<br>`jackie-welles-pour-one-out-for-me` 2045 (26 %) | `maman-brigitte-spirit-of-death` 1674 (22 %)<br>`les-e-le-mens` 1649 (21 %)<br>`jacked-in-voodoo-boy` 1554 (20 %)<br>`pepe-najarro-working-doubles` 1418 (18 %)<br>`lizzy-wizzy-delicate-weapon` 1385 (18 %) |
-| `ggy` | 3428 | 587 (17 %) | `padre-man-of-the-cross` 2085 (61 %)<br>`hanako-arasaka-daughter-of-the-emperor` 2071 (60 %)<br>`kerry-eurodyne-axe-attitude-audience` 968 (28 %) | `corpo-security` 997 (29 %)<br>`augmented-negotiators` 890 (26 %)<br>`maxtac-av` 835 (24 %)<br>`mandibular-upgrade` 786 (23 %)<br>`riot-shield` 705 (21 %) |
-| `rrg` | 7074 | 1633 (23 %) | `v-streetkid` 3124 (44 %)<br>`adam-smasher-ender-of-legends` 1861 (26 %)<br>`jackie-welles-mama-s-favorite` 1502 (21 %)<br>`saburo-arasaka-stubborn-patriarch` 939 (13 %) | `pepe-najarro-working-doubles` 1200 (17 %)<br>`mantis-blades` 1080 (15 %)<br>`meredith-stout-stone-cold-corpo` 905 (13 %)<br>`maxtac-av` 894 (13 %)<br>`industrial-assembly` 809 (11 %) |
-| `rry` | 3562 | 670 (19 %) | `dum-dum-maelstrom-triggerman` 1887 (53 %)<br>`v-streetkid` 1616 (45 %)<br>`adam-smasher-ender-of-legends` 942 (26 %) | `rockn-rockerboy` 665 (19 %)<br>`mantis-blades` 645 (18 %)<br>`meredith-stout-stone-cold-corpo` 604 (17 %)<br>`animals-wrecker` 574 (16 %)<br>`satori-sword-of-saburo` 519 (15 %) |
-| `yyr` | 8164 | 1483 (18 %) | `river-ward-detective-on-the-hunt` 4943 (61 %)<br>`adam-smasher-ender-of-legends` 2587 (32 %)<br>`viktor-vektor-sit-down-and-relax` 2259 (28 %) | `mandibular-upgrade` 1787 (22 %)<br>`mantis-blades` 1752 (21 %)<br>`secondhand-bombus` 1702 (21 %)<br>`zetatech-faceplate` 1615 (20 %)<br>`adrenaline-converter` 1558 (19 %) |
-| `yyy` | 3634 | 684 (19 %) | `river-ward-detective-on-the-hunt` 2072 (57 %)<br>`muamar-reyes-el-capita-n` 2061 (57 %)<br>`rogue-amendiares-preem-solo` 1479 (41 %) | `secondhand-bombus` 757 (21 %)<br>`augmented-negotiators` 745 (21 %)<br>`rockn-rockerboy` 713 (20 %)<br>`adrenaline-converter` 677 (19 %)<br>`zetatech-faceplate` 587 (16 %) |
+| `bbb` | 3841 | 711 (19 %) | `alt-cunningham-soulkiller-architect` 2331 (61 %)<br>`v-corporate-exile` 1737 (45 %)<br>`jackie-welles-pour-one-out-for-me` 1018 (27 %) | `lizzy-wizzy-delicate-weapon` 514 (13 %)<br>`maman-brigitte-spirit-of-death` 510 (13 %)<br>`les-e-le-mens` 462 (12 %)<br>`rogue-amendiares-queen-of-the-afterlife` 456 (12 %)<br>`psycho-squad` 454 (12 %) |
+| `bbg` | 7799 | 1390 (18 %) | `alt-cunningham-soulkiller-architect` 5061 (65 %)<br>`hanako-arasaka-daughter-of-the-emperor` 4430 (57 %)<br>`jackie-welles-pour-one-out-for-me` 2048 (26 %) | `maman-brigitte-spirit-of-death` 1676 (21 %)<br>`les-e-le-mens` 1649 (21 %)<br>`jacked-in-voodoo-boy` 1555 (20 %)<br>`pepe-najarro-working-doubles` 1419 (18 %)<br>`lizzy-wizzy-delicate-weapon` 1385 (18 %) |
+| `ggy` | 3458 | 601 (17 %) | `padre-man-of-the-cross` 2091 (60 %)<br>`hanako-arasaka-daughter-of-the-emperor` 2074 (60 %)<br>`kerry-eurodyne-axe-attitude-audience` 974 (28 %) | `corpo-security` 1003 (29 %)<br>`augmented-negotiators` 893 (26 %)<br>`maxtac-av` 837 (24 %)<br>`mandibular-upgrade` 790 (23 %)<br>`riot-shield` 706 (20 %) |
+| `rrg` | 7095 | 1644 (23 %) | `v-streetkid` 3128 (44 %)<br>`adam-smasher-ender-of-legends` 1861 (26 %)<br>`jackie-welles-mama-s-favorite` 1504 (21 %)<br>`saburo-arasaka-stubborn-patriarch` 941 (13 %) | `pepe-najarro-working-doubles` 1201 (17 %)<br>`mantis-blades` 1081 (15 %)<br>`meredith-stout-stone-cold-corpo` 907 (13 %)<br>`maxtac-av` 895 (13 %)<br>`industrial-assembly` 810 (11 %) |
+| `rry` | 3583 | 682 (19 %) | `dum-dum-maelstrom-triggerman` 1894 (53 %)<br>`v-streetkid` 1620 (45 %)<br>`adam-smasher-ender-of-legends` 946 (26 %) | `rockn-rockerboy` 665 (19 %)<br>`mantis-blades` 651 (18 %)<br>`meredith-stout-stone-cold-corpo` 607 (17 %)<br>`animals-wrecker` 574 (16 %)<br>`satori-sword-of-saburo` 522 (15 %) |
+| `yyr` | 8188 | 1495 (18 %) | `river-ward-detective-on-the-hunt` 4945 (60 %)<br>`adam-smasher-ender-of-legends` 2589 (32 %)<br>`viktor-vektor-sit-down-and-relax` 2264 (28 %) | `mandibular-upgrade` 1788 (22 %)<br>`mantis-blades` 1754 (21 %)<br>`secondhand-bombus` 1703 (21 %)<br>`zetatech-faceplate` 1618 (20 %)<br>`adrenaline-converter` 1560 (19 %) |
+| `yyy` | 3651 | 694 (19 %) | `river-ward-detective-on-the-hunt` 2074 (57 %)<br>`muamar-reyes-el-capita-n` 2062 (56 %)<br>`rogue-amendiares-preem-solo` 1479 (41 %) | `secondhand-bombus` 758 (21 %)<br>`augmented-negotiators` 745 (20 %)<br>`rockn-rockerboy` 715 (20 %)<br>`adrenaline-converter` 679 (19 %)<br>`zetatech-faceplate` 588 (16 %) |
 
-254 fois de la table des issues n'ont pas de contre dans le livre : celles d'un DRIFT que la ligne a toujours fini par rejoindre. Le playbook ne l'écrit pas, et son contre part avec lui.
+107 fois de la table des issues n'ont pas de contre dans le livre : celles d'un DRIFT que la ligne a toujours fini par rejoindre. Seules les listes qui ont [des plans](README.md#drift-tenu) écrivent ce DRIFT et son contre.
 
 <a id="counters"></a>
 ## Les counters d'une seule carte
