@@ -7,7 +7,7 @@
 <a id="campagnes"></a>
 ## Les campagnes dont il sort
 
-10 campagnes, 800 parties, `mcts` des deux côtés, scénario `playbook-10-lists`.
+14 campagnes, 7200 parties, `mcts` des deux côtés, scénario `playbook-10-lists`.
 
 | Campagne | Deck étudié | Graine | Graines par liste adverse | Parties | Tirages par décision |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -21,28 +21,32 @@
 | `9d154a5253ab` | `relic_smasher_yyy` | 31 | 1 | 80 | 200 |
 | `7cb0da508637` | `yyr` | 31 | 1 | 80 | 200 |
 | `e68016ca67ca` | `yyr_river` | 31 | 1 | 80 | 200 |
+| `79b71f1949ca` | `yyr_river` | 32 | 8 | 640 | 200 |
+| `9fe5b7342704` | `hanako_control_bbg` | 32 | 8 | 640 | 200 |
+| `9c9f14948d1f` | `yyr_river` | 1001 | 32 | 2560 | 200 |
+| `0feb272153a1` | `hanako_control_bbg` | 1001 | 32 | 2560 | 200 |
 
 <a id="listes"></a>
 ## Les plays et les débuts de chaque liste
 
-La bibliothèque porte **996 plays**. Une liste a dans son playbook ceux dont elle a toutes les cartes. **Pesé** : une campagne au moins a écrit sa ligne pour cette liste, contre un adversaire et à une position. 282 plays ne sont pesés pour aucune liste.
+La bibliothèque porte **2973 plays**. Une liste a dans son playbook ceux dont elle a toutes les cartes. **Pesé** : une campagne au moins a écrit sa ligne pour cette liste, contre un adversaire et à une position. 1661 plays ne sont pesés pour aucune liste.
 
 | Liste | Parties | Chaînes | pesées | Counters d'une carte | pesés | Débuts | pesés |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `bbg_meta_2026` | 80 | 44 | 29 | 11 | 11 | 15 | 8 |
-| `gig_control_ggy` | 152 | 126 | 126 | 11 | 11 | 62 | 62 |
-| `hanako_control_bbg` | 80 | 38 | 21 | 11 | 11 | 10 | 6 |
-| `ideal_blue_mono_bbb` | 152 | 82 | 70 | 16 | 15 | 34 | 33 |
-| `ola_rrg` | 80 | 127 | 31 | 12 | 8 | 59 | 17 |
-| `ola_rrg_jackie` | 80 | 125 | 37 | 13 | 10 | 59 | 19 |
-| `ola_rry` | 152 | 172 | 142 | 10 | 9 | 73 | 66 |
-| `relic_smasher_yyy` | 152 | 132 | 105 | 12 | 12 | 58 | 46 |
-| `yyr` | 80 | 330 | 125 | 11 | 8 | 126 | 54 |
-| `yyr_river` | 80 | 369 | 96 | 14 | 10 | 145 | 34 |
+| `bbg_meta_2026` | 80 | 126 | 29 | 13 | 11 | 52 | 8 |
+| `gig_control_ggy` | 152 | 358 | 126 | 11 | 11 | 138 | 62 |
+| `hanako_control_bbg` | 2560 | 102 | 86 | 12 | 12 | 37 | 32 |
+| `ideal_blue_mono_bbb` | 152 | 241 | 70 | 18 | 15 | 91 | 33 |
+| `ola_rrg` | 80 | 318 | 31 | 13 | 8 | 124 | 17 |
+| `ola_rrg_jackie` | 80 | 293 | 37 | 14 | 10 | 119 | 19 |
+| `ola_rry` | 152 | 380 | 142 | 11 | 9 | 146 | 66 |
+| `relic_smasher_yyy` | 152 | 441 | 105 | 13 | 12 | 159 | 46 |
+| `yyr` | 80 | 1071 | 125 | 11 | 8 | 330 | 54 |
+| `yyr_river` | 2560 | 1302 | 707 | 14 | 14 | 407 | 256 |
 
-**Les listes n'ont pas toutes le même nombre de parties** : une liste seule sous sa signature est aussi pesée quand elle est l'adversaire, [les autres non](README.md#playbook-derive). Une partie peut donc compter pour deux listes. Contre un adversaire et à une position, une liste a 16 parties au plus.
+**Les listes n'ont pas toutes le même nombre de parties** : une liste seule sous sa signature est aussi pesée quand elle est l'adversaire, [les autres non](README.md#playbook-derive). Une partie peut donc compter pour deux listes. Contre un adversaire et à une position, une liste a 256 parties au plus.
 
-**Un poids repose souvent sur une seule partie.** Un poids est une chaîne, pour une liste, contre un adversaire et à une position. Sur les 1590 poids où elle a été jouée, 1262 (79 %) le sont d'une seule partie ; le plus fourni en a 7.
+**Un poids repose souvent sur une seule partie.** Un poids est une chaîne, pour une liste, contre un adversaire et à une position. Sur les 4396 poids où elle a été jouée, 2105 (48 %) le sont d'une seule partie ; le plus fourni en a 49.
 
 <a id="index"></a>
 ## Les plays rangés par leurs cartes
@@ -51,19 +55,19 @@ La bibliothèque porte **996 plays**. Une liste a dans son playbook ceux dont el
 
 | L'index |  |
 | --- | ---: |
-| Cartes | 85 |
-| Pools | 667 |
-| — d'une carte | 56 |
-| — de deux cartes | 275 |
-| — de trois cartes | 266 |
-| — de quatre cartes | 70 |
-| Plays | 996 |
-| Pools d'un seul play | 481 |
-| Pools de plusieurs plays | 186 |
-| — leurs plays | 515 |
-| Plays du plus grand pool | 12 |
-| Pools de la carte qui en a le plus | 123 |
-| Taille du fichier, en octets | 395693 |
+| Cartes | 87 |
+| Pools | 1577 |
+| — d'une carte | 61 |
+| — de deux cartes | 376 |
+| — de trois cartes | 711 |
+| — de quatre cartes | 429 |
+| Plays | 2973 |
+| Pools d'un seul play | 898 |
+| Pools de plusieurs plays | 679 |
+| — leurs plays | 2075 |
+| Plays du plus grand pool | 17 |
+| Pools de la carte qui en a le plus | 369 |
+| Taille du fichier, en octets | 1286189 |
 
 Le plus grand pool : `river-ward-detective-on-the-hunt`, `zetatech-faceplate`. La carte qui a le plus de pools : `zetatech-faceplate`.
 
@@ -76,25 +80,35 @@ Le plus grand pool : `river-ward-detective-on-the-hunt`, `zetatech-faceplate`. L
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `bbg_meta_2026` | 80 | 173 | 44 (25 %) | 35 (20 %) | 52 (30 %) | 42 (24 %) |
 | `gig_control_ggy` | 152 | 557 | 183 (33 %) | 72 (13 %) | 162 (29 %) | 140 (25 %) |
-| `hanako_control_bbg` | 80 | 138 | 38 (28 %) | 33 (24 %) | 28 (20 %) | 39 (28 %) |
+| `hanako_control_bbg` | 2560 | 10608 | 852 (8 %) | 1753 (17 %) | 4519 (43 %) | 3484 (33 %) |
 | `ideal_blue_mono_bbb` | 152 | 331 | 106 (32 %) | 62 (19 %) | 101 (31 %) | 62 (19 %) |
 | `ola_rrg` | 80 | 179 | 46 (26 %) | 17 (9 %) | 73 (41 %) | 43 (24 %) |
 | `ola_rrg_jackie` | 80 | 163 | 48 (29 %) | 16 (10 %) | 64 (39 %) | 35 (21 %) |
 | `ola_rry` | 152 | 450 | 205 (46 %) | 63 (14 %) | 98 (22 %) | 84 (19 %) |
 | `relic_smasher_yyy` | 152 | 493 | 162 (33 %) | 112 (23 %) | 117 (24 %) | 102 (21 %) |
 | `yyr` | 80 | 395 | 138 (35 %) | 95 (24 %) | 87 (22 %) | 75 (19 %) |
-| `yyr_river` | 80 | 351 | 117 (33 %) | 65 (19 %) | 85 (24 %) | 84 (24 %) |
-| **Les 10 listes** | — | 3230 | 1087 (34 %) | 570 (18 %) | 867 (27 %) | 706 (22 %) |
+| `yyr_river` | 2560 | 24373 | 2658 (11 %) | 6358 (26 %) | 7430 (30 %) | 7927 (33 %) |
+| **Les 10 listes** | — | 37722 | 4442 (12 %) | 8583 (23 %) | 12703 (34 %) | 11994 (32 %) |
 
 Les mêmes fois, par longueur du début :
 
 | Début | Fois | Ligne tenue | DRIFT | BREAK | Fin de la partie |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| une carte | 2942 | 878 (30 %) | 548 (19 %) | 834 (28 %) | 682 (23 %) |
-| deux cartes | 249 | 173 (69 %) | 22 (9 %) | 30 (12 %) | 24 (10 %) |
-| trois cartes | 39 | 36 (92 %) | 0 (0 %) | 3 (8 %) | 0 (0 %) |
+| une carte | 33865 | 3466 (10 %) | 7699 (23 %) | 11451 (34 %) | 11249 (33 %) |
+| deux cartes | 3405 | 749 (22 %) | 794 (23 %) | 1135 (33 %) | 727 (21 %) |
+| trois cartes | 452 | 227 (50 %) | 90 (20 %) | 117 (26 %) | 18 (4 %) |
 
-**La part des lignes tenues est trop haute, par construction.** Un début n'est ici que si une campagne a écrit une chaîne qui part de lui, et sa ligne est désignée après coup, sur les mêmes parties. **Et une ligne tient souvent à une seule partie**, parce qu'elle est la suite dont la value totale est la plus grande : une partie très forte suffit. Une position est ici un début contre un adversaire, en premier ou en second. Sur les 803 positions qui ont des issues, 162 n'ont qu'une partie ; sur les 641 autres, 447 ont une ligne tenue une seule fois.
+**La part des lignes tenues est trop haute, par construction.** Un début n'est ici que si une campagne a écrit une chaîne qui part de lui, et sa ligne est désignée après coup, sur les mêmes parties. **Et une ligne tient souvent à une seule partie**, parce qu'elle est la suite dont la value totale est la plus grande : une partie très forte suffit. Une position est ici un début contre un adversaire, en premier ou en second. Sur les 1426 positions qui ont des issues, 212 n'ont qu'une partie ; sur les 1214 autres, 616 ont une ligne tenue une seule fois.
+
+<a id="etiquettes"></a>
+## Ce que des chaînes apportent et coûtent
+
+Pour chaque liste, son poids de plus grande [value](../engine/combos.md#chiffrer) parmi ceux dont on sait [ce qu'ils rapportent](README.md#etiquette), en points, victoires et défaites ensemble : 3038 (69 %) des 4396 poids joués. Les points de « Apporte » moins ceux de « Coûte » font la value. **« Coûte » ne dit pas que la chaîne en est la cause** : la value est celle des tours, pas des cartes.
+
+| Liste | Play | Liens | Adversaire | Position | Apporte | Coûte | Parties | Value |
+| --- | --- | --- | --- | --- | --- | --- | ---: | ---: |
+| `hanako_control_bbg` | `alt-cunningham-soulkiller-architect` → `les-e-le-mens` | `0>1:played` | `rrg` | premier | retire des €$ à l'adversaire (215), gagne des cartes (210), retire des Gigs à l'adversaire (180), gagne des Gigs (155), gagne de la Power (51), retire de la Power à l'adversaire (30) | perd des €$ (220), laisse l'adversaire gagner des cartes (25) | 48 | 596 |
+| `yyr_river` | `johnny-silverhand-never-stop-fighting` → `adrenaline-converter` | `1>0:equipped` | `yyr` | premier | gagne de la Power (339), retire des €$ à l'adversaire (215), gagne des Gigs (190), gagne des cartes (145), retire des Gigs à l'adversaire (35) | perd des €$ (240), laisse l'adversaire gagner de la Power (188), laisse l'adversaire gagner des cartes (155) | 25 | 341 |
 
 <a id="contres"></a>
 ## Les contres les plus joués
@@ -103,38 +117,38 @@ Un [contre](../engine/combos.md#contre) est tout ce que l'adversaire a joué ent
 
 | Adversaire | Fois | Rien joué | Ses Legends | Ses autres cartes |
 | --- | --- | --- | --- | --- |
-| `bbb` | 217 | 38 (18 %) | `alt-cunningham-soulkiller-architect` 131 (60 %)<br>`v-corporate-exile` 85 (39 %)<br>`jackie-welles-pour-one-out-for-me` 62 (29 %) | `lizzy-wizzy-delicate-weapon` 45 (21 %)<br>`psycho-squad` 39 (18 %)<br>`mox-inciters` 38 (18 %)<br>`floor-it` 37 (17 %)<br>`netwatch-netdriver` 30 (14 %) |
-| `bbg` | 647 | 108 (17 %) | `alt-cunningham-soulkiller-architect` 393 (61 %)<br>`hanako-arasaka-daughter-of-the-emperor` 337 (52 %)<br>`jackie-welles-pour-one-out-for-me` 183 (28 %) | `pepe-najarro-working-doubles` 185 (29 %)<br>`maman-brigitte-spirit-of-death` 152 (23 %)<br>`les-e-le-mens` 118 (18 %)<br>`lizzy-wizzy-delicate-weapon` 118 (18 %)<br>`floor-it` 107 (17 %) |
-| `ggy` | 246 | 38 (15 %) | `hanako-arasaka-daughter-of-the-emperor` 128 (52 %)<br>`padre-man-of-the-cross` 116 (47 %)<br>`kerry-eurodyne-axe-attitude-audience` 89 (36 %) | `augmented-negotiators` 80 (33 %)<br>`maxtac-suppression-team` 72 (29 %)<br>`maxtac-av` 70 (28 %)<br>`zetatech-faceplate` 59 (24 %)<br>`synapse-burnout` 50 (20 %) |
-| `rrg` | 805 | 153 (19 %) | `v-streetkid` 358 (44 %)<br>`adam-smasher-ender-of-legends` 225 (28 %)<br>`jackie-welles-mama-s-favorite` 164 (20 %)<br>`saburo-arasaka-stubborn-patriarch` 127 (16 %) | `pepe-najarro-working-doubles` 193 (24 %)<br>`mantis-blades` 171 (21 %)<br>`satori-sword-of-saburo` 169 (21 %)<br>`riot-shield` 123 (15 %)<br>`johnny-silverhand-never-stop-fighting` 98 (12 %) |
-| `rry` | 203 | 35 (17 %) | `dum-dum-maelstrom-triggerman` 99 (49 %)<br>`v-streetkid` 67 (33 %)<br>`adam-smasher-ender-of-legends` 53 (26 %) | `rockn-rockerboy` 43 (21 %)<br>`satori-sword-of-saburo` 36 (18 %)<br>`animals-wrecker` 35 (17 %)<br>`industrial-assembly` 30 (15 %)<br>`johnny-silverhand-never-stop-fighting` 29 (14 %) |
-| `yyr` | 731 | 134 (18 %) | `river-ward-detective-on-the-hunt` 438 (60 %)<br>`adam-smasher-ender-of-legends` 199 (27 %)<br>`viktor-vektor-sit-down-and-relax` 185 (25 %) | `mantis-blades` 169 (23 %)<br>`adrenaline-converter` 168 (23 %)<br>`zetatech-faceplate` 161 (22 %)<br>`johnny-silverhand-never-stop-fighting` 149 (20 %)<br>`mandibular-upgrade` 136 (19 %) |
-| `yyy` | 249 | 51 (20 %) | `muamar-reyes-el-capita-n` 124 (50 %)<br>`river-ward-detective-on-the-hunt` 118 (47 %)<br>`rogue-amendiares-preem-solo` 91 (37 %) | `rockn-rockerboy` 63 (25 %)<br>`augmented-negotiators` 58 (23 %)<br>`adrenaline-converter` 45 (18 %)<br>`the-relic-experimental-biochip` 43 (17 %)<br>`mandibular-upgrade` 35 (14 %) |
+| `bbb` | 3820 | 700 (18 %) | `alt-cunningham-soulkiller-architect` 2327 (61 %)<br>`v-corporate-exile` 1733 (45 %)<br>`jackie-welles-pour-one-out-for-me` 1017 (27 %) | `lizzy-wizzy-delicate-weapon` 514 (13 %)<br>`maman-brigitte-spirit-of-death` 510 (13 %)<br>`les-e-le-mens` 462 (12 %)<br>`rogue-amendiares-queen-of-the-afterlife` 456 (12 %)<br>`psycho-squad` 453 (12 %) |
+| `bbg` | 7786 | 1385 (18 %) | `alt-cunningham-soulkiller-architect` 5055 (65 %)<br>`hanako-arasaka-daughter-of-the-emperor` 4428 (57 %)<br>`jackie-welles-pour-one-out-for-me` 2045 (26 %) | `maman-brigitte-spirit-of-death` 1674 (22 %)<br>`les-e-le-mens` 1649 (21 %)<br>`jacked-in-voodoo-boy` 1554 (20 %)<br>`pepe-najarro-working-doubles` 1418 (18 %)<br>`lizzy-wizzy-delicate-weapon` 1385 (18 %) |
+| `ggy` | 3428 | 587 (17 %) | `padre-man-of-the-cross` 2085 (61 %)<br>`hanako-arasaka-daughter-of-the-emperor` 2071 (60 %)<br>`kerry-eurodyne-axe-attitude-audience` 968 (28 %) | `corpo-security` 997 (29 %)<br>`augmented-negotiators` 890 (26 %)<br>`maxtac-av` 835 (24 %)<br>`mandibular-upgrade` 786 (23 %)<br>`riot-shield` 705 (21 %) |
+| `rrg` | 7074 | 1633 (23 %) | `v-streetkid` 3124 (44 %)<br>`adam-smasher-ender-of-legends` 1861 (26 %)<br>`jackie-welles-mama-s-favorite` 1502 (21 %)<br>`saburo-arasaka-stubborn-patriarch` 939 (13 %) | `pepe-najarro-working-doubles` 1200 (17 %)<br>`mantis-blades` 1080 (15 %)<br>`meredith-stout-stone-cold-corpo` 905 (13 %)<br>`maxtac-av` 894 (13 %)<br>`industrial-assembly` 809 (11 %) |
+| `rry` | 3562 | 670 (19 %) | `dum-dum-maelstrom-triggerman` 1887 (53 %)<br>`v-streetkid` 1616 (45 %)<br>`adam-smasher-ender-of-legends` 942 (26 %) | `rockn-rockerboy` 665 (19 %)<br>`mantis-blades` 645 (18 %)<br>`meredith-stout-stone-cold-corpo` 604 (17 %)<br>`animals-wrecker` 574 (16 %)<br>`satori-sword-of-saburo` 519 (15 %) |
+| `yyr` | 8164 | 1483 (18 %) | `river-ward-detective-on-the-hunt` 4943 (61 %)<br>`adam-smasher-ender-of-legends` 2587 (32 %)<br>`viktor-vektor-sit-down-and-relax` 2259 (28 %) | `mandibular-upgrade` 1787 (22 %)<br>`mantis-blades` 1752 (21 %)<br>`secondhand-bombus` 1702 (21 %)<br>`zetatech-faceplate` 1615 (20 %)<br>`adrenaline-converter` 1558 (19 %) |
+| `yyy` | 3634 | 684 (19 %) | `river-ward-detective-on-the-hunt` 2072 (57 %)<br>`muamar-reyes-el-capita-n` 2061 (57 %)<br>`rogue-amendiares-preem-solo` 1479 (41 %) | `secondhand-bombus` 757 (21 %)<br>`augmented-negotiators` 745 (21 %)<br>`rockn-rockerboy` 713 (20 %)<br>`adrenaline-converter` 677 (19 %)<br>`zetatech-faceplate` 587 (16 %) |
 
-132 fois de la table des issues n'ont pas de contre dans le livre : celles d'un DRIFT que la ligne a toujours fini par rejoindre. Le playbook ne l'écrit pas, et son contre part avec lui.
+254 fois de la table des issues n'ont pas de contre dans le livre : celles d'un DRIFT que la ligne a toujours fini par rejoindre. Le playbook ne l'écrit pas, et son contre part avec lui.
 
 <a id="counters"></a>
 ## Les counters d'une seule carte
 
-Classés par [ce qu'ils ont pris](../engine/counters.md#pris), en points : 5 par Gig, par €$ et par carte, 1 par Power. Une ligne est une carte, une forme et ce qu'elle réduit ; les 15 premières sur 95. **Parties** : celles où la carte l'a fait. Elles ne s'additionnent pas d'une ligne à l'autre, une même partie pouvant être dans deux. **[Vols retirés](../engine/counters.md#units)** : les Gigs que les Units retirées ou retenues pouvaient voler. Ils ne classent rien, et un vol bloqué n'y est pas : il est dans `gigs`.
+Classés par [ce qu'ils ont pris](../engine/counters.md#pris), en points : 5 par Gig, par €$ et par carte, 1 par Power. Une ligne est une carte, une forme et ce qu'elle réduit ; les 15 premières sur 113. **Parties** : celles où la carte l'a fait. Elles ne s'additionnent pas d'une ligne à l'autre, une même partie pouvant être dans deux. **[Vols retirés](../engine/counters.md#units)** : les Gigs que les Units retirées ou retenues pouvaient voler. Ils ne classent rien, et un vol bloqué n'y est pas : il est dans `gigs`.
 
 | Counter | Forme | Réduit | Listes | Parties | Pris | Pris par partie | Vols retirés |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `les-e-le-mens` | `attack` | `power` | 3 | 1164 | 7070 | 6,1 | 1227 |
+| `maman-brigitte-spirit-of-death` | `attack` | `power` | 3 | 1190 | 7004 | 5,9 | 1206 |
+| `chrome-reverie` | `control` | `tempo` | 3 | 913 | 6531 | 7,2 | 1091 |
+| `secondhand-bombus` | `defend` | `gigs` | 3 | 722 | 4525 | 6,3 | 0 |
+| `gorilla-arms` | `attack` | `gigs` | 3 | 441 | 3770 | 8,5 | 0 |
+| `live-with-the-aftermath` | `attack` | `power` | 3 | 633 | 3763 | 5,9 | 663 |
+| `memory-relapse` | `control` | `tempo` | 4 | 428 | 3038 | 7,1 | 532 |
+| `lizzy-wizzy-delicate-weapon` | `defend` | `gigs` | 3 | 497 | 2925 | 5,9 | 0 |
+| `meredith-stout-stone-cold-corpo` | `defend` | `gigs` | 5 | 382 | 2635 | 6,9 | 0 |
+| `les-e-le-mens` | `attack` | `chain, power` | 3 | 389 | 2604 | 6,7 | 465 |
+| `nocturne-op55-n1` | `control` | `tempo` | 3 | 243 | 1798 | 7,4 | 310 |
+| `meredith-stout-stone-cold-corpo` | `defend` | `power, gigs` | 4 | 158 | 1461 | 9,2 | 159 |
 | `augmented-negotiators` | `defend` | `gigs, cards` | 2 | 125 | 1445 | 11,6 | 0 |
-| `memory-relapse` | `control` | `tempo` | 4 | 101 | 810 | 8,0 | 143 |
-| `les-e-le-mens` | `attack` | `power` | 3 | 109 | 757 | 6,9 | 119 |
-| `gorilla-arms` | `attack` | `gigs` | 3 | 85 | 730 | 8,6 | 0 |
-| `maman-brigitte-spirit-of-death` | `attack` | `power` | 3 | 93 | 538 | 5,8 | 94 |
-| `lizzy-wizzy-delicate-weapon` | `defend` | `gigs` | 3 | 88 | 535 | 6,1 | 0 |
-| `secondhand-bombus` | `defend` | `gigs` | 3 | 75 | 510 | 6,8 | 0 |
-| `live-with-the-aftermath` | `attack` | `power` | 3 | 80 | 438 | 5,5 | 82 |
-| `les-e-le-mens` | `attack` | `chain, power` | 3 | 51 | 403 | 7,9 | 68 |
-| `rogue-amendiares-preem-solo` | `attack` | `cards` | 1 | 53 | 400 | 7,5 | 0 |
-| `maxtac-suppression-team` | `control` | `tempo` | 2 | 36 | 282 | 7,8 | 41 |
-| `chrome-reverie` | `control` | `tempo` | 3 | 38 | 260 | 6,8 | 43 |
-| `meredith-stout-stone-cold-corpo` | `defend` | `gigs` | 5 | 34 | 245 | 7,2 | 0 |
-| `live-with-the-aftermath` | `attack` | `chain, power` | 3 | 30 | 244 | 8,1 | 44 |
-| `nocturne-op55-n1` | `control` | `tempo` | 3 | 26 | 213 | 8,2 | 36 |
+| `live-with-the-aftermath` | `attack` | `chain, power` | 3 | 180 | 1308 | 7,3 | 239 |
+| `take-control` | `defend` | `gigs` | 2 | 255 | 1275 | 5,0 | 0 |
 
 Ce classement favorise les cartes des listes qui ont le plus de parties. Le premier counter de chaque liste :
 
@@ -142,31 +156,36 @@ Ce classement favorise les cartes des listes qui ont le plus de parties. Le prem
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `bbg_meta_2026` | `maman-brigitte-spirit-of-death` | `attack` | `power` | 40 | 231 | 5,8 | 40 |
 | `gig_control_ggy` | `augmented-negotiators` | `defend` | `gigs, cards` | 77 | 895 | 11,6 | 0 |
-| `hanako_control_bbg` | `les-e-le-mens` | `attack` | `power` | 51 | 346 | 6,8 | 52 |
+| `hanako_control_bbg` | `maman-brigitte-spirit-of-death` | `attack` | `power` | 1138 | 6700 | 5,9 | 1154 |
 | `ideal_blue_mono_bbb` | `les-e-le-mens` | `attack` | `power` | 43 | 315 | 7,3 | 50 |
 | `ola_rrg` | `memory-relapse` | `control` | `tempo` | 29 | 255 | 8,8 | 45 |
 | `ola_rrg_jackie` | `memory-relapse` | `control` | `tempo` | 32 | 263 | 8,2 | 47 |
 | `ola_rry` | `meredith-stout-stone-cold-corpo` | `defend` | `gigs` | 14 | 100 | 7,1 | 0 |
 | `relic_smasher_yyy` | `augmented-negotiators` | `defend` | `gigs, cards` | 48 | 550 | 11,5 | 0 |
 | `yyr` | `gorilla-arms` | `attack` | `gigs` | 28 | 265 | 9,5 | 0 |
-| `yyr_river` | `secondhand-bombus` | `defend` | `gigs` | 25 | 160 | 6,4 | 0 |
+| `yyr_river` | `secondhand-bombus` | `defend` | `gigs` | 672 | 4175 | 6,2 | 0 |
 
 **Casser une chaîne ne vaut aucun point**, et le tempo n'est compté que par la Power empêchée d'attaquer : un counter qui fait surtout cela est classé trop bas. Les chaînes qui sont aussi des counters ne sont pas ici.
 
 <a id="ecarts"></a>
 ## Les plays que deux listes pèsent le plus différemment
 
-La même chaîne, contre le même adversaire, à la même position, par sa [value](../engine/combos.md#chiffrer) moyenne par partie, en points. Deux listes se comparent ainsi 111 fois. **Seules les 10 où chacune l'a jouée dans 2 parties au moins sont lues** : une seule partie n'est pas une moyenne.
+La même chaîne, contre le même adversaire, à la même position, par sa [value](../engine/combos.md#chiffrer) moyenne par partie, en points. Deux listes se comparent ainsi 340 fois. **Seules les 66 où chacune l'a jouée dans 2 parties au moins sont lues** : une seule partie n'est pas une moyenne.
 
 | Play | Liens | Adversaire | Position | Le pèse le plus | Le pèse le moins | Écart |
 | --- | --- | --- | --- | --- | --- | ---: |
+| `river-ward-detective-on-the-hunt` → `satori-sword-of-saburo` | `0>1:played` | `bbb` | premier | `yyr` : 38,0 (2 parties) | `yyr_river` : 0,6 (19 parties) | 37,4 |
+| `6th-street-recruits` → `satori-sword-of-saburo` | `1>0:equipped` | `bbb` | premier | `yyr` : 51,5 (2 parties) | `yyr_river` : 20,5 (8 parties) | 31,0 |
 | `rockn-rockerboy` → `mantis-blades` | `1>0:equipped` | `rrg` | second | `ola_rry` : 20,5 (2 parties) | `yyr` : −7,5 (2 parties) | 28,0 |
+| `johnny-silverhand-never-stop-fighting` → `satori-sword-of-saburo` | `1>0:equipped` | `bbg` | premier | `yyr` : 11,5 (2 parties) | `yyr_river` : −10,2 (11 parties) | 21,7 |
+| `jackie-welles-pour-one-out-for-me` → `lizzy-wizzy-delicate-weapon` | `1>0:triggered` | `yyy` | premier | `ideal_blue_mono_bbb` : 17,0 (2 parties) | `hanako_control_bbg` : −1,8 (9 parties) | 18,8 |
 | `rockn-rockerboy` → `satori-sword-of-saburo` | `1>0:equipped` | `yyr` | premier | `yyr` : 2,7 (3 parties) | `ola_rry` : −15,5 (2 parties) | 18,2 |
-| `maxtac-av` → `synapse-burnout` | `1>0:targeted` | `yyr` | premier | `ola_rrg_jackie` : 6,0 (2 parties) | `gig_control_ggy` : −4,5 (2 parties) | 10,5 |
-| `lizzy-wizzy-delicate-weapon` → `chrome-reverie` | `0>1:played` | `yyr` | second | `hanako_control_bbg` : 10,0 (2 parties) | `bbg_meta_2026` : 0,0 (2 parties) | 10,0 |
-| `meredith-stout-stone-cold-corpo` → `zetatech-faceplate` | `1>0:equipped` | `rrg` | second | `ola_rry` : 17,0 (2 parties) | `yyr` : 7,0 (2 parties) | 10,0 |
-| `rockn-rockerboy` → `satori-sword-of-saburo` | `1>0:equipped` | `yyr` | second | `ola_rry` : 18,3 (3 parties) | `yyr` : 8,6 (5 parties) | 9,7 |
-| `rockn-rockerboy` → `zetatech-faceplate` | `1>0:equipped` | `yyr` | premier | `ola_rry` : 5,7 (3 parties) | `yyr` : −3,5 (2 parties) | 9,2 |
-| `6th-street-recruits` → `adrenaline-converter` | `1>0:equipped` | `yyr` | premier | `yyr_river` : 8,5 (2 parties) | `yyr` : 0,5 (2 parties) | 8,0 |
-| `yorinobu-arasaka-steel-dragon` → `pepe-najarro-working-doubles` | `0>1:played 0>1:targeted` | `rrg` | premier | `ola_rrg_jackie` : 7,0 (2 parties) | `ola_rrg` : 2,5 (2 parties) | 4,5 |
-| `river-ward-detective-on-the-hunt` → `adrenaline-converter` | `0>1:played` | `yyr` | second | `relic_smasher_yyy` : 12,3 (3 parties) | `yyr` : 9,5 (2 parties) | 2,8 |
+| `johnny-silverhand-never-stop-fighting` → `satori-sword-of-saburo` | `1>0:equipped` | `bbb` | second | `yyr_river` : 25,9 (7 parties) | `yyr` : 8,0 (2 parties) | 17,9 |
+| `johnny-silverhand-never-stop-fighting` → `mantis-blades` | `1>0:equipped` | `yyy` | second | `ola_rry` : 12,5 (2 parties) | `yyr_river` : −5,0 (9 parties) | 17,5 |
+| `johnny-silverhand-never-stop-fighting` → `satori-sword-of-saburo` | `1>0:equipped` | `yyr` | second | `ola_rry` : 9,5 (2 parties) | `yyr_river` : −7,9 (19 parties) | 17,4 |
+| `meredith-stout-stone-cold-corpo` → `mantis-blades` | `1>0:equipped` | `bbb` | second | `ola_rry` : 19,5 (2 parties) | `yyr_river` : 2,5 (13 parties) | 17,0 |
+| `meredith-stout-stone-cold-corpo` → `gorilla-arms` | `1>0:equipped` | `rry` | second | `yyr_river` : 24,3 (3 parties) | `yyr` : 8,0 (2 parties) | 16,3 |
+| `lizzy-wizzy-delicate-weapon` → `three-mouths-one-desire` | `0>1:played` | `rrg` | premier | `bbg_meta_2026` : 11,7 (3 parties) | `hanako_control_bbg` : −4,2 (5 parties) | 15,9 |
+| `jackie-welles-pour-one-out-for-me` → `lizzy-wizzy-delicate-weapon` | `1>0:triggered` | `bbg` | premier | `ideal_blue_mono_bbb` : 15,0 (2 parties) | `hanako_control_bbg` : −0,6 (23 parties) | 15,6 |
+| `river-ward-detective-on-the-hunt` → `satori-sword-of-saburo` | `1>0:equipped` | `bbb` | second | `yyr` : 23,5 (2 parties) | `yyr_river` : 8,0 (5 parties) | 15,5 |
+| `6th-street-recruits` → `mantis-blades` | `1>0:equipped` | `bbb` | premier | `yyr` : 13,5 (2 parties) | `yyr_river` : −1,3 (6 parties) | 14,8 |
