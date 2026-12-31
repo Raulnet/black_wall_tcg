@@ -3,7 +3,8 @@
 //! (`combos.md#grace-a-elle`) et les cartes mises en main. Tout est à plat dans cinq tableaux : une partie y tient en 40 octets, plus
 //! 28 par tour, 2 par play, 6 par lien et 10 par carte mise en main. Les actes des counters, demandés, ont leurs trois tableaux à
 //! eux ([`Counted`]) : 24 octets par partie, 2 par play et 30 par acte de plus. Le contre, demandé, y ajoute 8 octets par play et par
-//! {Blocker} utilisé. Le nombre d'Units et les vols possibles, demandés, tiennent en 4 octets par tour, à part.
+//! {Blocker} utilisé. Le nombre d'Units et les vols possibles, demandés, tiennent en 4 octets par tour, à part ; ce dont l'avance est
+//! faite, demandé, en 8.
 
 use std::ops::Range;
 
@@ -18,6 +19,8 @@ pub(in crate::campaign) struct Recorded {
     turns: Vec<Turn>,
     /// Pour chacun de ces tours, combien d'Units pouvaient attaquer et combien de Gigs voler ; vide quand ce n'est pas demandé.
     fielded: Vec<[u16; 2]>,
+    /// Et ce dont son avance est faite : €$, cartes, Gigs et Power au-dessus de la règle ; vide de même.
+    above: Vec<[i16; 4]>,
     cards: Vec<u16>,
     links: Vec<Linked>,
     brought: Vec<Fetched>,
@@ -110,6 +113,8 @@ pub(super) struct Seen<'a> {
     rival: &'a [Turn],
     /// Les deux nombres du field, à chacun de leurs tours ; vides quand ce n'est pas demandé.
     fielded: [&'a [[u16; 2]]; 2],
+    /// Ce dont leur avance est faite, de même.
+    above: [&'a [[i16; 4]]; 2],
     /// La partie a fini pendant son dernier tour.
     cut: bool,
     cards: &'a [u16],
@@ -141,8 +146,9 @@ impl Recorded {
             for (index, turn) in plays.turns.iter().enumerate() {
                 self.cards.extend(&turn.cards);
                 let reading: &ValueTurn = &turn.reading;
+                let (lead, above) = asked.lead(reading, position, index as i64 + 1);
                 self.turns.push(Turn {
-                    lead: narrow(asked.lead(reading, position, index as i64 + 1)),
+                    lead: narrow(lead),
                     measures: turn.measures.map(narrow),
                     end: narrow(self.cards.len() as i64),
                     ahead: narrow(turn.ahead as i64),
@@ -153,6 +159,9 @@ impl Recorded {
                         possible_steals,
                     } = reading.field.unwrap_or_default();
                     self.fielded.push([attack_units.sum, possible_steals.sum].map(narrow));
+                }
+                if asked.gains {
+                    self.above.push(above.map(narrow));
                 }
             }
             // Le tour d'un play : le premier qui finit après lui.
@@ -204,6 +213,7 @@ impl Recorded {
             ..turn
         }));
         self.fielded.extend(other.fielded);
+        self.above.extend(other.above);
         self.cards.extend(other.cards);
         self.links.extend(other.links);
         self.brought.extend(other.brought);
@@ -221,7 +231,8 @@ impl Recorded {
         let [zero, one] = game.turns.map(usize::from);
         let spans = [at..at + zero, at + zero..at + zero + one];
         let turns = spans.clone().map(|span| &self.turns[span]);
-        let fielded = spans.map(|span| self.fielded.get(span).unwrap_or_default());
+        let fielded = spans.clone().map(|span| self.fielded.get(span).unwrap_or_default());
+        let above = spans.map(|span| self.above.get(span).unwrap_or_default());
         // Ce qui finit à `ends[seat]` commence où finit le siège d'avant, celui de la partie d'avant pour le siège 0.
         let span = |of: fn(&Game) -> [u32; 2]| ends(number, seat, |number| of(&self.games[number]));
         let begins = at + if seat == 0 { 0 } else { zero };
@@ -234,6 +245,7 @@ impl Recorded {
             own: turns[seat],
             rival: turns[1 - seat],
             fielded: [fielded[seat], fielded[1 - seat]],
+            above: [above[seat], above[1 - seat]],
             cut: game.cut == Some(seat as u8),
             cards: &self.cards,
             links: &self.links[span(|game| game.links)],
@@ -344,6 +356,12 @@ impl Seen<'_> {
     /// vols possibles (`combos.md#units`).
     pub(super) fn fielded(&self, from: usize, to: usize) -> [[i64; 2]; 2] {
         [0, 1].map(|of: usize| self.gains(from, to, self.fielded, |read| i64::from(read[of])))
+    }
+
+    /// Ce que chaque joueur y gagne de chacun des quatre relevés dont la value est faite, aux mêmes moments (`combos.md#gains`) : pesés
+    /// par leurs points, ils la redonnent.
+    pub(super) fn gained(&self, from: usize, to: usize) -> [[i64; 2]; 4] {
+        [0, 1, 2, 3].map(|of: usize| self.gains(from, to, self.above, |read| i64::from(read[of])))
     }
 
     /// Le gain de chaque joueur, le sien puis celui de l'adversaire, sur cette fenêtre.

@@ -615,7 +615,7 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 À côté, sans rien classer :
 
 - **[Les Units et les vols possibles](../engine/combos.md#units)**, `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained`. Ces clefs manquent dès qu'une des campagnes ne les a pas relevées : leur somme dirait moins que ce qui a été joué.
-- **[Ce qu'elle rapporte](../engine/combos.md#gains)**, depuis la `2.3` : `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…`, les huit ou aucune. Pesées par `points`, elles redonnent `value`. Elles manquent dans le même cas que les Units. Ni une [issue](#debut), ni [un counter d'une seule carte](#pese-counter) ne les porte.
+- **[Ce qu'elle rapporte](../engine/combos.md#gains)**, depuis la `2.3` : `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…`, les huit ou aucune ; une campagne les relève quand elle demande `gains`, et la dérivation ne les lit pas encore ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md)). Pesées par `points`, elles redonnent `value`. Elles manquent dans le même cas que les Units. Ni une [issue](#debut), ni [un counter d'une seule carte](#pese-counter) ne les porte.
 - **`counters`**, ce que ses cartes ont pris à l'adversaire, une ligne [par forme et par cibles](../engine/counters.md#deux-categories), avec les parties où c'est arrivé. Absente, aucun counter n'y a été fait : toutes les campagnes d'un playbook les comptent.
 
 <a id="etiquette"></a>

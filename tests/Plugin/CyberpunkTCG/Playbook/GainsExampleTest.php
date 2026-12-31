@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  * **What a chain brings in, at `3.8` of a synthesis and `2.3` of a playbook** (cyberpunk E18/1.6,
  * `document/engine/combos.md#gains`, `document/playbook/README.md#etiquette`): `gains-example.json` is held to both
  * schemas, to the facts of its two real games, and to the two documents. Its sums, and the label a human reads, are
- * computed again here. Nothing counts them before E18/2.5.
+ * computed again here. What the engine counts of them is held by {@see GainsPlayedTest}.
  */
 final class GainsExampleTest extends TestCase
 {

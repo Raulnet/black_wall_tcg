@@ -592,12 +592,14 @@ fn l_avance_se_compte_contre_ce_que_la_regle_donne() {
         gigs: Reading { sum: 4, squares: 16 },
         ..ValueTurn::default()
     };
-    let lead = |position, turn| asked.lead(&reading, position, turn);
+    let lead = |position, turn| asked.lead(&reading, position, turn).0;
 
     assert_eq!(lead(Position::First, 1), 5 * 2 + 3);
     assert_eq!(lead(Position::First, 2), -5 + 3);
     assert_eq!(lead(Position::First, 9), -10 + 3);
     assert_eq!(lead(Position::Second, 1), 5 * 3 + 3);
+    // Ce dont elle est faite, en unités : €$, cartes, Gigs, Power.
+    assert_eq!(asked.lead(&reading, Position::First, 9).1, [0, 0, -2, 3]);
 }
 
 #[test]

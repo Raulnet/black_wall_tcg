@@ -100,6 +100,8 @@ pub enum Part {
     /// La suite d'un BREAK : le nouveau plan ouvert et l'ancien rejoint ; il lui faut [`Part::Journeys`], dont un pas est un plan.
     /// Elle complète aussi les issues de [`Part::Starts`], si elles sont demandées.
     After,
+    /// Ce que chaque chaîne rapporte, relevé par relevé ; il lui faut [`Part::Combos`], dont ce sont les lignes.
+    Gains,
 }
 
 impl Behaviours {
@@ -159,6 +161,7 @@ impl Configuration {
                 Part::Journeys,
                 "« journeys » sans « combos », qui en porte l'échelle et la limite",
             ),
+            (Part::Gains, "« gains » sans « combos », dont il complète les chaînes"),
         ] {
             if read.asks(part) && !read.asks(Part::Combos) {
                 return Err(format!("« synthesis » demande {what}"));

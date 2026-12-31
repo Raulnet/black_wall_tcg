@@ -81,6 +81,8 @@ struct Row {
     /// Non demandés, leurs clefs ne sont pas écrites.
     #[serde(flatten)]
     field: Option<Field>,
+    #[serde(flatten)]
+    gains: Option<Gains>,
     #[serde(serialize_with = "number")]
     opponent_lists: BTreeSet<u16>,
     examples: Vec<usize>,
@@ -101,6 +103,21 @@ struct Field {
     rival_units_gained: Measure,
     steals_gained: Measure,
     rival_steals_gained: Measure,
+}
+
+/// Ce que la fenêtre a rapporté à chaque joueur, relevé par relevé, au-dessus de ce que la règle donne, positif ou négatif
+/// (`combos.md#gains`) : des comptes, pas des points, qui pesés par `points` redonnent la value.
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Gains {
+    eddies_gained: Measure,
+    rival_eddies_gained: Measure,
+    cards_gained: Measure,
+    rival_cards_gained: Measure,
+    gigs_gained: Measure,
+    rival_gigs_gained: Measure,
+    power_gained: Measure,
+    rival_power_gained: Measure,
 }
 
 /// `opens[]` : une racine ouverte, et dans combien de parties.
@@ -312,7 +329,7 @@ impl Table<'_> {
             .collect();
         let mut rows: Vec<Row> = suites
             .iter()
-            .map(|&suite| Row::of(suite, self.named().contains(&suite), self.asked.units))
+            .map(|&suite| Row::of(suite, self.named().contains(&suite), self.asked))
             .collect();
         let mut places: Vec<Vec<Place>> = vec![Vec::new(); suites.len()];
         let mut finder = Finder::default();
@@ -374,7 +391,7 @@ impl Table<'_> {
 }
 
 impl Row {
-    fn of(cards: Suite, named: bool, units: bool) -> Row {
+    fn of(cards: Suite, named: bool, asked: &Asked) -> Row {
         Row {
             cards,
             links: cards.links(),
@@ -388,7 +405,8 @@ impl Row {
             eddies_spent: Measure::default(),
             rival_power_defeated: Measure::default(),
             gigs_stolen: Measure::default(),
-            field: units.then(Field::default),
+            field: asked.units.then(Field::default),
+            gains: asked.gains.then(Gains::default),
             opponent_lists: BTreeSet::new(),
             examples: Vec::new(),
             opens: BTreeMap::new(),
@@ -419,6 +437,21 @@ impl Row {
                 (&mut field.rival_units_gained, units[1]),
                 (&mut field.steals_gained, steals[0]),
                 (&mut field.rival_steals_gained, steals[1]),
+            ] {
+                sum.add(Measure::of(amount, game.won));
+            }
+        }
+        if let Some(gains) = &mut self.gains {
+            let [eddies, cards, gigs, power] = game.gained(one.from, one.to);
+            for (sum, amount) in [
+                (&mut gains.eddies_gained, eddies[0]),
+                (&mut gains.rival_eddies_gained, eddies[1]),
+                (&mut gains.cards_gained, cards[0]),
+                (&mut gains.rival_cards_gained, cards[1]),
+                (&mut gains.gigs_gained, gigs[0]),
+                (&mut gains.rival_gigs_gained, gigs[1]),
+                (&mut gains.power_gained, power[0]),
+                (&mut gains.rival_power_gained, power[1]),
             ] {
                 sum.add(Measure::of(amount, game.won));
             }

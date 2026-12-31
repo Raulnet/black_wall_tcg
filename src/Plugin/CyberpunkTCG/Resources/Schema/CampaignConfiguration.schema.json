@@ -3,7 +3,7 @@
   "$id": "cyberpunk_tcg/campaign-configuration.schema.json",
   "title": "Cyberpunk TCG — la configuration d'une campagne de simulations",
   "description": "Ce qu'une campagne joue et ce que sa synthèse compte. La graine n'y est pas : elle est à côté, sur la campagne. Le document : `document/engine/campaign.md`.",
-  "$comment": "Version 1.0 (cyberpunk E14/1.1, ADR 0897 et 0900) ; `plays` s'y ajoute sans changer de version (E17/2.4, ADR 0911), et `journeyPlays` et `intention` de même (E18/2.1), et `after` (E18/2.2), comme les valeurs de `synthesis` avant elle.",
+  "$comment": "Version 1.0 (cyberpunk E14/1.1, ADR 0897 et 0900) ; `plays` s'y ajoute sans changer de version (E17/2.4, ADR 0911), et `journeyPlays` et `intention` de même (E18/2.1), `after` (E18/2.2) et `gains` (E18/2.5), comme les valeurs de `synthesis` avant elle.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -89,7 +89,7 @@
       }
     },
     "synthesis": {
-      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, et `counters`, ce que les cartes ont pris à l'adversaire, ne se demandent qu'avec `combos` ; `rival_plays`, ce que l'adversaire a joué pendant chaque issue, qu'avec les trois ; `units`, le nombre d'Units et les vols possibles à côté de la Power, qu'avec `values` ou `combos` ; `journeys`, le parcours de chaque siège par les plays nommés, qu'avec `combos` ; `after`, la suite d'un BREAK, qu'avec `journeys`, sur ses lignes et sur les issues de `starts` si elles sont demandées.",
+      "description": "Ce que la synthèse compte en plus des parties et des victoires, toujours comptées. `starts`, les issues des débuts, et `counters`, ce que les cartes ont pris à l'adversaire, ne se demandent qu'avec `combos` ; `rival_plays`, ce que l'adversaire a joué pendant chaque issue, qu'avec les trois ; `units`, le nombre d'Units et les vols possibles à côté de la Power, qu'avec `values` ou `combos` ; `journeys`, le parcours de chaque siège par les plays nommés, qu'avec `combos` ; `after`, la suite d'un BREAK, qu'avec `journeys`, sur ses lignes et sur les issues de `starts` si elles sont demandées ; `gains`, ce que chaque chaîne rapporte en huit sommes, qu'avec `combos`.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -105,7 +105,8 @@
           "rival_plays",
           "units",
           "journeys",
-          "after"
+          "after",
+          "gains"
         ]
       }
     },

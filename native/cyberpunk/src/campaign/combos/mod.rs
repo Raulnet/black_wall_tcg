@@ -58,6 +58,8 @@ pub struct Asked {
     pub(super) rival_plays: bool,
     /// Si elle demande le nombre d'Units et les vols possibles : aucune value ne les lit.
     pub(super) units: bool,
+    /// Si elle demande [ce que chaque chaîne rapporte](count) : ces sommes redisent la value relevé par relevé, elle ne les lit pas.
+    pub(super) gains: bool,
     /// Les chaînes que la configuration [nomme](named), écrites quelle que soit leur value.
     named: Vec<suites::Suite>,
     /// Ce que [le parcours](journeys) reconnaît ; `None` : il n'est pas demandé.
@@ -144,6 +146,7 @@ impl Asked {
             counters,
             rival_plays: false,
             units: false,
+            gains: false,
             named: Vec::new(),
             journeys: None,
             after: false,
@@ -166,24 +169,28 @@ impl Asked {
         Ok(())
     }
 
-    /// L'avance d'un joueur à la fin de son tour `turn` (`combos.md#chiffrer`), en points.
-    fn lead(&self, reading: &ValueTurn, position: Position, turn: i64) -> i64 {
+    /// L'avance d'un joueur à la fin de son tour `turn` (`combos.md#chiffrer`), en points, et ce dont elle est faite : chacun des quatre
+    /// relevés, moins ce que la règle en donne, dans l'ordre des huit sommes (`combos.md#gains`).
+    fn lead(&self, reading: &ValueTurn, position: Position, turn: i64) -> (i64, [i64; 4]) {
         let Readings {
             eddies,
             cards,
             power,
             gigs,
         } = &self.readings;
-
-        [
+        let read = [
             (eddies, reading.eddies),
             (cards, reading.cards_received),
-            (power, reading.attack_power),
             (gigs, reading.gigs),
-        ]
-        .into_iter()
-        .map(|(scale, read)| i64::from(scale.points) * (read.sum - scale.given(position, turn)))
-        .sum()
+            (power, reading.attack_power),
+        ];
+        let above = read.map(|(scale, read)| read.sum - scale.given(position, turn));
+        let points = read
+            .iter()
+            .zip(above)
+            .map(|((scale, _), one)| i64::from(scale.points) * one);
+
+        (points.sum(), above)
     }
 
     fn points(&self) -> Points {

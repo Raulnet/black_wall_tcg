@@ -44,6 +44,7 @@ final class SeriesPlanTest extends TestCase
         self::assertSame(['deck' => 'mcts', 'opponent' => 'mcts'], $campaign->configuration['behaviours']);
         self::assertSame(['hanako_control_bbg', 'yyr_river'], $campaign->configuration['opponents']['lists']);
         self::assertCount(8, array_unique($campaign->configuration['variants'], \SORT_REGULAR));
+        // Its campaigns of seeds 31 and 32 are stored so: one part more, and the series no longer knows them as played.
         self::assertSame(
             ['combos', 'starts', 'counters', 'rival_plays', 'units'],
             $campaign->configuration['synthesis'],
@@ -57,7 +58,10 @@ final class SeriesPlanTest extends TestCase
         $campaign = self::plan(1)->campaign('yyr_river', SeriesPass::Weighing->seed(), [[self::PLAY], [self::COUNTER]]);
 
         self::assertSame([], CampaignProvider::on(new MockHttpClient())->violations($campaign->configuration));
-        self::assertSame([...SeriesPlan::SYNTHESIS, 'journeys', 'after'], $campaign->configuration['synthesis']);
+        self::assertSame(
+            [...SeriesPlan::SYNTHESIS, 'journeys', 'after', 'gains'],
+            $campaign->configuration['synthesis'],
+        );
         self::assertSame([self::PLAY], $campaign->configuration['plays']);
         self::assertSame([self::COUNTER], $campaign->configuration['journeyPlays']);
         self::assertStringContainsString(', 2 play(s)', $campaign->label());

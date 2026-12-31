@@ -1,8 +1,8 @@
 //! La campagne jouée : sa graine et son rang épinglés, la même synthèse sur un fil, quatre et seize demandés, une partie rejouée
 //! seule, ses values additionnées, et les synthèses suivies `tests/campaign-vector.json`, `campaign-values-vector.json`,
 //! `campaign-search-vector.json`, `campaign-combos-vector.json`, `campaign-starts-vector.json`, `campaign-counters-vector.json`,
-//! `campaign-rival-plays-vector.json`, `campaign-named-plays-vector.json`, `campaign-journeys-vector.json` et `campaign-after-vector.json`, que la garde du plugin relit
-//! de son côté (`CyberpunkCampaignPlayedTest`).
+//! `campaign-rival-plays-vector.json`, `campaign-named-plays-vector.json`, `campaign-journeys-vector.json`, `campaign-after-vector.json` et `campaign-gains-vector.json`, que la
+//! garde du plugin relit de son côté (`CyberpunkCampaignPlayedTest`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -903,6 +903,9 @@ fn l_echelle_et_la_synthese_vont_ensemble() {
     for parts in [&["units"][..], &["actions", "units"]] {
         assert!(refused(&combining(&json!(parts))).contains("demande « units » sans « values » ni « combos »"));
     }
+    for parts in [&["gains"][..], &["values", "units", "gains"]] {
+        assert!(refused(&combining(&json!(parts))).contains("demande « gains » sans « combos »"));
+    }
     let mut body = countering(&["combos", "counters"]);
     body["combos"]["countersLimit"] = json!(0);
     assert!(refused(&body).contains("« countersLimit » est un entier d'au moins 1"));
@@ -1546,7 +1549,7 @@ fn demander_la_suite_d_un_break_n_ajoute_que_sa_clef() {
         let mut with: Value = serde_json::from_str(&written).unwrap();
         assert_eq!(
             (&bare["format"], &with["format"]),
-            (&json!(WITH_JOURNEYS), &json!(FORMAT))
+            (&json!(WITH_JOURNEYS), &json!(WITH_AFTER))
         );
         with["format"] = bare["format"].clone();
         for interrupted in breaks(&mut with) {
@@ -1682,4 +1685,150 @@ fn la_suite_des_breaks_de_l_exemple_est_celle_que_le_moteur_releve() {
     );
 
     kept("campaign-after-vector.json", &written);
+}
+
+/// Les huit clefs que `gains` ajoute à la ligne d'une chaîne, le siège avant l'autre, et les points de chaque paire.
+const GAINED: [(&str, &str, i64); 4] = [
+    ("eddiesGained", "rivalEddiesGained", 5),
+    ("cardsGained", "rivalCardsGained", 5),
+    ("gigsGained", "rivalGigsGained", 5),
+    ("powerGained", "rivalPowerGained", 1),
+];
+
+/// Retire les huit sommes de cette ligne, qui les a toutes, et les tient à sa value (`combos.md#gains-garde`). Rend si l'une est négative.
+fn weighed(row: &mut Value) -> bool {
+    let row = row.as_object_mut().unwrap();
+    let mut points = [0; 2];
+    let mut lost = false;
+    for (own, rival, worth) in GAINED {
+        for (key, sign) in [(own, worth), (rival, -worth)] {
+            let sum = row.remove(key).unwrap_or_else(|| panic!("{key} manque"));
+            lost |= sum["total"].as_i64().unwrap() < 0;
+            for (points, part) in points.iter_mut().zip(["total", "inWins"]) {
+                *points += sign * sum[part].as_i64().unwrap();
+            }
+        }
+    }
+
+    assert_eq!(row["value"], json!({"total": points[0], "inWins": points[1]}));
+
+    lost
+}
+
+/// **Ce qu'une chaîne rapporte n'ajoute que ses huit clefs, sur les seules chaînes, et son format** (cyberpunk E18/2.5) : chaque value,
+/// chaque chaîne gardée et leur ordre sont les mêmes, à côté de quoi que ce soit demandé. **Pesées, les huit redonnent la value de chaque
+/// ligne**, dans les victoires aussi. Rien ne dépend des fils.
+#[test]
+fn demander_ce_qu_une_chaine_rapporte_n_ajoute_que_ses_clefs() {
+    let everything = [
+        "combos",
+        "starts",
+        "counters",
+        "rival_plays",
+        "values",
+        "units",
+        "journeys",
+        "after",
+    ];
+    // Les lignes où un joueur a reculé, et celles que personne n'a jouées.
+    let (mut lost, mut unplayed) = (0, 0);
+    for (parts, format) in [
+        (&["combos"][..], WITH_COMBOS),
+        (&["combos", "counters"], WITH_COUNTERS),
+        (&["combos", "counters", "journeys"], WITH_JOURNEYS),
+        (&everything, WITH_AFTER),
+    ] {
+        let body = |parts: &[&str]| {
+            read(&if parts.contains(&"journeys") {
+                following(parts)
+            } else if parts.contains(&"counters") {
+                countering(parts)
+            } else {
+                combining(&json!(parts))
+            })
+            .unwrap()
+        };
+        let bare: Value = serde_json::from_str(&body(parts).play(threads(3)).unwrap().write()).unwrap();
+        let campaign = body(&[parts, &["gains"]].concat());
+        let written = campaign.play(threads(1)).unwrap().write();
+        assert_eq!(written, campaign.play(threads(5)).unwrap().write());
+
+        let mut with: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!((&bare["format"], &with["format"]), (&json!(format), &json!(FORMAT)));
+        with["format"] = bare["format"].clone();
+        let mut rows = 0;
+        for chains in seats(&mut with) {
+            for row in chains["suites"].as_array_mut().unwrap() {
+                lost += usize::from(weighed(row));
+                rows += 1;
+                unplayed += usize::from(row["games"] == 0);
+            }
+        }
+        assert!(rows > 0, "{parts:?} : ce test ne garde rien");
+        assert_eq!(with, bare, "{parts:?}");
+    }
+    assert!(lost > 0 && unplayed > 0, "{lost}, {unplayed} : ce test ne garde rien");
+}
+
+/// **L'exemple de la fiche E18/1.6**, refait par le moteur : les sept chaînes de `gains-example.json` sur les deux parties de l'exemple, puis
+/// la campagne de ces parties. Les deux de l'adversaire n'ont pas de value et ne se nomment pas : les mêmes parties sont donc relevées une
+/// seconde fois, les sièges échangés. La garde PHP les compare à l'exemple (`GainsPlayedTest`).
+#[test]
+fn ce_que_rapportent_les_chaines_de_l_exemple_est_ce_que_le_moteur_releve() {
+    let named: Value = serde_json::from_str(include_str!("../../tests/campaign-gains-plays.json")).unwrap();
+    let body = |seat: &str| {
+        let mut body = example();
+        body["configuration"]["synthesis"] = json!(["combos", "starts", "gains"]);
+        body["configuration"]["plays"] = named[seat].clone();
+
+        body
+    };
+    let of = |seat: &str| {
+        let campaign = read(&body(seat)).unwrap();
+        let asked = campaign.combos.as_ref().unwrap();
+        let swapped = seat == "opponent";
+        let position = if swapped { Position::Second } else { Position::First };
+        let mut recorded = Recorded::default();
+        for rank in [0, 1] {
+            let game = campaign.game(rank).unwrap();
+            let played = campaign.count(&campaign.origin(&game), &game).unwrap();
+            let mut turns = played.turns.unwrap();
+            let lost = played.count.position.wins != 1;
+            if swapped {
+                turns.reverse();
+            }
+            let ended = Ended {
+                rank,
+                list: 0,
+                winner: Some(u8::from(lost != swapped)),
+                position,
+                turns: &turns,
+            };
+            recorded.take_in(asked, &ended);
+        }
+        let counted = SeatCombos::count(asked, &recorded, 0, position, false);
+        let mut counted = serde_json::to_value(counted).unwrap();
+        let mut rows = match counted["chains"]["suites"].take() {
+            Value::Array(rows) => rows,
+            other => panic!("{other}"),
+        };
+        rows.retain(|row| row.get("named").is_some());
+        assert_eq!(rows.len(), named[seat].as_array().unwrap().len());
+
+        json!(rows)
+    };
+    let what = "Les sept chaînes de l'exemple de combos.md#gains, telles que le moteur les relève sur ses deux parties, puis la campagne de \
+                ces parties, cinq plays nommés (cyberpunk E18/2.5) ; CAMPAIGN_WRITE=1 la réécrit.";
+    let campaign = body("deck");
+    let written = format!(
+        "{{\"header\":{},\"deck\":{},\"opponent\":{},\"seed\":{},\"configuration\":{},\"synthesis\":{}}}\n",
+        json!({"what": what}),
+        of("deck"),
+        of("opponent"),
+        campaign["seed"],
+        campaign["configuration"],
+        read(&campaign).unwrap().play(threads(2)).unwrap().write()
+    );
+
+    kept("campaign-gains-vector.json", &written);
 }

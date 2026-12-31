@@ -108,6 +108,9 @@ final readonly class CyberpunkSimulationCampaign implements SimulationCampaignIn
         if (SynthesisAfter::isAsked($configuration) && !SynthesisJourneys::isAsked($configuration)) {
             yield '`after` ne se demande qu\'avec `journeys`, dont un pas est le nouveau plan';
         }
+        if (SynthesisGains::isAsked($configuration) && !SynthesisCombos::isAsked($configuration)) {
+            yield '`gains` ne se demande qu\'avec `combos` : ses sommes sont sur les chaînes écrites';
+        }
     }
 
     public function settings(float $timeout): array
