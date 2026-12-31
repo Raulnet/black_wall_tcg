@@ -122,6 +122,18 @@ Le [plan par défaut](README.md#generaliste) de chaque liste qui a des plans : c
 | `yyr_river` | premier | `adrenaline-converter + sketchy-ripper` | `secondhand-bombus` | 20 (2 %) | 11 | 305 | 352 | 173 (49 %) |
 | `yyr_river` | second | `6th-street-recruits + mantis-blades + satori-sword-of-saburo` | `mantis-blades + river-ward-detective-on-the-hunt` | 13 (1 %) | 5 | 302 | 287 | 112 (39 %) |
 
+<a id="mains"></a>
+## La main de départ
+
+Pour chaque liste dont une campagne a relevé [la main de départ](README.md#main), tous adversaires confondus. **Le poids d'une carte** est ce que sa présence change au taux de victoire des mains gardées, en points. **Mains** dit combien de mains différentes le fondent, et c'est le vrai échantillon : la même main est jouée contre chaque liste. [Une main fonctionnelle](README.md#main-fonctionnelle) ouvre le plan par défaut. Une repioche n'a pas de valeur dès qu'une carte est sans poids, et le mulligan n'a alors pas de réponse.
+
+| Liste | Position | Ses cartes de plus grand poids | Main fonctionnelle | Mains | Victoires | Repioche | Sans poids |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `hanako_control_bbg` | premier | `les-e-le-mens` 14,39 (13 mains), `pyramid-song` 9,11 (4 mains), `maman-brigitte-spirit-of-death` 7,42 (12 mains) | `les-e-le-mens` (39,4 %) | 32 | 413 (65 %) | 5,00 | — |
+| `hanako_control_bbg` | second | `pyramid-song` 14,11 (4 mains), `maman-brigitte-spirit-of-death` 13,08 (12 mains), `pepe-najarro-working-doubles` 12,81 (16 mains) | `les-e-le-mens` (39,4 %) | 32 | 337 (53 %) | 8,93 | — |
+| `yyr_river` | premier | `zetatech-faceplate` 8,54 (8 mains), `satori-sword-of-saburo` 6,06 (17 mains), `secondhand-bombus` 5,72 (9 mains) | `adrenaline-converter + sketchy-ripper` (5,2 %) | 32 | 347 (54 %) | — | `gorilla-arms` |
+| `yyr_river` | second | `cyberpsychosis` 11,79 (6 mains), `offduty-malfini` 5,64 (6 mains), `sketchy-ripper` 5,04 (5 mains) | `6th-street-recruits + mantis-blades + satori-sword-of-saburo` (2,9 %) | 32 | 312 (49 %) | — | `gorilla-arms` |
+
 <a id="contres"></a>
 ## Les contres les plus joués
 
