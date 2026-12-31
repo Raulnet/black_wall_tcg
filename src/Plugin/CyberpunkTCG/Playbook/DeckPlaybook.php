@@ -25,9 +25,6 @@ use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
  */
 final readonly class DeckPlaybook
 {
-    /** The version of the file. */
-    public const string FORMAT = '2.0';
-
     public function __construct(private CyberpunkCampaignLists $lists, private DeckAccess $access)
     {
     }
@@ -64,7 +61,7 @@ final readonly class DeckPlaybook
             'starts' => self::starts($plays, $lines, $matchups),
             'discarded' => array_values($aside),
         ];
-        $playbook = ['format' => self::FORMAT, 'fingerprint' => ''] + $content;
+        $playbook = ['format' => PlaybookFormat::of($content), 'fingerprint' => ''] + $content;
         $playbook['fingerprint'] = self::fingerprint($playbook);
         foreach (PlaybookGuard::violations($playbook, $library) as $path => $violation) {
             throw new \LogicException(\sprintf('Le playbook dérivé ne tient pas son contrat, %s : %s.', $path, $violation));

@@ -9,7 +9,7 @@ Il sort de l'[ADR 0927](../../../../../docs/adr/0927-un-plan-une-chaine-ou-une-c
 l'[ADR 0928](../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-qui-creuse-le-plus-de-value-il-vit-dans-une-bibliotheque-et-se-pese-par-matchup.md) (ce qu'est un play, où il vit) et de
 l'[ADR 0929](../../../../../docs/adr/0929-deux-plays-de-meme-premiere-carte-sont-des-drifts-mutuels-et-un-drift-peut-etre-choisi-pour-une-meilleure-value.md) (l'arbre). [Une commande](#deriver) dérive la bibliothèque, son index et les playbooks des campagnes stockées, [une autre](#lire) les montre et [deux routes](#api) les servent. **Un livre d'essai est publié** : [ses tables](book.md) et [ce qu'il ne dit pas](#limites-du-livre).
 
-- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.2` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
+- **Les schémas**, en version `1.2` pour un play et sa bibliothèque, `2.3` pour un playbook : [`Play.schema.json`](../../Resources/Schema/Play.schema.json) pour un play, [`PlayLibrary.schema.json`](../../Resources/Schema/PlayLibrary.schema.json) pour [le fichier](#bibliotheque) qui
   les porte tous, [`Playbook.schema.json`](../../Resources/Schema/Playbook.schema.json) pour [le playbook d'une liste](#playbook).
 - **[L'index des plays](#index-des-plays)**, qui les range sous leurs cartes, a le sien, en `1.0`, et [son exemple](#exemple-index). [Une lecture](#lire-index) dit ce que des cartes données ouvrent.
 - **[Le parcours d'un siège](#parcours)**, la suite des plays d'une partie, est une part de [la synthèse](../engine/synthesis.md#versions), avec [son exemple](#exemple-parcours). Rien ne le compte encore.
@@ -558,7 +558,7 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 
 | Clef | Ce qu'elle porte |
 |---|---|
-| `format` | `2.0`, ce que la dérivation écrit aujourd'hui ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts`, [`2.2`](#deux-deux) avec `hands`, [`2.3`](#deux-trois) avec ce que rapporte une chaîne |
+| `format` | [la plus petite version qui dit ce qu'il porte](#format-playbook) : `2.0` ; [`2.1`](#deux-un) avec `plans` ou `heldDrifts`, [`2.2`](#deux-deux) avec `hands`, [`2.3`](#deux-trois) avec ce que rapporte une chaîne |
 | `fingerprint` | l'empreinte du contenu : SHA-256 de toutes les autres clefs, dans l'ordre de cette table, [en JSON compact](#bibliotheque) |
 | `deck` | la liste, sa propre signature et ses trois Legends |
 | `library` | l'empreinte de [la bibliothèque](#bibliotheque) dont il sort |
@@ -574,6 +574,12 @@ L'ancien plan est *River Ward*, *Zetatech*, commencé au tour 1 ; son BREAK est 
 - **Les plays, les débuts et les écarts sont dans l'ordre de la bibliothèque**, un par ligne ; les signatures, dans l'ordre des octets.
 - **Ce qui s'y ajoutera** sera une version mineure de plus.
 
+<a id="format-playbook"></a>
+**Un playbook écrit la version de ce qu'il porte, pas la dernière qui existe** ([`PlaybookFormat`](../../Playbook/PlaybookFormat.php)). Un playbook à qui rien n'est ajouté reste donc en `2.0`, le même à l'octet, et [`BookReader`](../../Playbook/BookReader.php) lit les quatre versions : un playbook en `2.3` se lit à côté des autres sans les redériver, pourvu qu'ils sortent de la même bibliothèque.
+
+- **Ajouter une clef suffit** : la 3.1 et la 3.2 écriront `plans`, `heldDrifts` et `hands`, et la version suivra. [La garde](#garde-playbook) refuse un `format` qui n'est pas celui du contenu.
+- **La version ne dit pas tout** : en `2.3`, un poids peut n'avoir aucune des huit sommes, et `plans` ou `hands` manquer. Qui lit regarde la clef, jamais le numéro.
+
 <a id="deux-zero"></a>
 **Pourquoi `2.0`, et non `1.1`** ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)). En `1.0`, `cards` nommait un play à elle seule. Depuis [les liens réels](#identite), plusieurs plays ont les mêmes cartes :
 qui cherche un poids par ses cartes en trouverait un au hasard. La clef est restée, son sens a changé. Deux autres suivent : [un DRIFT](#debut) n'est plus « un par carte », et la value d'une ligne tenue a ses propres parties. Aucun fichier n'a jamais été écrit en `1.0`.
@@ -585,7 +591,7 @@ qui cherche un poids par ses cartes en trouverait un au hasard. La clef est rest
 **La `2.2` ne fait qu'ajouter** une clef facultative, [`hands`](#main). Les clefs de la `2.1` y gardent leur sens. **Rien ne l'écrit encore** : c'est à [la 3.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/3.2-le-poids-des-cartes-en-main-derive.md).
 
 <a id="deux-trois"></a>
-**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. **Rien ne l'écrit encore** : c'est à [la 2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md).
+**La `2.3` ne fait qu'ajouter** huit clefs facultatives au poids d'une chaîne, [ce qu'elle rapporte](#pese). Les clefs de la `2.2` y gardent leur sens, et un playbook peut être en `2.3` sans `plans` ni `hands`. La dérivation l'écrit dès qu'un poids porte les huit sommes ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md#livree)) ; le livre publié n'en a aucune.
 
 <a id="reponses"></a>
 ### Trois réponses, jamais mêlées
@@ -615,13 +621,13 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 À côté, sans rien classer :
 
 - **[Les Units et les vols possibles](../engine/combos.md#units)**, `unitsGained`, `rivalUnitsGained`, `stealsGained`, `rivalStealsGained`. Ces clefs manquent dès qu'une des campagnes ne les a pas relevées : leur somme dirait moins que ce qui a été joué.
-- **[Ce qu'elle rapporte](../engine/combos.md#gains)**, depuis la `2.3` : `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…`, les huit ou aucune ; une campagne les relève quand elle demande `gains`, et la dérivation ne les lit pas encore ([E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md)). Pesées par `points`, elles redonnent `value`. Elles manquent dans le même cas que les Units. Ni une [issue](#debut), ni [un counter d'une seule carte](#pese-counter) ne les porte.
+- **[Ce qu'elle rapporte](../engine/combos.md#gains)**, depuis la `2.3` : `eddiesGained`, `cardsGained`, `gigsGained`, `powerGained`, et les mêmes en `rival…`, les huit ou aucune ; une campagne les relève quand elle demande `gains`. Pesées par `points`, elles redonnent `value`, ce que [la garde](#garde-playbook) tient. **Elles manquent toutes dès qu'une des campagnes du poids ne les a pas relevées**, comme les Units : un même playbook peut donc avoir des poids avec et des poids sans. Ni une [issue](#debut), ni [un counter d'une seule carte](#pese-counter) ne les porte.
 - **`counters`**, ce que ses cartes ont pris à l'adversaire, une ligne [par forme et par cibles](../engine/counters.md#deux-categories), avec les parties où c'est arrivé. Absente, aucun counter n'y a été fait : toutes les campagnes d'un playbook les comptent.
 
 <a id="etiquette"></a>
 ### Ce qu'une chaîne apporte, et ce qu'elle coûte : l'étiquette
 
-**Deux listes, pour un humain**, en vue d'un rapport de décision ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Elles se calculent des [huit sommes](../engine/combos.md#gains) d'un poids, donc par adversaire et par position. **C'est un contrat : rien ne la calcule encore**, c'est à [E18/2.6](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.6-ce-qu-une-chaine-rapporte-dans-le-playbook-et-son-etiquette.md).
+**Deux listes, pour un humain**, en vue d'un rapport de décision ([ADR 0966](../../../../../docs/adr/0966-ce-qu-une-chaine-rapporte-se-releve-en-huit-sommes-et-une-etiquette-pour-l-humain-dit-ce-qu-elle-apporte-et-ce-qu-elle-coute.md)). Elles se calculent des [huit sommes](../engine/combos.md#gains) d'un poids, donc par adversaire et par position. [`ChainLabel`](../../Playbook/ChainLabel.php) la calcule à la lecture, et trois lectures la montrent : [la page du livre](#livre), [la commande](#lire) et [l'API](#api).
 
 - **« Apporte »** : ce qui fait monter la value. Le siège gagne, ou l'adversaire perd.
 - **« Coûte »** : ce qui la fait baisser. Le siège perd, ou l'adversaire gagne pendant ce temps.
@@ -649,7 +655,8 @@ par les parties de ces campagnes-là, lues dans `matchups`.
 **Les points de « apporte » moins ceux de « coûte » font la value**, puisque [les huit sommes la font](../engine/combos.md#gains-garde).
 
 - **Sans les huit sommes, pas d'étiquette** : un play [`unwritten`](#reponses), un poids pris sur une campagne qui ne les a pas relevées, ou un counter d'une seule carte n'en ont pas. Ce n'est pas une étiquette vide.
-- **Elle n'est écrite nulle part**, ni dans un playbook, ni dans la bibliothèque, ni dans [l'index](#index-des-plays), et aucun schéma ne la prend. Ses mots et sa règle changent donc sans redériver.
+- **Huit zéros sans partie ne disent pas « n'apporte rien »** : une campagne a nommé le play, personne ne l'a joué. L'API sert l'étiquette vide à côté de `"games": 0` ; la page et la commande n'en montrent pas.
+- **Elle n'est écrite dans aucun fichier dérivé**, ni dans un playbook, ni dans la bibliothèque, ni dans [l'index](#index-des-plays), et aucun schéma ne la prend. Ses mots et sa règle changent donc sans redériver.
 - **Ni le moteur ni un siège ne la lit** : ils lisent les sommes.
 
 <a id="etiquette-reserve"></a>
@@ -760,7 +767,7 @@ Un DRIFT dont il ne reste aucune partie n'est pas écrit aujourd'hui ; [il devra
 - **Est refusée, avec son nom**, une campagne [qui n'entre pas dans la bibliothèque](#derivee), que celle-ci ne cite pas, qui manque, ou qui n'a pas compté [le contre](../engine/combos.md#demander-contre) : il se lirait comme un adversaire qui n'a rien joué.
 
 <a id="garde-playbook"></a>
-[`PlaybookGuard`](../../Playbook/PlaybookGuard.php) tient ce que le schéma ne sait pas dire, et la dérivation s'arrête si elle trouve quelque chose : les deux empreintes, l'ordre, des plays et des campagnes que la bibliothèque porte, les débuts, une ligne qui part de son début, et des issues qui font ses parties.
+[`PlaybookGuard`](../../Playbook/PlaybookGuard.php) tient ce que le schéma ne sait pas dire, et la dérivation s'arrête si elle trouve quelque chose : les deux empreintes, l'ordre, des plays et des campagnes que la bibliothèque porte, les débuts, une ligne qui part de son début, et des issues qui font ses parties. Depuis la `2.3`, aussi : [un `format`](#format-playbook) qui est celui du contenu, les huit sommes ou aucune, et une value qu'elles redonnent.
 
 <a id="ecart-local"></a>
 ### Un écart limité à une liste
@@ -1185,7 +1192,7 @@ docker compose exec php php bin/console dbal:run-sql "DELETE FROM simulation_cam
 <a id="livre"></a>
 ## Le livre publié
 
-**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
+**[Ses tables](book.md)** : les plays et les débuts de chaque liste, les comptes de l'index, ce que les lignes sont devenues, les contres et les counters, et les plays que deux listes pèsent le plus différemment. Quand des poids ont [leurs huit sommes](#pese), une section de plus dit, pour chaque liste, [ce qu'apporte et coûte](#etiquette) son poids de plus grande value ; ce livre-ci n'en a pas. Il sort de [la série](../study/playbook/README.md) jouée le 2026-12-30 : dix campagnes à la graine 31, 800 parties, `mcts` des deux côtés à 200 tirages par décision.
 
 ```bash
 make cyberpunk-playbook-tables          # réécrit book.md depuis les fichiers du livre
@@ -1231,6 +1238,13 @@ Une table par signature adverse et par position, lue des fichiers, sans base ([`
 - **`library.json`** dit la ligne du fichier d'où copier `cards` et `links` pour [écarter ce play](#ecarter).
 - **[Les counters d'une seule carte](#pese-counter)** ont leur table, une ligne par forme ; `Pris` et `Vols retirés` y sont côte à côte, dans l'ordre de la bibliothèque : rien ne les classe.
 - **Ce qui n'est pas montré est compté** sous chaque table : les plays que personne n'a joués, et [ceux dont personne n'a écrit la ligne](#reponses). Le contre et les Units ne sont que dans le fichier.
+- **[Ce que chaque play apporte et coûte](#etiquette)** suit la table, en points, quand son poids a ses huit sommes ; les plays joués qui ne les ont pas sont comptés dessous. Si aucun ne les a, rien n'est montré :
+
+```text
+ river-ward-detective-on-the-hunt → zetatech-faceplate (1>0:equipped) : value 38
+   apporte : gagne des cartes (30), gagne de la Power (20), retire des €$ à l'adversaire (15), gagne des Gigs (15), retire des Gigs à l'adversaire (5)
+   coûte : laisse l'adversaire gagner des cartes (35), laisse l'adversaire gagner de la Power (12)
+```
 
 <a id="api"></a>
 ## Lire le livre par l'API
@@ -1245,6 +1259,14 @@ Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur,
 | `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
 
 **Une position à la fois** : un playbook pèse jusqu'à 3,3 Mo, une position en est un seizième quand la liste a affronté huit signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
+
+<a id="api-etiquette"></a>
+**`label` est la seule clef calculée**, sur les deux routes : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.
+
+```json
+{"brings": [{"gain": "cardsGained", "points": 30, "says": "gagne des cartes"}],
+ "costs": [{"gain": "rivalPowerGained", "points": 12, "says": "laisse l'adversaire gagner de la Power"}]}
+```
 
 <a id="adresse"></a>
 ### Ce qui désigne un play dans une adresse

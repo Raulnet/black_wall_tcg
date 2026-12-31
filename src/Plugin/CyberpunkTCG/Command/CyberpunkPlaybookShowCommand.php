@@ -131,11 +131,42 @@ final class CyberpunkPlaybookShowCommand extends Command
                 $io->table($headers, $rows);
             }
         }
+        self::labels($io, $table->labels($signature, $position));
         $silent = $table->silent($signature, $position);
         $io->writeln(\sprintf(
             'Pas montrés : %d play(s) que personne n\'a joués, %d dont aucune campagne n\'a écrit la ligne.',
             $silent['never'],
             $silent['unwritten'],
         ));
+    }
+
+    /**
+     * Nothing at all when no weight carries its sums.
+     *
+     * @param array{labels: list<array{play: string, value: int, brings: string, costs: string}>, without: int} $of
+     */
+    private static function labels(SymfonyStyle $io, array $of): void
+    {
+        if ([] === $of['labels']) {
+            return;
+        }
+        $io->writeln([
+            'Ce que ces plays apportent et coûtent, en points. « Coûte » ne dit pas que le play en est la cause.',
+            '',
+        ]);
+        foreach ($of['labels'] as ['play' => $play, 'value' => $value, 'brings' => $brings, 'costs' => $costs]) {
+            $io->writeln([
+                \sprintf(' %s : value %d', $play, $value),
+                '   apporte : '.$brings,
+                '   coûte : '.$costs,
+            ]);
+        }
+        $io->newLine();
+        if (0 !== $of['without']) {
+            $io->writeln(\sprintf(
+                'Sans ces deux listes : %d play(s) joués, dont une campagne n\'a pas relevé ce qu\'ils rapportent.',
+                $of['without'],
+            ));
+        }
     }
 }

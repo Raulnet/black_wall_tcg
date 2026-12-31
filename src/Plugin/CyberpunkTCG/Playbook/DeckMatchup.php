@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboDefinition;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboKey;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCounters;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisGains;
 
 /**
  * What ONE campaign says of a deck list against one signature, at one position (cyberpunk E17/3.2,
@@ -131,7 +132,8 @@ final readonly class DeckMatchup
     }
 
     /**
-     * The chains with the numbers of the index, and what the index has no column for: the Units and the counters.
+     * The chains with the numbers of the index, and what the index has no column for: the Units, what a chain
+     * brings in and the counters.
      *
      * @param list<array<string, mixed>>    $suites
      * @param array{string, string, string} $at     the seat, the signature it faces, its position
@@ -142,6 +144,7 @@ final readonly class DeckMatchup
      */
     private static function indexed(array $suites, IndexedCampaign $indexed, array $at): array
     {
+        $beside = array_flip([...PlayWeight::UNITS, ...SynthesisGains::keys(), SynthesisCounters::PART]);
         $lines = [];
         foreach ($indexed->rows as $row) {
             if ($at === [$row['seat'], $row['rival_signature'], $row['position']]) {
@@ -160,7 +163,7 @@ final readonly class DeckMatchup
                 'games' => (int) $line['games'],
                 'wins' => (int) $line['wins'],
                 'value' => ['total' => (int) $line['value_total'], 'inWins' => (int) $line['value_in_wins']],
-            ] + array_intersect_key($suite, array_flip([...PlayWeight::UNITS, SynthesisCounters::PART]));
+            ] + array_intersect_key($suite, $beside);
         }
 
         return $chains;

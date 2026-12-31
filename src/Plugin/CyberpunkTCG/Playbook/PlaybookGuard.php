@@ -7,11 +7,12 @@ namespace App\Plugin\CyberpunkTCG\Playbook;
 use App\Plugin\CyberpunkTCG\Simulation\CampaignCombos;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\ComboLinks;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCounters;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisGains;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 
 /**
  * The guard of a playbook (cyberpunk E17/3.2, `document/playbook/README.md#garde-playbook`): what the document says and its
- * schema cannot hold. It reads one the schema accepts, in `2.0`, beside the library it comes from.
+ * schema cannot hold. It reads one the schema accepts, in any version of {@see PlaybookFormat}, beside the library it comes from.
  */
 final class PlaybookGuard
 {
@@ -25,6 +26,9 @@ final class PlaybookGuard
     {
         if (DeckPlaybook::fingerprint($playbook) !== $playbook['fingerprint']) {
             yield '$.fingerprint' => 'pas celle de son contenu';
+        }
+        if (PlaybookFormat::of($playbook) !== $playbook['format']) {
+            yield '$.format' => 'pas celui de ce qu\'il porte';
         }
         if ($library['fingerprint'] !== $playbook['library']) {
             yield '$.library' => 'pas celle de cette bibliothèque';
@@ -48,7 +52,7 @@ final class PlaybookGuard
                         $campaigns = array_column($playbook['matchups'][$at][$position]['campaigns'], 'id');
                         $where = \sprintf('%s[%d].%s', $path, $at, $position);
                         yield from 'plays' === $key
-                            ? self::play($row, $answers[$position], $campaigns, $where)
+                            ? self::play($row, $answers[$position], $campaigns, $playbook['points'], $where)
                             : self::start($row, $answers[$position], $campaigns, $plays, $where);
                     }
                 }
@@ -119,11 +123,17 @@ final class PlaybookGuard
      * @param array<string, mixed> $play
      * @param array<string, mixed> $answer
      * @param list<string>         $campaigns those of its matchup
+     * @param array<string, int>   $points
      *
      * @return iterable<string, string>
      */
-    private static function play(array $play, array $answer, array $campaigns, string $path): iterable
-    {
+    private static function play(
+        array $play,
+        array $answer,
+        array $campaigns,
+        array $points,
+        string $path,
+    ): iterable {
         if ('weighed' !== $answer['answer']) {
             return;
         }
@@ -134,6 +144,10 @@ final class PlaybookGuard
         }
         foreach (isset($answer['games']) ? [$answer] : $answer[SynthesisCounters::PART] as $weight) {
             yield from self::sum($weight, $campaigns, $path);
+        }
+        $fault = isset($answer['games']) ? SynthesisGains::fault($answer, $points) : null;
+        if (null !== $fault) {
+            yield $path.'.value' => $fault;
         }
     }
 

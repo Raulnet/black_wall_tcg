@@ -16,7 +16,8 @@ use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
 /**
  * The book of Cyberpunk TCG over the API (cyberpunk E17/4.2, `document/playbook/README.md#api`): the playbook of a
  * list, one matchup and one position at a time, and a play across the lists. Every weight is served as its file holds
- * it: nothing is added up or ranked.
+ * it: nothing is added up or ranked. What a chain brings and costs is said beside, when its weight carries its sums
+ * ({@see ChainLabel}).
  */
 final readonly class CyberpunkPlaybook implements PlaybookInterface
 {
@@ -56,7 +57,9 @@ final readonly class CyberpunkPlaybook implements PlaybookInterface
         return $head + [
             'opponent' => $opponent,
             'position' => $position,
-            'plays' => array_map(static fn (array $play): array => self::addressed($at($play)), $playbook['plays']),
+            'plays' => array_map(static fn (array $play): array => self::addressed(
+                self::labelled($at($play), $playbook['points']),
+            ), $playbook['plays']),
             'starts' => array_map($at, $playbook['starts']),
         ];
     }
@@ -116,8 +119,26 @@ final readonly class CyberpunkPlaybook implements PlaybookInterface
 
         return [
             'answer' => $written ? 'weighed' : PlayWeight::UNWRITTEN['answer'],
-            'matchups' => $weighed['matchups'],
+            'matchups' => array_map(static fn (array $matchup): array => array_map(
+                static fn (array|string $of): array|string => \is_array($of)
+                    ? self::labelled($of, $playbook['points'])
+                    : $of,
+                $matchup,
+            ), $weighed['matchups']),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $answer of a play, in one matchup and one position
+     * @param array<string, int>   $points
+     *
+     * @return array<string, mixed> with its label, when it has one
+     */
+    private static function labelled(array $answer, array $points): array
+    {
+        $label = ChainLabel::of($answer, $points);
+
+        return null === $label ? $answer : $answer + ['label' => $label];
     }
 
     /**

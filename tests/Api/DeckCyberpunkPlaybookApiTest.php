@@ -123,6 +123,30 @@ final class DeckCyberpunkPlaybookApiTest extends WebTestCase
         self::assertNotContains(self::OTHER, $answer['withoutPlaybook']);
     }
 
+    /** Cyberpunk E18/2.6: beside the weight that carries its sums, on both routes, and nowhere else. */
+    public function test_a_weight_that_carries_its_sums_says_what_the_chain_brings_and_costs(): void
+    {
+        $campaigns = [ShortCampaign::gaining(), ShortCampaign::played(seed: 13)];
+        $library = (new PlayLibrary())->of($campaigns, DiscardedPlays::none());
+        $this->put(BookFiles::LIBRARY, PlayLibrary::text($library));
+        $written = DeckPlaybook::text(ShortCampaign::derive($campaigns, $library));
+        $this->put(BookFiles::playbook(ShortCampaign::STUDIED), $written);
+        ['row' => $row, 'label' => $label] = ShortCampaign::gained();
+
+        $path = self::API . '/playbooks/yyr_river?opponent=bbg&position=first';
+        ['plays' => $plays, 'starts' => $starts] = $this->call(200, 'GET', $path);
+        $labelled = array_values(array_filter($plays, static fn (array $play): bool => isset($play['label'])));
+        self::assertSame([$row['cards']], array_column($labelled, 'cards'));
+        self::assertSame($label, $labelled[0]['label']);
+        self::assertSame($row['cardsGained'], $labelled[0]['cardsGained']);
+        self::assertSame([], array_column($starts, 'label'));
+
+        $play = $this->call(200, 'GET', self::API . '/plays/' . $labelled[0]['id']);
+        self::assertSame($label, $play['lists'][0]['matchups'][0]['first']['label']);
+        self::assertArrayNotHasKey('label', $play['lists'][0]['matchups'][0]['second']);
+        self::assertStringNotContainsString('"label"', $written);
+    }
+
     /** One campaign wrote the line of a play, the other list has its cards: unwritten, which is not a zero. */
     public function test_a_play_no_campaign_wrote_for_a_list_is_unwritten(): void
     {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Playbook;
 
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisCounters;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisGains;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisRows;
 
 /**
@@ -39,7 +40,7 @@ final class PlayWeight
         $marks = array_values(array_merge(...array_column($rows, SynthesisCounters::PART)));
 
         return ['answer' => 'weighed', 'campaigns' => self::ids($wrote)]
-            + self::sums($rows, ['games', 'wins', 'value', ...self::UNITS])
+            + self::sums($rows, ['games', 'wins', 'value', ...self::UNITS, ...SynthesisGains::keys()])
             // Every campaign counted the counters: a chain without a mark did none.
             + ([] === $marks ? [] : [SynthesisCounters::PART => array_map(
                 self::counter(...),

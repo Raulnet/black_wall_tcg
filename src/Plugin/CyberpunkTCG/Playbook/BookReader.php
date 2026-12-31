@@ -29,7 +29,7 @@ final readonly class BookReader
      */
     public function library(): array
     {
-        return $this->read(BookFiles::LIBRARY, PlayLibrary::FORMAT) ?? throw new PlaybookRefused(
+        return $this->read(BookFiles::LIBRARY, [PlayLibrary::FORMAT]) ?? throw new PlaybookRefused(
             PlaybookRefusal::NoBook,
             \sprintf('Aucun livre n\'est écrit : %s l\'écrit, depuis des campagnes stockées.', self::DERIVE),
         );
@@ -44,7 +44,7 @@ final readonly class BookReader
     {
         $library = $this->library()['fingerprint'];
         /** @var Index|null $index */
-        $index = $this->read(BookFiles::INDEX, PlayIndex::FORMAT);
+        $index = $this->read(BookFiles::INDEX, [PlayIndex::FORMAT]);
         if (null === $index || $library !== $index['library']) {
             throw new PlaybookRefused(PlaybookRefusal::InconsistentBook, \sprintf(
                 '%s %s : `make cyberpunk-playbook-derive ARGS=--index` l\'écrit de cette bibliothèque, sans campagne.',
@@ -69,12 +69,12 @@ final readonly class BookReader
                 \sprintf('Aucune liste « %s » sous Resources/Decks/.', $list),
             );
         }
-        $playbook = $this->read(BookFiles::playbook($list), DeckPlaybook::FORMAT) ?? throw new PlaybookRefused(
+        $playbook = $this->read(BookFiles::playbook($list), PlaybookFormat::READ) ?? throw new PlaybookRefused(
             PlaybookRefusal::NoPlaybook,
             \sprintf('La liste « %s » n\'a pas de playbook : aucune campagne du livre ne l\'étudie.', $list),
         );
         // The library is let go at once: only what it is matters here.
-        $this->together($playbook, $this->read(BookFiles::LIBRARY, PlayLibrary::FORMAT)['fingerprint'] ?? null);
+        $this->together($playbook, $this->read(BookFiles::LIBRARY, [PlayLibrary::FORMAT])['fingerprint'] ?? null);
 
         return $playbook;
     }
@@ -91,7 +91,7 @@ final readonly class BookReader
     public function playbooks(array $library): iterable
     {
         foreach ($this->files->playbooks() as $file) {
-            $playbook = $this->read($file, DeckPlaybook::FORMAT);
+            $playbook = $this->read($file, PlaybookFormat::READ);
             if (null !== $playbook) {
                 $this->together($playbook, $library['fingerprint']);
                 yield $playbook;
@@ -116,22 +116,24 @@ final readonly class BookReader
     }
 
     /**
+     * @param non-empty-list<string> $formats the versions it may be of
+     *
      * @return array<string, mixed>|null `null` when the file is not there
      *
      * @throws PlaybookRefused it is not JSON, or of another format
      */
-    private function read(string $file, string $format): ?array
+    private function read(string $file, array $formats): ?array
     {
         $text = $this->files->text($file);
         if (null === $text) {
             return null;
         }
         $read = json_decode($text, true);
-        if (!\is_array($read) || $format !== ($read['format'] ?? null)) {
+        if (!\is_array($read) || !\in_array($read['format'] ?? null, $formats, true)) {
             throw new PlaybookRefused(PlaybookRefusal::InconsistentBook, \sprintf(
                 '%s ne se lit pas : ce n\'est pas du JSON au format `%s`. %s le réécrit.',
                 $file,
-                $format,
+                implode('`, `', $formats),
                 self::DERIVE,
             ));
         }
