@@ -117,7 +117,7 @@ final class JourneysExampleTest extends TestCase
         self::assertCount(7, $pools);
         self::assertSame($plays, $example['plays'], 'La bibliothèque a été redérivée : journeys-example.json et '
             .'`document/playbook/README.md#exemple-parcours` sont à refaire depuis elle.');
-        self::assertSame([26, 26], [$example['deck']['named'], $example['opponent']['named']]);
+        self::assertSame([35, 35], [$example['deck']['named'], $example['opponent']['named']]);
     }
 
     public function testItIsWhatItsThreeGamesSay(): void

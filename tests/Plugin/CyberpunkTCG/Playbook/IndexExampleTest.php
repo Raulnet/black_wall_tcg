@@ -138,7 +138,7 @@ final class IndexExampleTest extends TestCase
     }
 
     /** What the document says of the example. */
-    public function testTheTwelvePlaysOfRiverWardAndZetatech(): void
+    public function testTheSeventeenPlaysOfRiverWardAndZetatech(): void
     {
         $counts = $orders = $intentions = [];
         foreach (self::example()['pools'] as $pool) {
@@ -147,10 +147,10 @@ final class IndexExampleTest extends TestCase
             $orders[$name] = \count(array_unique(array_column($pool['plays'], 'cards'), \SORT_REGULAR));
             $intentions[$name] = \count(array_unique(array_column($pool['plays'], 'intention'), \SORT_REGULAR));
         }
-        $twelve = self::RIVER.' '.self::ZETATECH;
+        $seventeen = self::RIVER.' '.self::ZETATECH;
 
-        self::assertSame([1, 2, 4, 12], array_values($counts));
-        self::assertSame([12, 9, 1], [$counts[$twelve], $orders[$twelve], $intentions[$twelve]]);
+        self::assertSame([1, 3, 13, 17], array_values($counts));
+        self::assertSame([17, 12, 1], [$counts[$seventeen], $orders[$seventeen], $intentions[$seventeen]]);
         self::assertSame(2, $intentions[self::MANDIBULAR.' '.self::RIVER]);
     }
 
