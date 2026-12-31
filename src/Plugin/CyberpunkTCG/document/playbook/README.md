@@ -1481,7 +1481,7 @@ Une table par signature adverse et par position, lue des fichiers, sans base ([`
 <a id="api"></a>
 ## Lire le livre par l'API
 
-Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur, et recopient chaque poids sans rien additionner ni classer. Les chemins sont ceux de n'importe quel jeu : le Core trouve celui qui sert un livre
+Cinq lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur, et recopient chaque nombre sans rien additionner ni classer ; seule la réponse à une main se calcule. Les chemins sont ceux de n'importe quel jeu : le Core trouve celui qui sert un livre
 ([`PlaybookInterface`](../../../../Core/Contract/PlaybookInterface.php)), et [`CyberpunkPlaybook`](../../Playbook/CyberpunkPlaybook.php) répond pour celui-ci.
 
 | `GET` | Ce qu'elle rend |
@@ -1489,11 +1489,14 @@ Deux lectures, un compte demandé. Elles lisent les fichiers, ni base ni moteur,
 | `/api/cyberpunk_tcg/playbooks/yyr_river` | `deck`, `library`, `points`, `matchups` et `discarded` [du fichier](#playbook) : contre qui cette liste a été pesée |
 | `/api/cyberpunk_tcg/playbooks/yyr_river?opponent=bbg&position=first` | les mêmes, et `plays` et `starts` à cette position : chaque play et [sa réponse](#reponses), chaque début avec sa ligne et ses issues |
 | `/api/cyberpunk_tcg/plays/938aa89e60fe` | un play [à travers les listes](#a-travers) |
+| `/api/cyberpunk_tcg/playbooks/yyr_river/plans?opponent=bbg&position=first` | [les plans d'une liste](#api-plans) |
+| `/api/cyberpunk_tcg/playbooks/yyr_river/hand?position=first&hand=…` | [la réponse pour une main](#api-main) |
+| `/api/cyberpunk_tcg/plays?cards=zetatech-faceplate` | [les pools et les plays](#api-index) que des cartes ouvrent |
 
 **Une position à la fois** : un playbook pèse jusqu'à 9,4 Mo, une position en est un quatorzième quand la liste a affronté sept signatures. `opponent` et `position` vont ensemble. Une liste de la communauté garde son dossier : `playbooks/community/…`.
 
 <a id="api-etiquette"></a>
-**`label` est la seule clef calculée**, sur les deux routes : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.
+**`label` est la seule clef calculée** des deux premières routes, celles des poids : [ce que la chaîne apporte et coûte](#etiquette), à côté des nombres d'un poids qui a ses huit sommes, et absente sinon. `brings` et `costs` sont deux listes, du plus grand au plus petit ; `gain` nomme la somme.
 
 ```json
 {"brings": [{"gain": "cardsGained", "points": 30, "says": "gagne des cartes"}],
@@ -1527,6 +1530,50 @@ Les cartes, une espace entre deux ; ` | ` ; les liens dans leur ordre, une espac
 - **`discarded` se demande avant `no_access`**, [comme dans les fichiers](#reponses) : un play écarté pour tous l'est aussi pour une liste qui n'a pas ses cartes.
 - **`withoutPlaybook`** nomme les listes suivies, hors communauté, qui n'ont pas de playbook : personne ne sait ce qu'elles diraient, ce n'est pas `no_access`.
 
+<a id="api-plans"></a>
+### Les plans d'une liste
+
+| Paramètres | Ce que la route rend |
+|---|---|
+| aucun | `deck`, `library`, `named`, et pour chaque signature, puis pour le [généraliste](#generaliste), [ce que chaque position répond](#plan-reponse), ses plans seulement comptés, `total` |
+| `position=first` | les plans **généralistes** à cette position ; `opponent` vaut `null` |
+| `opponent=bbg&position=first` | les plans contre cette signature |
+
+- **Vingt plans à la fois**, dans [l'ordre du livre](#combien-de-plans) : `limit` en demande d'autres, cent au plus, et `offset` dit par quel rang commencer. Cent plans contre une signature font 85 à 120 ko, et le généraliste en a jusqu'à 352. Après le dernier, `plans` est vide.
+- **`rank` est ajouté à chaque plan** ; le reste est [celui du fichier](#ligne-plan). C'est le rang que donne la réponse à une main : `offset=7&limit=1` rend le plan 7, chez l'adversaire que nomme `answer.plans`, ou sans `opponent` s'il dit `generalist`.
+- **Une position `unwritten`** n'a que cette réponse, sans nombre ni plans.
+
+<a id="api-main"></a>
+### La réponse pour une main
+
+Elle rend ce que `make cyberpunk-playbook-hand` écrit avec `--format=json`, [par le même calcul](#demander), entière : `list`, `opponent`, `position`, `hand`, `board`, `faceDown`, `answer`, `sample`.
+
+| Paramètre | Ce qu'il dit |
+|---|---|
+| `position` | `first` ou `second`, toujours demandée |
+| `hand` | six cartes par leur slug, séparées par une virgule, répétées comme elles sont en main |
+| `opponent` | contre cette signature ; sans elle, tous adversaires confondus |
+| `board` | les Legends qui sont là ; sans lui, les trois ; vide, aucune |
+| `faceUp` | celles du board déjà retournées |
+
+- **Une main de six cartes qui n'a qu'une partie d'un plan a sa réponse** : `missing` nomme ce qui manque et sa chance, sur un plan ouvert comme sur [une croyance](#croyance).
+- **Une main de moins de six cartes est refusée**, comme par la commande : le livre ne répond qu'au mulligan.
+- **Chaque faute est une entrée de `error.violations`**, `{"message": "nope : 1 en main, 0 dans le main deck"}` ; `error.message` donne le main deck et les Legends.
+
+<a id="api-index"></a>
+### Des cartes à leurs plays
+
+`cards` prend une carte ou plusieurs, une main et un board par exemple. La réponse est [celle de l'index](#pool-approche) :
+
+| Clef | Ce qu'elle porte |
+|---|---|
+| `library`, `cards` | la bibliothèque, et les cartes demandées, chacune une fois |
+| `withoutPlay` | celles qui ne sont dans aucun play du livre, ou dont le slug est mal écrit : l'index ne les distingue pas |
+| `complete` | les pools complets, chacun avec ses `plays` et l'`id` de chacun, [son adresse](#adresse) |
+| `approached` | les pools approchés : `cards`, `missing`, et `count`, combien de plays |
+
+**D'une carte à ses pools, puis d'un pool à ses plays** : on demande la carte, on choisit un pool, et on demande les cartes de ce pool. *Zetatech Faceplate* approche ainsi 373 pools en 64 ko ; leurs 908 plays en feraient environ 300.
+
 <a id="refus"></a>
 ### Ce qui n'est pas servi
 
@@ -1534,10 +1581,11 @@ Les cartes, une espace entre deux ; ` | ` ; les liens dans leur ordre, une espac
 |---|---|
 | la liste n'a pas de playbook | `404 NO_PLAYBOOK` |
 | aucune liste ne porte ce nom | `404 UNKNOWN_LIST` |
+| la liste a un playbook, sans plans ni mains : huit des dix aujourd'hui | `404 NOT_IN_PLAYBOOK` |
 | aucun livre n'est écrit, pour la route d'un play | `404 NO_BOOK` |
 | aucun play n'a cet `id` | `404 UNKNOWN_PLAY` |
-| une signature jamais affrontée, une position inconnue, l'une sans l'autre, un autre paramètre | `422 INVALID_QUESTION` ; le message dit les signatures |
-| un playbook ne sort pas de la bibliothèque écrite, ou un fichier ne se lit pas | `409 INCONSISTENT_BOOK` ; [redériver](#deriver) les remet ensemble |
+| une signature jamais affrontée, une position inconnue ou absente, une main refusée, aucune carte, un autre paramètre | `422 INVALID_QUESTION` ; le message dit ce qui se demande |
+| un playbook ou l'index ne sort pas de la bibliothèque écrite, ou un fichier ne se lit pas | `409 INCONSISTENT_BOOK` ; [redériver](#deriver) les remet ensemble |
 | le jeu ne sert pas de livre, ou n'existe pas | `404 UNSUPPORTED_GAME`, `404 UNKNOWN_GAME` |
 | pas de compte | `401 UNAUTHENTICATED` |
 
