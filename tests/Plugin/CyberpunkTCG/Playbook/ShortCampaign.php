@@ -83,6 +83,52 @@ final class ShortCampaign
         }, $seed, ['synthesis' => ['combos', 'starts', 'counters', 'rival_plays', 'units', 'gains']], 5, $game, $scenario);
     }
 
+    /**
+     * The same campaign, had the second pass of the series played it (cyberpunk E18/2.7): the sums, and the parts that pass
+     * alone asks. What it would have written of the journeys is left out: no playbook reads it yet.
+     *
+     * @param (\Closure(array<string, mixed>): array<string, mixed>)|null $change   of its synthesis, afterwards
+     * @param array<string, mixed>                                        $settings of its configuration
+     */
+    public static function replayed(
+        ?\Closure $change = null,
+        int $seed = 1001,
+        ?Game $game = null,
+        ?string $scenario = null,
+        array $settings = [],
+    ): SimulationCampaign {
+        $of = self::gaining($change, $seed, $game, $scenario);
+        $configuration = $of->getConfiguration();
+        array_push($configuration['synthesis'], 'journeys', 'after', 'opening_hand');
+
+        return (new SimulationCampaign($of->getGame(), $settings + $configuration, $seed, $scenario))
+            ->setSettings($of->getSettings())
+            ->setSynthesis($of->getSynthesis());
+    }
+
+    /**
+     * The same campaign, had it studied *hanako_control_bbg* against *yyr_river* and *ola_rrg*: a list that is alone under
+     * its signature, so read as an opponent too. The variants are those of {@see played()}, seen from the other seat.
+     */
+    public static function faced(int $seed = 12, ?Game $game = null, ?string $scenario = null): SimulationCampaign
+    {
+        return self::played(static function (array $synthesis): array {
+            $synthesis['opponents'][0] = ['signature' => 'yyr', 'lists' => [self::STUDIED]] + $synthesis['opponents'][0];
+            // In the order of the signatures.
+            $synthesis['opponents'] = array_reverse($synthesis['opponents']);
+
+            return $synthesis;
+        }, $seed, [
+            'deck' => 'hanako_control_bbg',
+            'opponents' => ['lists' => [self::STUDIED, 'ola_rrg']],
+            'variants' => [
+                ['deckHand' => 'keep', 'opponentHand' => 'keep', 'first' => 'opponent'],
+                ['deckHand' => 'keep', 'opponentHand' => 'mulligan', 'first' => 'opponent'],
+                ['deckHand' => 'keep', 'opponentHand' => 'keep', 'first' => 'deck'],
+            ],
+        ], 5, $game, $scenario);
+    }
+
     /** @return array<string, mixed> *River Ward* then *Zetatech*, of `gains-example.json`: its `row` and its `label` */
     public static function gained(): array
     {

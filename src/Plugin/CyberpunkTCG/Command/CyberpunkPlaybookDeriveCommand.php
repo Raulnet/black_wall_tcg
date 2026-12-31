@@ -10,6 +10,8 @@ use App\Core\Simulation\Repository\SimulationCampaignRepository;
 use App\Core\Simulation\SimulationCampaignStatus;
 use App\Plugin\CyberpunkTCG\CyberpunkGame;
 use App\Plugin\CyberpunkTCG\Playbook\BookFiles;
+use App\Plugin\CyberpunkTCG\Playbook\DerivedBook;
+use App\Plugin\CyberpunkTCG\Playbook\PlayedCampaign;
 use App\Plugin\CyberpunkTCG\Playbook\StoredBook;
 use App\Plugin\CyberpunkTCG\Playbook\WrittenIndex;
 use App\Plugin\CyberpunkTCG\Simulation\CyberpunkCampaignLists;
@@ -32,8 +34,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * - **`--deck`** derives the library, its index and that playbook alone, and names the others when they no longer go
  *   with it;
  * - **`--index`** writes the index alone, from the library on the disk ({@see WrittenIndex}): no database is read;
- * - **`--dry-run`** says what it would write; **`--check`** does too, and exits `1` when a tracked file differs, is
- *   missing or is one too many.
+ * - **`--dry-run`** says what it would write, and which campaigns each list is derived from
+ *   ({@see DerivedBook::sources()});
+ * - **`--check`** says what it would write too, and exits `1` when a tracked file differs, is missing or is one too
+ *   many.
  */
 #[AsCommand(
     name: 'cyberpunk:playbook:derive',
@@ -76,7 +80,8 @@ final class CyberpunkPlaybookDeriveCommand extends Command
         }
         $scenario = $input->getOption('scenario') ?? SeriesPlan::scenarioOf(\count($this->lists->tracked()));
         try {
-            $texts = $alone ? $this->index->texts() : $this->book->of($this->game($scenario), $scenario, $deck);
+            $book = $alone ? null : $this->book->of($this->game($scenario), $scenario, $deck);
+            $texts = $book->texts ?? $this->index->texts();
         } catch (\InvalidArgumentException|PlaybookRefused $refused) {
             $io->error([
                 $refused->getMessage(),
@@ -89,8 +94,39 @@ final class CyberpunkPlaybookDeriveCommand extends Command
         $gone = null === $deck && !$alone ? array_diff($this->files->playbooks(), array_keys($texts)) : [];
         $texts += array_fill_keys($gone, null);
         $io->writeln($alone ? 'Depuis '.BookFiles::LIBRARY : \sprintf('Scénario %s', $scenario));
+        if (null !== $book && true === $input->getOption('dry-run')) {
+            self::sources($io, $book, null === $deck);
+        }
 
         return $this->settled($io, $input, $texts);
+    }
+
+    /**
+     * The campaigns each playbook reads, and those it leaves aside, by their number in the database.
+     *
+     * @param bool $whole every playbook was derived: a campaign none of them reads can be told
+     */
+    private static function sources(SymfonyStyle $io, DerivedBook $book, bool $whole): void
+    {
+        $said = static fn (array $campaigns): string => implode(', ', array_map(
+            static fn (PlayedCampaign $of): string => \sprintf('%d%s', $of->number, $of->secondPass ? '*' : ''),
+            $campaigns,
+        )) ?: '—';
+        $rows = $read = [];
+        foreach ($book->sources() as $list => ['own' => $own, 'faced' => $faced, 'left' => $left]) {
+            $rows[] = [$list, $said($own), $said($faced), $said($left)];
+            foreach ([...$own, ...$faced] as $campaign) {
+                $read[$campaign->number] = true;
+            }
+        }
+        $io->table(['Liste', 'Ses campagnes', 'Lue comme adversaire dans', 'Les siennes, laissées'], $rows);
+        $io->writeln('* : seconde passe. Une liste qui en a une se dérive d\'elle seule.');
+        if ($whole) {
+            $io->writeln('Dans aucun playbook : '.$said(array_values(array_filter(
+                $book->campaigns,
+                static fn (PlayedCampaign $of): bool => !isset($read[$of->number]),
+            ))).'. La bibliothèque lit toutes les campagnes.');
+        }
     }
 
     /**

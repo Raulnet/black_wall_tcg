@@ -32,7 +32,8 @@ final readonly class DeckPlaybook
     /**
      * @param string                    $list      the name of a file of `Resources/Decks/`, without its extension
      * @param array<string, mixed>      $library   {@see PlayLibrary::of()}
-     * @param iterable<IndexedCampaign> $campaigns every one the library cites, in the order they were stored; each is let go
+     * @param iterable<IndexedCampaign> $campaigns every one the library cites, in the order they were stored; each is
+     *                                             let go, and {@see CampaignChoice} says which ones this list reads
      * @param list<Discarded>           $discarded the plays set aside for this list alone
      *
      * @return array<string, mixed>
@@ -122,28 +123,37 @@ final readonly class DeckPlaybook
      */
     private function matchups(string $list, array $cited, iterable $campaigns): DeckMatchups
     {
-        $matchups = new DeckMatchups();
-        $read = [];
+        $played = $found = [];
         foreach ($campaigns as $indexed) {
             $refusal = self::refusal($indexed->campaign);
-            $id = null === $refusal ? LibraryCampaign::cited($indexed->campaign)['id'] : null;
-            if (null === $id || !\in_array($id, $cited, true)) {
-                throw new \InvalidArgumentException(null !== $refusal
-                    ? $refusal.LibraryCampaign::WAY_OUT
-                    : \sprintf('La bibliothèque ne cite pas la campagne `%s`.', $id));
+            if (null !== $refusal) {
+                throw new \InvalidArgumentException($refusal.LibraryCampaign::WAY_OUT);
             }
-            $read[] = $id;
+            $campaign = PlayedCampaign::of($indexed->campaign);
+            if (!\in_array($campaign->id, $cited, true)) {
+                throw new \InvalidArgumentException(
+                    \sprintf('La bibliothèque ne cite pas la campagne `%s`.', $campaign->id),
+                );
+            }
+            $played[] = $campaign;
             $studied = $this->lists->deck($indexed->campaign->getConfiguration())['signature'];
             foreach (DeckMatchup::in($list, $indexed, $studied) as $matchup) {
-                $matchups->add($matchup);
+                $found[] = [$campaign, $matchup];
             }
         }
-        $missing = array_diff($cited, $read);
+        $missing = array_diff($cited, array_column($played, 'id'));
         if ([] !== $missing) {
             throw new \InvalidArgumentException(\sprintf(
                 'La bibliothèque cite des campagnes qui ne sont pas données : `%s`.',
                 implode('`, `', $missing),
             ));
+        }
+        $choice = new CampaignChoice($played);
+        $matchups = new DeckMatchups();
+        foreach ($found as [$campaign, $matchup]) {
+            if ($choice->enters($list, $campaign)) {
+                $matchups->add($matchup);
+            }
         }
         if ([] === $matchups->signatures()) {
             throw new \InvalidArgumentException(\sprintf('Aucune campagne de la bibliothèque n\'a joué `%s`.', $list));

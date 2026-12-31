@@ -231,6 +231,7 @@ n'additionne et ne classe rien, donc [l'index](../engine/combos.md#index) ne lui
 - **Est refusée, avec son nom**, et arrête tout, une campagne que `mcts` n'a pas jouée des deux côtés, qui compte des combos et non des chaînes, ou qui n'a pas demandé `combos` et `starts` : sans `starts`, des dérives manqueraient sans que rien le
   dise. Sans `counters`, elle entre, et ses chaînes n'ont pas de catégorie.
 - **Une campagne qui n'est pas finie** est passée sous silence.
+- **Toutes les autres sont lues, même celles [qu'aucun playbook ne lit](#choix-campagnes)** : un play découvert une fois ne sort pas du livre quand une liste est rejouée.
 - **[Les plays écartés pour tous](#ecarter)** y restent, à l'état `discarded` ; `PlayLibrary::of()` les demande toujours, pour qu'on ne puisse pas les oublier.
 - **Les mêmes campagnes, dans le même ordre, et les mêmes écarts donnent le même fichier**, à l'octet.
 
@@ -759,6 +760,22 @@ Une autre carte a suivi la première, puis la ligne a été tenue, dans toutes l
 
 Un DRIFT dont il ne reste aucune partie n'est pas écrit aujourd'hui ; [il devra l'être](#drift-tenu), à part.
 
+<a id="choix-campagnes"></a>
+**Une liste choisit ses campagnes** ([ADR 0977](../../../../../docs/adr/0977-les-trois-lectures-de-la-serie-rejouee-sont-validees-les-deux-listes-rejouees-se-derivent-de-leurs-seules-campagnes.md)), par une règle et jamais par un nom ou un numéro écrit à la main ([`CampaignChoice`](../../Playbook/CampaignChoice.php)). Une campagne de [la seconde passe](../study/playbook/README.md#passes) se reconnaît à ce qu'elle a demandé [le parcours](#parcours), `journeys`.
+
+| La liste | Son playbook sort |
+|---|---|
+| a au moins une campagne de la seconde passe | de celles-là seules : ni ses autres campagnes, ni celles où elle était l'adversaire |
+| n'en a pas | de toutes les siennes, et de celles où elle était l'adversaire, **jamais d'une seconde passe** |
+
+- **Toute la liste sort du même choix** : poids, débuts, matchups et campagnes citées. Chaque poids d'une liste rejouée a donc [ses huit sommes](#pese), que la seconde passe demande toujours.
+- **La première passe d'une liste rejouée ne lui sert plus.** Une autre liste, qui y était l'adversaire, la lit encore si elle a été étudiée à la même graine, donc dans la même série. Exemple : *yyr_river* est jouée aux graines 31 et 32, puis rejouée ; *gig_control_ggy*, étudiée à la graine 31, garde la première et pas la seconde. Rejouer une liste ne retire ainsi aux autres aucune partie de leur série.
+- **Une seule graine suffit** : une seconde passe courte remplace une première passe plus longue.
+- **Plusieurs secondes passes d'une liste s'additionnent**, comme [deux campagnes quelconques](#deux-campagnes) ; ce qui doit être pareil ne se compare qu'entre les campagnes choisies.
+- **Un play nommé que personne n'a joué pèse un vrai zéro**, ses huit sommes à zéro comprises. Son nom seul ne le fait pas entrer dans la bibliothèque.
+- **La bibliothèque, elle, lit [toutes les campagnes](#derivee)**, et son `weighedBy` peut nommer une campagne qu'aucun playbook ne cite.
+- **Sans seconde passe, rien n'est laissé.** [`--dry-run`](#deriver) dit le choix, liste par liste.
+
 <a id="deux-campagnes"></a>
 **Deux campagnes du même matchup s'additionnent** si [ce qui doit être pareil](../engine/combos.md#additionner) l'est.
 
@@ -1151,7 +1168,7 @@ Les six parties de [l'exemple d'un plan](#exemple-plan) ne pouvaient pas servir 
 ## Écrire le livre
 
 ```bash
-make cyberpunk-playbook-derive ARGS=--dry-run        # ce qui changerait, sans rien écrire
+make cyberpunk-playbook-derive ARGS=--dry-run        # de quelles campagnes sort chaque liste, et ce qui changerait
 make cyberpunk-playbook-derive                       # écrit la bibliothèque, son index et tous les playbooks
 make cyberpunk-playbook-derive ARGS="--deck=yyr"     # la bibliothèque, son index et ce seul playbook
 make cyberpunk-playbook-derive ARGS=--index          # l'index seul, de la bibliothèque écrite, sans base
@@ -1161,6 +1178,7 @@ make cyberpunk-playbook-derive-check                 # n'écrit rien, sort non n
 `cyberpunk:playbook:derive` ([`StoredBook`](../../Playbook/StoredBook.php)) lit les campagnes finies d'un [scénario](../engine/campaign.md#scenario) : `playbook-10-lists`, celui de [la série](../study/playbook/README.md), ou celui que `--scenario=` nomme. Elle ne joue rien et n'interroge pas le moteur.
 
 - **Un playbook par liste qu'une campagne étudie.** Une liste qui n'y est qu'adversaire n'en a pas.
+- **`--dry-run` dit d'où sort chaque liste** ([la règle](#choix-campagnes)) : ses campagnes, celles où elle est lue comme adversaire, et les siennes qu'elle laisse, par leur numéro en base, `*` pour une seconde passe. Une ligne nomme ensuite celles qui ne servent à aucun playbook.
 - **Tout est dérivé avant d'écrire** : une erreur laisse les fichiers comme ils étaient. Rejouée sur les mêmes campagnes, elle ne change aucun fichier.
 - **Un playbook qu'aucune campagne n'étudie plus est supprimé**, et le tableau le dit « en trop » : la bibliothèque qu'il cite n'existe plus.
 - **`--deck=` redérive aussi la bibliothèque.** Si elle change, les autres playbooks ne vont plus avec elle : la commande les nomme, et les laisse.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Playbook;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Simulation\Entity\SimulationCampaign;
 
 /**
  * The whole book from the campaigns stored under a scenario (cyberpunk E17/4.1,
@@ -26,15 +27,14 @@ final readonly class StoredBook
     /**
      * @param string|null $only the library, its index, and the playbook of this list alone
      *
-     * @return non-empty-array<string, string> the texts, by file, the library first, then its index
-     *
      * @throws \InvalidArgumentException {@see DiscardedPlaysFile::read()}, {@see PlayLibrary::of()},
      *                                   {@see StoredDeckPlaybooks::of()}, or a list no campaign studied
      */
-    public function of(Game $game, string $scenario, ?string $only = null): array
+    public function of(Game $game, string $scenario, ?string $only = null): DerivedBook
     {
         $discarded = $this->discarded->read();
-        $library = $this->library->of($this->campaigns->ofScenario($game, $scenario), $discarded);
+        $played = [];
+        $library = $this->library->of(self::noted($this->campaigns->ofScenario($game, $scenario), $played), $discarded);
         $studied = array_values(array_unique(array_column($library['campaigns'], 'deck')));
         sort($studied, \SORT_STRING);
         if (null !== $only && !\in_array($only, $studied, true)) {
@@ -54,6 +54,22 @@ final readonly class StoredBook
             $texts[BookFiles::playbook($list)] = DeckPlaybook::text($playbook);
         }
 
-        return $texts;
+        return new DerivedBook($texts, $played);
+    }
+
+    /**
+     * The same campaigns one at a time, each noted once the library took it: one it refuses stops everything.
+     *
+     * @param iterable<SimulationCampaign> $campaigns
+     * @param list<PlayedCampaign>         $played
+     *
+     * @return iterable<SimulationCampaign>
+     */
+    private static function noted(iterable $campaigns, array &$played): iterable
+    {
+        foreach ($campaigns as $campaign) {
+            yield $campaign;
+            $played[] = PlayedCampaign::of($campaign);
+        }
     }
 }
