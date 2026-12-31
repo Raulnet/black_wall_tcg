@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * **The example of what follows a BREAK, at `3.7`** (cyberpunk E18/1.2, `document/playbook/README.md#suite-break`):
  * `after-a-break-example.json` is held to the schema of a synthesis, to the tracked library, and to the facts of its
- * three real games and of the one written by hand, from which {@see AfterABreak} derives it again. Nothing counts it
- * before E18/2.2.
+ * three real games and of the one written by hand, from which {@see AfterABreak} derives it again.
+ * {@see AfterABreakPlayedTest} holds the engine to it.
  */
 final class AfterABreakExampleTest extends TestCase
 {

@@ -264,7 +264,7 @@ meilleure écartée, pour chaque siège qui cherche.
 **Une campagne qui demande [`combos`](combos.md) recopie de même leur limite**, [`combos.limit`](native-config.md#clefs) : la rejouer garde les mêmes lignes, quel que soit le réglage du moment. Une campagne stockée avant que
 ce réglage existe n'en porte pas, et se rejoue à 100. **Celle qui demande [`counters`](counters.md) recopie de même `combos.countersLimit`.**
 
-**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0`, la `3.1`, la `3.2`, la `3.3`, la `3.4`, la `3.5` ou la `3.6`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
+**Une campagne stockée au [format `1.3` ou `2.0`](synthesis.md#versions) ne se rejoue pas à l'octet** : le moteur écrit la `3.0`, la `3.1`, la `3.2`, la `3.3`, la `3.4`, la `3.5`, la `3.6` ou la `3.7`, qui comptent [des chaînes et non des combos](combos.md#graphe). `--replay` dit les deux formats et sort non nul ; la synthèse stockée
 ne change pas. Si elle demandait `outside`, sa configuration est refusée.
 
 <a id="signature"></a>
@@ -357,6 +357,7 @@ reste, que [la synthèse](synthesis.md) écrit sous sa propre clef :
 | `values` | ce que chacun des deux sièges possède, à la fin de chaque tour | [`values`](synthesis.md#values) |
 | `combos` | les [chaînes](combos.md#chaine) de chacun des deux sièges, des cartes qui ont agi l'une sur l'autre en quatre tours, par la value qu'elles creusent | [`combos`](combos.md) |
 | `journeys` | [la suite des plays nommés](../playbook/README.md#parcours) que chaque siège a joués dans une partie ; seulement avec `combos` | `journeys`, dans [`combos`](combos.md) |
+| `after` | [ce qu'un siège a joué après un BREAK](../playbook/README.md#suite-break), le nouveau plan ouvert et l'ancien rejoint ; seulement avec `journeys` | `after`, sur les `interrupted` de `journeys` et de `starts` |
 | `starts` | ce que sont devenus les [débuts de ces chaînes](combos.md#issues) : la carte qui a suivi, ou aucune ; seulement avec `combos` | `starts`, dans les `chains` de [`combos`](combos.md) |
 | `counters` | [ce que les cartes de chaque siège ont pris ou interdit à l'autre](counters.md) ; seulement avec `combos` | `counters`, dans [`combos`](combos.md), et sur ses chaînes |
 | `rival_plays` | [ce que l'adversaire a joué pendant chaque issue](combos.md#contre), et celles de ses cartes qui ont fait un counter ; seulement avec `combos`, `starts` et `counters` | `counter`, sur les issues de `starts` |
@@ -372,6 +373,8 @@ jusqu'à [0,3 Mo par signature et par position](speed.md#taille-combos), plus qu
 **`units`** ajoute [le nombre d'Units et les vols possibles](../values/README.md#units) aux lignes que la campagne écrit déjà : elle se demande avec `values`, `combos` ou les deux, sinon la configuration est refusée. La synthèse est au [format `3.5`](synthesis.md#versions), et le formulaire ne la coche pas d'avance.
 
 **`journeys`** ajoute [le parcours](../playbook/README.md#parcours) de chaque siège, la suite des plays nommés qu'il a joués dans une partie : elle se demande avec `combos`, sinon la configuration est refusée. La synthèse est au [format `3.6`](synthesis.md#versions). Le formulaire l'offre, non cochée, mais n'a pas de champ pour les noms : demandée de là, elle dit seulement qu'aucun play n'était nommé.
+
+**`after`** ajoute [la suite de chaque BREAK](combos.md#demander-suite) aux parties interrompues : elle se demande avec `journeys`, sinon la configuration est refusée. La synthèse est au [format `3.7`](synthesis.md#versions). Le formulaire l'offre, non cochée, avec la même limite.
 
 <a id="nommer"></a>
 **[Des plays se nomment](combos.md#nommer)** dans les clefs `plays` et `journeyPlays`, à côté de `synthesis` et non dedans : ce sont des données, pas une partie à compter. La configuration reste en `1.0`, la synthèse passe au format `3.4`, ou plus haut avec `units` ou `journeys`. **Ils s'écrivent en JSON**, pour la commande ou l'API ; le formulaire de l'écran n'a pas de champ pour eux, et [la seconde passe des campagnes du playbook](../study/playbook/README.md#a-brancher) les lit de [la bibliothèque des plays](../playbook/README.md#bibliotheque).

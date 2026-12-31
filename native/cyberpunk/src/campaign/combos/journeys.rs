@@ -6,6 +6,9 @@
 //! passage additionne les parties et la value de chaque parcours et de chacun de ses débuts, la coupe garde les `limit` plus joués, et un
 //! second ne compte que ceux-là.
 //!
+//! Demandée, [la suite d'un BREAK](super::after) relit les cartes de chaque partie au second passage : elle en veut les rangs, et toutes les
+//! fois où un play nommé a été joué, que rien ne garde d'un passage à l'autre.
+//!
 //! **La coupe garde les débuts sans les chercher** : un début est au moins aussi joué que ses suites, et plus court qu'elles.
 
 use std::cmp::Reverse;
@@ -13,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde::{Serialize, Serializer};
 
+use super::after::{After, Break, Replay};
 use super::count::{example, number};
 use super::issues::{Games, Valued};
 use super::named::{Intention, Named};
@@ -36,7 +40,7 @@ pub(super) struct Steps {
 
 /// Un pas.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-struct Step {
+pub(super) struct Step {
     #[serde(serialize_with = "slugs")]
     pool: Vec<u16>,
     intention: Option<Intention>,
@@ -67,8 +71,18 @@ struct Row {
     /// Par numéro du pas qui suit.
     #[serde(serialize_with = "followed")]
     followed: BTreeMap<u16, Followed>,
-    interrupted: Games,
+    interrupted: Interrupted,
     game_over: Games,
+}
+
+/// `rows[].interrupted`.
+#[derive(Debug, Default, Serialize)]
+struct Interrupted {
+    #[serde(flatten)]
+    games: Games,
+    /// Non demandée, ou sans partie, sa clef n'est pas écrite.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after: Option<After>,
 }
 
 /// `rows[].steps[]`.
@@ -108,14 +122,24 @@ struct Time {
 
 /// Une fois où un play nommé a été joué.
 #[derive(Debug, Clone, Copy)]
-struct Once {
-    step: u16,
+pub(super) struct Once {
+    pub(super) step: u16,
+    suite: Suite,
     length: usize,
     value: i64,
-    from: usize,
-    to: usize,
+    pub(super) from: usize,
+    pub(super) to: usize,
     /// Les rangs de ses cartes, zéro après la dernière.
     ranks: [usize; LONGEST],
+}
+
+/// Ce que les plays nommés disent d'une partie.
+#[derive(Debug, Default)]
+pub(super) struct Told {
+    /// Ses pas, dans l'ordre de leur première carte : son parcours.
+    steps: Vec<Once>,
+    /// Toutes les fois où un play nommé a été joué, celles que le parcours ne garde pas comprises.
+    times: Vec<Once>,
 }
 
 /// Ce que le premier passage tient d'un parcours.
@@ -141,8 +165,12 @@ impl Steps {
         }
     }
 
-    /// Les pas de cette partie, dans l'ordre de leur première carte (`README.md#pas`).
-    fn told(&self, board: &mut Board, game: &Seen<'_>) -> Vec<Time> {
+    pub(super) fn step(&self, number: u16) -> &Step {
+        &self.steps[usize::from(number)]
+    }
+
+    /// Les pas de cette partie (`README.md#pas`), et toutes les fois de ses plays ; `board` la tient ensuite.
+    pub(super) fn told(&self, board: &mut Board, game: &Seen<'_>) -> Told {
         board.read(game);
         // Le tour du dernier acte de chaque play : une carte seule n'est un play que si elle en a un.
         let mut acted: Vec<Option<usize>> = vec![None; board.plays.len()];
@@ -151,6 +179,7 @@ impl Steps {
                 *last = (*last).max(Some(usize::from(act.turn)));
             }
         }
+        let mut told = Told::default();
         let mut longest: Vec<Once> = Vec::new();
         for (rank, &(from, card)) in board.plays.iter().enumerate() {
             let root = Suite::starting(card);
@@ -161,29 +190,60 @@ impl Steps {
                 steps: self,
                 game,
                 board,
-                best: None,
+                times: &mut told.times,
             };
+            let before = reading.times.len();
             let mut ranks = [rank, 0, 0, 0];
             if let Some(to) = acted[rank] {
                 reading.met(root, 1, (from, to), ranks);
             }
             reading.after(&mut ranks, 1, root);
-            longest.extend(reading.best);
+            longest.extend(told.times[before..].iter().min_by_key(|once| once.order()));
         }
-        let mut times: Vec<Time> = Vec::new();
         for once in &longest {
             // Un numéro de pas une seule fois, à sa première.
-            if longest.iter().any(|other| once.is_within(other)) || times.iter().any(|time| time.step == once.step) {
+            if longest.iter().any(|other| once.is_within(other))
+                || told.steps.iter().any(|step| step.step == once.step)
+            {
                 continue;
             }
-            times.push(Time {
-                step: once.step,
-                from: once.from as u8,
-                to: once.to as u8,
-            });
+            told.steps.push(*once);
         }
 
-        times
+        told
+    }
+}
+
+impl Told {
+    fn times(&self) -> Vec<Time> {
+        let time = |once: &Once| Time {
+            step: once.step,
+            from: once.from as u8,
+            to: once.to as u8,
+        };
+
+        self.steps.iter().map(time).collect()
+    }
+
+    /// Le premier pas commencé après ce tour, qui n'est pas `start` rejoué.
+    pub(super) fn opened(&self, closing: usize, start: Suite) -> Option<&Once> {
+        self.steps
+            .iter()
+            .find(|once| once.from > closing && once.suite != start)
+    }
+
+    /// La première fois où ce pas est rejoué après ce tour ; de deux qui partent de la même carte, celle que le parcours lirait.
+    fn replayed(&self, step: u16, closing: usize) -> Option<Replay> {
+        let again = self
+            .times
+            .iter()
+            .filter(|once| once.step == step && once.from > closing);
+        let first = again.min_by_key(|once| (once.root(), once.order()))?;
+
+        Some(Replay {
+            rank: first.root(),
+            to: first.to,
+        })
     }
 }
 
@@ -191,8 +251,7 @@ struct Reading<'a> {
     steps: &'a Steps,
     game: &'a Seen<'a>,
     board: &'a Board,
-    /// Le plus long de ceux qui commencent par cette carte.
-    best: Option<Once>,
+    times: &'a mut Vec<Once>,
 }
 
 impl Reading<'_> {
@@ -224,17 +283,15 @@ impl Reading<'_> {
         let Some(&step) = self.steps.plays.get(&suite) else {
             return;
         };
-        let once = Once {
+        self.times.push(Once {
             step,
+            suite,
             length,
             value: self.game.value(from, to),
             from,
             to,
             ranks,
-        };
-        if self.best.is_none_or(|best| once.order() < best.order()) {
-            self.best = Some(once);
-        }
+        });
     }
 }
 
@@ -242,6 +299,11 @@ impl Once {
     /// Le plus long, puis la plus grande value, puis la fenêtre la plus courte, puis les cartes jouées le plus tôt.
     fn order(&self) -> (Reverse<usize>, Reverse<i64>, usize, [usize; LONGEST]) {
         (Reverse(self.length), Reverse(self.value), self.to, self.ranks)
+    }
+
+    /// Le rang de sa première carte.
+    pub(super) fn root(&self) -> usize {
+        self.ranks[0]
     }
 
     fn cards(&self) -> &[usize] {
@@ -266,10 +328,12 @@ impl Step {
 }
 
 impl Journeys {
-    /// Les parcours de ces parties, `limit` lignes au plus ; `games` les rend deux fois, dans le même ordre.
+    /// Les parcours de ces parties, `limit` lignes au plus ; `games` les rend deux fois, dans le même ordre. `after` : avec
+    /// [la suite](super::after) de chaque BREAK.
     pub(super) fn count<'a, I: Iterator<Item = Seen<'a>>>(
         steps: &Steps,
         limit: usize,
+        after: bool,
         games: impl Fn() -> I,
     ) -> Journeys {
         let mut board = Board::default();
@@ -277,7 +341,7 @@ impl Journeys {
         let mut totals: HashMap<Vec<u16>, Total> = HashMap::new();
         let mut told: Vec<Vec<Time>> = Vec::new();
         for game in games() {
-            let times = steps.told(&mut board, &game);
+            let times = steps.told(&mut board, &game).times();
             if times.is_empty() {
                 none.add(game.won);
             }
@@ -295,12 +359,13 @@ impl Journeys {
         let (mut rows, others) = cut(steps, limit, totals);
         for (game, times) in games().zip(&told) {
             let name: Vec<u16> = times.iter().map(|time| time.step).collect();
+            let read = after.then(|| steps.told(&mut board, &game));
             for length in 1..=times.len() {
                 // Ses suites sont plus longues et pas plus jouées : elles n'y sont pas non plus.
                 let Some(row) = rows.get_mut(&name[..length]) else {
                     break;
                 };
-                row.take_in(steps, &game, times, length);
+                row.take_in(steps, &game, times, length, read.as_ref().map(|told| (told, &board)));
             }
         }
 
@@ -370,13 +435,20 @@ impl Row {
             opponent_lists: BTreeSet::new(),
             examples: Vec::new(),
             followed: BTreeMap::new(),
-            interrupted: Games::default(),
+            interrupted: Interrupted::default(),
             game_over: Games::default(),
         }
     }
 
-    /// Une partie dont le parcours, `times`, commence par ces `length` pas.
-    fn take_in(&mut self, steps: &Steps, game: &Seen<'_>, times: &[Time], length: usize) {
+    /// Une partie dont le parcours, `times`, commence par ces `length` pas ; `read`, ses cartes, quand la suite d'un BREAK est demandée.
+    fn take_in(
+        &mut self,
+        steps: &Steps,
+        game: &Seen<'_>,
+        times: &[Time],
+        length: usize,
+        read: Option<(&Told, &Board)>,
+    ) {
         let won = game.won;
         let (from, to) = window(&times[..length]);
         self.games.add(won);
@@ -398,7 +470,22 @@ impl Row {
                 });
                 followed.valued.add(game.value(from, to), won);
             }
-            None if game.finished(closing) => self.interrupted.add(won),
+            None if game.finished(closing) => {
+                self.interrupted.games.add(won);
+                if let Some((told, board)) = read {
+                    let (first, last) = (&told.steps[0], &told.steps[length - 1]);
+                    let broken = Break {
+                        game,
+                        board,
+                        closing,
+                        left: last.cards(),
+                        new: told.steps.get(length),
+                        start: told.replayed(first.step, closing),
+                        last: (length > 1).then(|| told.replayed(last.step, closing)).flatten(),
+                    };
+                    self.interrupted.after.get_or_insert_default().take_in(steps, &broken);
+                }
+            }
             None => self.game_over.add(won),
         }
     }

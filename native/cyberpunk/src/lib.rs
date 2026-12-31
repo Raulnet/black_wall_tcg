@@ -98,7 +98,7 @@ mod tests {
         };
 
         assert_eq!(CyberpunkEngine.slug(), "cyberpunk_tcg");
-        assert_eq!(CyberpunkEngine.content(), "3.6");
+        assert_eq!(CyberpunkEngine.content(), "3.7");
         // Un corps vide est refusé avant tout.
         assert!(matches!(CyberpunkEngine.handle(&request), Outcome::BadRequest { .. }));
     }

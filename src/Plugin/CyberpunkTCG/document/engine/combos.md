@@ -512,6 +512,13 @@ de la même copie jetable ; ils situent la définition et ne sont pas une réfé
 - **Aucune limite de nombre** : un nom de `journeyPlays` n'ajoute pas de ligne. Le même play dans les deux clefs est refusé, et l'accès de la liste se vérifie pour les deux.
 - **`journeys` se demande avec `combos`**, et sans nom si l'on veut : `named` vaut alors 0, et `none` a toutes les parties.
 
+<a id="demander-suite"></a>
+**[La suite d'un BREAK](../playbook/README.md#suite-break) se demande par `after`**, avec `journeys` : le nouveau plan d'un siège est un pas de son parcours ([E18/2.2](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md#livree)). Elle s'écrit sous `interrupted`, sur les lignes du parcours, et sur [les débuts de chaîne](#ligne-issue) si `starts` est demandée aussi.
+
+- **Aucune fenêtre** : le moteur relit la partie jusqu'à sa fin.
+- **Tout est lu avec les plays nommés** : avec d'autres noms, c'est un autre nouveau plan. Sans aucun nom, il n'y a pas de parcours, et chaque début interrompu compte toutes ses parties dans `notOpened`.
+- **Toutes les cartes d'un pont sont écrites** : il n'y en a jamais plus que de cartes différentes dans la liste. [Ce que cela pèse](../../../../../docs/tasks/cyberpunk/E18-plans-de-jeu-et-mulligan/2.2-le-releve-de-la-suite-d-un-break.md#pese).
+
 <a id="limite-nommes"></a>
 **200 plays au plus**, comme [`combos.limit`](#plafond) : c'est PHP qui borne ici aussi, avec ses 512 Mo. `journeyPlays` n'est pas concernée ([ADR 0967](../../../../../docs/adr/0967-les-dix-lectures-du-contrat-du-parcours-sont-validees-un-counter-d-une-seule-carte-peut-etre-nomme-a-une-campagne.md)). Mesuré le 2026-12-29 sur 96 parties, douze graines et huit variantes, de *yyr_river* contre *hanako_control_bbg*, `baseline`, toute la synthèse demandée. Les sept signatures sont **cette synthèse copiée sept fois**, relue par la garde, pas une campagne jouée :
 
@@ -816,7 +823,7 @@ serait inconnue, pas à zéro, donc rien ne se comparerait ni ne s'additionnerai
 | `then[]` | [ce qui est venu ensuite](#ensuite), nommé pareil, dans le même ordre ; vide, rien |
 | `counter` | sur chaque ligne de `followed`, sur `interrupted` et sur `gameOver`, [le contre](#contre), quand il est demandé ; ni dans `then`, ni dans `rivalTurn` |
 | `interrupted`, `gameOver` | toujours écrites, même à zéro |
-| `after` | sur `interrupted`, [la suite d'un BREAK](../playbook/README.md#suite-break) : un contrat, que rien n'écrit encore |
+| `after` | sur `interrupted`, [la suite d'un BREAK](../playbook/README.md#suite-break), quand [elle est demandée](#demander-suite) et qu'une partie a été interrompue |
 
 **Dans `links`, un bout est une place dans le début ; celle de la carte qui suit est le nombre de ses cartes.** Ajouter `card` et `links` à ceux du début donne donc la ligne de la chaîne dans `suites`.
 
@@ -1063,7 +1070,7 @@ donc aucune table n'est proposée.
 **`combos` est un nom de plus dans `synthesis`** de [la configuration](campaign.md#synthese), qui reste en `1.0` comme pour `values`. Elle se demande sous
 tout comportement ; sous `baseline`, elle décrit `baseline`. Non demandée, la clef `combos` n'est pas écrite. Demandée, les deux sièges y sont toujours.
 
-**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), `3.6` dès qu'elle demande [`journeys`](#nommer-parcours), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
+**La synthèse est alors au format `3.0`**, `3.1` si [`starts`](#demander-issues) est demandée aussi, `3.2` ou `3.3` avec [les counters](counters.md#demander) ou [le contre](#demander-contre), `3.4` dès qu'elle [nomme des plays](#nommer), `3.5` dès qu'elle demande [`units`](#units), `3.6` dès qu'elle demande [`journeys`](#nommer-parcours), `3.7` dès qu'elle demande [`after`](#demander-suite), et `3.8` dès qu'elle demandera [`gains`](#demander-gains) ([les versions](synthesis.md#versions)), une version majeure
 ([ADR 0911](../../../../../docs/adr/0911-une-structure-versionnee-est-compatible-ou-change-de-version-majeure.md)) : ce qu'une ligne compte a changé de sens, `chains` a remplacé `graph` et `outside`, et une ligne porte ses `links` et ses `opens`. Une campagne qui ne la demande pas rend la même synthèse qu'avant, à l'octet.
 
 **`outside` n'est plus un nom de cette liste** : une configuration qui la porte est refusée, celle d'une campagne stockée comprise, qui se lit mais ne se rejoue plus.
@@ -1351,6 +1358,17 @@ Ce que le contrat ne disait pas, et que le moteur a dû trancher *(proposé, [à
 - un parcours n'a pas la ligne de son début, en a plus de parties, ou répète un pas ;
 - les trois issues d'une ligne ne font pas ses parties ;
 - les lignes d'un pas et `none` font plus de parties que la position, ou moins quand rien n'est coupé.
+
+<a id="gardes-suite"></a>
+**Celle de la suite d'un BREAK** ([`SynthesisAfter`](../../Simulation/SynthesisAfter.php)) refuse une synthèse où :
+
+- `after` manque à un `interrupted` d'au moins une partie alors qu'elle est demandée, ou est là sans l'être ;
+- l'un des deux faits, avec les parties où il n'a pas eu lieu, ne fait pas à lui seul toutes les parties interrompues ;
+- les écarts d'une ligne ne font pas ses parties et ses victoires ;
+- un nouveau plan n'est le pas d'aucun play nommé, ou est un pas de l'ancien ;
+- sur un parcours, `followed` et `opened` ensemble n'ont pas les parties de la ligne plus longue d'un pas, quand elle est écrite ;
+- `card` manque à `left`, ou est là avec `start` ;
+- un pont a plus de parties que son retour, ou `afterOpened` plus que celles où il n'est pas vide.
 
 <a id="gardes-units"></a>
 **Celle des Units** ([`SynthesisUnits`](../../Simulation/SynthesisUnits.php)) refuse une synthèse où :

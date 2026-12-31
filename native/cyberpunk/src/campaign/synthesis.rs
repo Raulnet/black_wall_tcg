@@ -21,9 +21,12 @@ use crate::count::{
 use crate::policy::CpuBehaviour;
 use crate::state::to_php_json;
 
-/// Le format courant, écrit quand la configuration demande `journeys`, quoi qu'elle demande d'autre : le parcours de chaque siège, à côté
-/// des chaînes.
-pub const FORMAT: &str = "3.6";
+/// Le format courant, écrit quand la configuration demande `after`, et `journeys` avec elle, quoi qu'elle demande d'autre : la suite d'un
+/// BREAK, sur les parcours et sur les débuts des chaînes.
+pub const FORMAT: &str = "3.7";
+
+/// Le format d'une campagne qui demande `journeys` sans `after` : le parcours de chaque siège, à côté des chaînes.
+pub const WITH_JOURNEYS: &str = "3.6";
 
 /// Le format d'une campagne qui demande `units` sans `journeys` : le nombre d'Units et les vols possibles, à côté de la Power.
 pub const WITH_UNITS: &str = "3.5";
@@ -358,8 +361,10 @@ impl<'a> Synthesis<'a> {
         });
 
         to_php_json(&Written {
-            format: if configuration.asks(Part::Journeys) {
+            format: if configuration.asks(Part::After) {
                 FORMAT
+            } else if configuration.asks(Part::Journeys) {
+                WITH_JOURNEYS
             } else if configuration.asks(Part::Units) {
                 WITH_UNITS
             } else if configuration.plays.is_some() {

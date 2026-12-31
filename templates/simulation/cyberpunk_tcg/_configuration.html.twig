@@ -157,10 +157,11 @@
         rival_plays: 'What the rival played before each of these starts went on, stopped or ran out of game. Only with the starts and the counters',
         units: 'How many Units could attack, and the gigs they could steal, beside the power of a turn, a chain or a counter. Only with the values or the chains',
         journeys: 'The journey of each seat: the named plays it played in a game, one after the other. Only with the chains; the plays are named in the JSON, none here',
+        after: 'What followed when such a journey, or the start of a chain, stopped: the new plan opened, the old one joined again. Only with the journeys',
     } %}
         <div class="form-check">
             <input class="form-check-input" type="checkbox" value="{{ part }}" id="part-{{ part }}" data-part
-                   {{ part in ['combos', 'starts', 'counters', 'rival_plays', 'units', 'journeys'] ? '' : 'checked' }}>
+                   {{ part in ['combos', 'starts', 'counters', 'rival_plays', 'units', 'journeys', 'after'] ? '' : 'checked' }}>
             <label class="form-check-label" for="part-{{ part }}">{{ label }}</label>
         </div>
     {% endfor %}

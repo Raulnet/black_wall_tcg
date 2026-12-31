@@ -23,14 +23,14 @@ l'[ADR 0928](../../../../../../docs/adr/0928-le-play-de-cyberpunk-est-la-suite-q
 
 <a id="demande"></a>
 **Ce qu'elle demande à la synthèse** : `combos`, `starts`, `counters`, `rival_plays` et `units`, au [format `3.5`](../../engine/synthesis.md#versions). Les victoires se comptent toujours. **`values` n'est pas demandée** : le livre ne la lit pas, `units` se contente
-de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), au format `3.6`.
+de `combos`, et elle ajouterait 60 % à la synthèse (2,7 Mo au lieu de 1,7, mesuré sur `yyr`). La seconde passe demande en plus `journeys`, [le parcours](../../playbook/README.md#parcours), et `after`, [la suite de chaque BREAK](../../playbook/README.md#suite-break), au format `3.7`.
 
 <a id="passes"></a>
 ## Deux passes
 
 | | `--pass=discovery`, par défaut | `--pass=weighing` |
 |---|---|---|
-| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup, et relève [le parcours](../../playbook/README.md#parcours) de chaque partie |
+| Ce qu'elle fait | découvre les plays | [nomme](../../engine/combos.md#nommer) à chaque campagne ceux du livre, pour que leur ligne soit écrite dans chaque matchup, et relève [le parcours](../../playbook/README.md#parcours) de chaque partie et la suite de ses BREAK |
 | Sa première graine | 31 | 1001 |
 | Ses campagnes | une par liste | une par liste, à la même graine pour toutes |
 | Ce qu'elle attend | rien | [la bibliothèque](#a-brancher), dérivée de la première |

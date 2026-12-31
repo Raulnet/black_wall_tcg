@@ -208,7 +208,7 @@ impl SeatCombos {
             journeys: asked
                 .journeys
                 .as_ref()
-                .map(|steps| Journeys::count(steps, asked.limit, || table.games().map(|(_, game)| game))),
+                .map(|steps| Journeys::count(steps, asked.limit, asked.after, || table.games().map(|(_, game)| game))),
         }
     }
 }
@@ -218,7 +218,13 @@ impl Table<'_> {
         let (kept, others) = self.cut();
         let starts = self.starts.then(|| {
             let games = self.games().map(|(_, game)| game);
-            issues::count(kept.iter().map(|&(suite, _)| suite), games, self.asked.rival_plays)
+            let sequels = self.asked.journeys.as_ref().filter(|_| self.asked.after);
+            issues::count(
+                kept.iter().map(|&(suite, _)| suite),
+                games,
+                self.asked.rival_plays,
+                sequels,
+            )
         });
         let mut suites = Vec::with_capacity(kept.len());
         let mut batch = Vec::new();

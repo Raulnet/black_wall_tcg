@@ -10,6 +10,7 @@ use App\Plugin\CyberpunkTCG\Native\CyberpunkSearchSettings;
 use App\Plugin\CyberpunkTCG\Simulation\Combos\CombosAsked;
 use App\Plugin\CyberpunkTCG\Simulation\NamedPlays;
 use App\Plugin\CyberpunkTCG\Simulation\SearchStudy\StudyPlan;
+use App\Plugin\CyberpunkTCG\Simulation\SynthesisAfter;
 use App\Plugin\CyberpunkTCG\Simulation\SynthesisJourneys;
 
 /**
@@ -86,8 +87,8 @@ final readonly class SeriesPlan
     }
 
     /**
-     * The campaign of one list. With the plays of the book, it also asks the journeys, and names every one of them: a
-     * journey read with other names is another one (ADR 0967).
+     * The campaign of one list. With the plays of the book, it also asks the journeys and what follows their
+     * BREAK, and names every one of them: a journey read with other names is another one (ADR 0967).
      *
      * @param list<list<Play>>|null $pools the plays the list has access to, pool by pool; `null` in the first pass
      */
@@ -104,7 +105,7 @@ final readonly class SeriesPlan
             'threads' => self::THREADS,
         ];
         if (null !== $pools) {
-            $configuration['synthesis'][] = SynthesisJourneys::PART;
+            array_push($configuration['synthesis'], SynthesisJourneys::PART, SynthesisAfter::PART);
             $configuration += self::named($pools);
         }
 
